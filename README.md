@@ -4,7 +4,7 @@ A small 3D town where you practise English by speaking with the people in it. Bu
 [Godot](https://godotengine.org) 4.8 and GDScript, and played through
 [Engclaw](https://github.com/pikann/engclaw), which owns the microphone, the speech models and the AI.
 
-Early development: there is a developer screen to try speaking, and no town yet.
+Early development: you can walk around the town square and into the coffee shop. Nobody talks yet.
 
 ## Run
 
@@ -14,7 +14,11 @@ Open the folder in Godot 4.8, or:
 godot --path .
 ```
 
-Hold **V**, speak, release.
+**WASD** or arrows walk, **Shift** runs, **E** uses a door or a seat, drag turns, the wheel zooms and
+**Tab** shows the whole area.
+
+To try speaking, open the developer screen with `godot --path . res://src/dev/main.tscn`, then hold
+**V**, speak and release.
 
 Without Engclaw, a debug build starts a **fake server** that "hears" a fixed sentence, so you can
 work on the game alone. To force it: `godot --path . -- --fake`.
@@ -55,6 +59,7 @@ godot --headless --path . --export-release Linux build/EngclawWorld.x86_64
 | Folder | What is in it |
 | --- | --- |
 | `src/api` | The Local API client and the fake server |
+| `src/world` | The player, the camera and the areas you can walk in |
 | `src/dev` | Developer screens, not part of the game |
 | `assets` | Models, textures, fonts and sounds; each one listed in `ASSET_LICENSES.md` |
 | `tests` | Headless tests |
