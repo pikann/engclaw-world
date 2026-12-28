@@ -7,11 +7,16 @@ const WALK := 1.5
 const RUN := 2.8
 const SEAT_REACH := 0.8
 const DOOR_REACH := 0.9
+const TALK_REACH := 1.8
+const MENU := {"items": [{"name": "espresso", "price": 12}, {"name": "cappuccino", "price": 18},
+	{"name": "matcha latte", "price": 20}, {"name": "croissant", "price": 15}]}
 
 var area: Area
 var area_name := ""
 var player: Character
 var seat := -1
+var dialog: Dialog  # set while the player is talking with someone
+var api: LocalApi
 var _stood_at := Vector3.ZERO
 var _ring := MeshInstance3D.new()
 var _camera := Camera3D.new()
@@ -47,11 +52,13 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.add_child(_hint)
 	add_child(layer)
+	api = Connection.open(self)
 	go_to("town")
 
 
 ## Switches area, putting the player at `at` (or the area's own start).
 func go_to(name: String, at: Variant = null, facing := PI) -> void:
+	_end_talk()
 	if area:
 		remove_child(area)
 		area.queue_free()
@@ -101,8 +108,41 @@ func nearby_seat() -> int:
 	return best
 
 
-## The E key: stand up, use a door, or sit down.
+## The character within reach, or {}.
+func nearby_npc() -> Dictionary:
+	for person in area.people:
+		if seat < 0 and Vector2(player.position.x, player.position.z).distance_to(person.at) < TALK_REACH:
+			return person
+	return {}
+
+
+func talk_to(person: Dictionary) -> void:
+	var npc := Npc.load_file(person.file)
+	npc.handlers["get_menu"] = func(_arguments: Dictionary) -> Dictionary: return MENU
+	var away: Vector2 = person.at - Vector2(player.position.x, player.position.z)
+	player.rotation.y = atan2(away.x, away.y)
+	player.play("Idle")
+	dialog = Dialog.new(Conversation.new(api, npc))
+	dialog.closed.connect(_end_talk)
+	add_child(dialog)
+
+
+func _end_talk() -> void:
+	if dialog == null:
+		return
+	dialog.conversation.leave()
+	remove_child(dialog)
+	dialog.queue_free()
+	dialog = null
+
+
+## The E key: talk, stand up, use a door, or sit down.
 func use() -> void:
+	if dialog:
+		return
+	if not nearby_npc().is_empty():
+		talk_to(nearby_npc())
+		return
 	if seat >= 0:
 		_stand_up()
 		return
@@ -133,11 +173,16 @@ func _key(code: Key) -> bool:
 func _process(delta: float) -> void:
 	var x := float(_key(KEY_D) or _key(KEY_RIGHT)) - float(_key(KEY_A) or _key(KEY_LEFT))
 	var z := float(_key(KEY_S) or _key(KEY_DOWN)) - float(_key(KEY_W) or _key(KEY_UP))
-	walk(Vector2(x, z).rotated(-_yaw), _key(KEY_SHIFT), delta)  # relative to the camera
+	if dialog == null:  # the player stands still while talking
+		walk(Vector2(x, z).rotated(-_yaw), _key(KEY_SHIFT), delta)  # relative to the camera
 	_ring.position = Vector3(player.position.x, 0.015, player.position.z)
 	_ring.visible = seat < 0
 	var door := nearby_door()
-	if seat >= 0:
+	var person := nearby_npc()
+	_hint.visible = dialog == null
+	if not person.is_empty():
+		_hint.text = "E: talk to " + person.name
+	elif seat >= 0:
 		_hint.text = "E: stand up"
 	elif not door.is_empty():
 		_hint.text = "E: " + door.label

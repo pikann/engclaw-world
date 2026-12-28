@@ -4,7 +4,7 @@ A small 3D town where you practise English by speaking with the people in it. Bu
 [Godot](https://godotengine.org) 4.8 and GDScript, and played through
 [Engclaw](https://github.com/pikann/engclaw), which owns the microphone, the speech models and the AI.
 
-Early development: you can walk around the town square and into the coffee shop. Nobody talks yet.
+Early development: you can walk around the town square and into the coffee shop, and talk to Mia the barista.
 
 ## Run
 
@@ -16,6 +16,10 @@ godot --path .
 
 **WASD** or arrows walk, **Shift** runs, **E** uses a door or a seat, drag turns, the wheel zooms and
 **Tab** shows the whole area.
+
+At the counter, **E** talks to Mia. Hold **V** to speak; **R** replays, **C** hides captions, **F** shows
+how you said it and **Esc** leaves. Real replies need an Engclaw that serves `/v1/npc/turn`, which is not
+released yet; the fake server has a short script instead.
 
 To try speaking, open the developer screen with `godot --path . res://src/dev/main.tscn`, then hold
 **V**, speak and release.
@@ -58,7 +62,10 @@ godot --headless --path . --export-release Linux build/EngclawWorld.x86_64
 
 | Folder | What is in it |
 | --- | --- |
+| `data/npcs` | Characters you can talk to: who they are, their voice and their tools |
 | `src/api` | The Local API client and the fake server |
+| `src/npc` | Conversations |
+| `src/ui` | The talk screen |
 | `src/world` | The player, the camera and the areas you can walk in |
 | `src/dev` | Developer screens, not part of the game |
 | `assets` | Models, textures, fonts and sounds; each one listed in `ASSET_LICENSES.md` |

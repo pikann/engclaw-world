@@ -70,6 +70,7 @@ func _run() -> void:
 	check("no server without Engclaw", LocalApi.find_server().is_empty())
 
 	await _walking()
+	await _talking()
 
 	print("%d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed else 0)
@@ -131,4 +132,72 @@ func _walking() -> void:
 	check("sits down", world.seat >= 0 and world.player.animation() == "Sit")
 	world.walk(Vector2.DOWN, false, 0.1)
 	check("walking stands up", world.seat == -1 and world.player.animation() == "Walk")
+	world.queue_free()
+
+
+func _talking() -> void:
+	var fake := FakeEngclaw.new()
+	root.add_child(fake)
+	var api := LocalApi.new()
+	root.add_child(api)
+	api.open(fake.start(), fake.token)
+	var npc := Npc.load_file("res://data/npcs/mia.json")
+	var asked := [0]
+	npc.handlers["get_menu"] = func(_arguments: Dictionary) -> Dictionary:
+		asked[0] += 1
+		return {"items": [{"name": "cappuccino", "price": 18}]}
+	var talk := Conversation.new(api, npc)
+	root.add_child(talk)
+
+	await talk.greet()
+	check("the character greets with voice and words", talk.state == Conversation.State.SPEAKING and talk.reply.begins_with("Hi"))
+
+	await talk.press()
+	check("holding the key listens", talk.state == Conversation.State.LISTENING)
+	await talk.release()
+	check("releasing gets a reply", talk.heard == fake.heard and talk.state == Conversation.State.SPEAKING)
+	check("the tool ran and its result was used", asked[0] == 1 and "cappuccino for 18 acorns" in talk.reply)
+	var result := await talk.feedback()
+	check("feedback scores what was said", result.ok and result.score == 82)
+
+	talk.press()
+	await talk.release()  # let go before the microphone opened
+	for i in 120:
+		if talk.state == Conversation.State.SPEAKING:
+			break
+		await process_frame
+	check("a quick tap leaves no recording running", talk.state == Conversation.State.SPEAKING)
+
+	for code in ["NO_PROVIDER", "QUOTA_EXCEEDED", "MIC_DENIED"]:
+		fake.fail_with = code
+		await talk.press()
+		if talk.state == Conversation.State.LISTENING:
+			await talk.release()
+		check(code + " is explained", talk.error == code and not Conversation.explain(code).begins_with("Something"))
+	check("a refused microphone shows", talk.state == Conversation.State.NO_MIC)
+	fake.fail_with = ""
+	talk.leave()
+
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	root.add_child(world)
+	await process_frame
+	world.go_to("cafe")
+	await process_frame
+	var spot: Vector2 = world.area.pushed_out(Vector2(-3.7, -2.6))
+	world.player.position = Vector3(spot.x, 0, spot.y)
+	check("the barista can be reached", not world.nearby_npc().is_empty())
+	world.use()
+	check("E starts a talk", world.dialog != null)
+	var dialog: Dialog = world.dialog
+	dialog.toggle_captions()
+	check("captions can be hidden", not dialog.captions)
+	for i in 30:
+		await process_frame
+	var esc := InputEventKey.new()
+	esc.physical_keycode = KEY_ESCAPE
+	esc.pressed = true
+	Input.parse_input_event(esc)
+	for i in 5:
+		await process_frame
+	check("Esc leaves the talk", world.dialog == null)
 	world.queue_free()

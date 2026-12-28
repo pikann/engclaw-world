@@ -28,6 +28,7 @@ func _ready() -> void:
 		lamp.omni_range = 3.2
 		add_child(lamp)
 	add_character(Character.make(Character.BARISTA), Vector3(-3.7, 0.32, -4.12), 0.2)
+	people = [{"at": Vector2(-3.7, -4.12), "name": "Mia", "file": "res://data/npcs/mia.json"}]
 	# a few guests, so the room does not feel empty
 	for i in [1, 4, 9, 14, 20, 25]:
 		if i >= seats.size():

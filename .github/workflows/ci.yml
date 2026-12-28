@@ -15,7 +15,7 @@ jobs:
   test-and-export:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Get Godot and its export templates
         run: |
@@ -31,10 +31,13 @@ jobs:
           unzip -q -j "Godot_v${GODOT}_export_templates.tpz" -d "$templates"
           rm ./*.zip ./*.tpz SHA512-SUMS.txt
 
+      # Godot only prints a script error and carries on, so the log is checked for one.
       - name: Test
+        shell: bash
         run: |
           "$GODOT_BIN" --headless --path . --import
-          "$GODOT_BIN" --headless --path . -s tests/run.gd
+          "$GODOT_BIN" --headless --path . -s tests/run.gd 2>&1 | tee "$RUNNER_TEMP/test.log"
+          ! grep -q "SCRIPT ERROR" "$RUNNER_TEMP/test.log"
 
       - name: Export
         run: |

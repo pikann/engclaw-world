@@ -98,10 +98,27 @@ func _route(tcp: StreamPeerTCP, method: String, path: String, body: Variant) -> 
 			_reply(tcp, 404, {"error": "NO_TAKE", "message": "no such recording"})
 			return
 		_reply(tcp, 200, {"score": score, "heard": heard, "wordsWithErrors": []})
+	elif method == "POST" and path == "/v1/npc/turn":
+		_reply(tcp, 200, _npc_turn(body.messages))
 	elif method == "POST" and path == "/v1/speak":
 		_send_bytes(tcp, 200, "audio/wav", _beep())
 	else:
 		_reply(tcp, 404, {"error": "NOT_FOUND", "message": "no such route"})
+
+
+## A scripted character: greets, looks at the menu when asked about it, otherwise plays along.
+func _npc_turn(messages: Array) -> Dictionary:
+	if messages.is_empty():
+		return {"text": "Hi there! Welcome in. What can I get started for you today?"}
+	var last: Dictionary = messages[-1]
+	if last.from == "tool":
+		var items: Array = last.result.get("items", [])
+		return {"text": "Today we have %s." % ", ".join(items.map(
+			func(item: Dictionary) -> String: return "%s for %d acorns" % [item.name, item.price]))}
+	var said := str(last.get("text", "")).to_lower()
+	if "menu" in said or "coffee" in said or "drink" in said:
+		return {"toolCall": {"id": "call-%d" % messages.size(), "name": "get_menu", "arguments": {}}}
+	return {"text": "Lovely. Would you like to hear what's on the menu?"}
 
 
 func _reply(tcp: StreamPeerTCP, code: int, data: Dictionary) -> void:

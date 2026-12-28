@@ -9,6 +9,8 @@ var seats: Array = []    # [x, z, facing, height]
 var taken := {}          # seat index -> true
 ## {"at": Vector2, "to": area name, "spawn": Vector2, "facing": float, "label": String}
 var doors: Array[Dictionary] = []
+## {"at": Vector2, "name": String, "file": path to the character's data}
+var people: Array[Dictionary] = []
 var spawn := Vector2.ZERO
 var yaw_limits := Vector2(-PI, PI)
 var overview_centre := Vector3.ZERO
