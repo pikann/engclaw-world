@@ -1,0 +1,69 @@
+# Engclaw World
+
+A small 3D town where you practise English by speaking with the people in it. Built with
+[Godot](https://godotengine.org) 4.8 and GDScript, and played through
+[Engclaw](https://github.com/pikann/engclaw), which owns the microphone, the speech models and the AI.
+
+Early development: there is a developer screen to try speaking, and no town yet.
+
+## Run
+
+Open the folder in Godot 4.8, or:
+
+```sh
+godot --path .
+```
+
+Hold **V**, speak, release.
+
+Without Engclaw, a debug build starts a **fake server** that "hears" a fixed sentence, so you can
+work on the game alone. To force it: `godot --path . -- --fake`.
+
+To use a real Engclaw from a development checkout, start Engclaw and the game with the same file:
+
+```sh
+ENGCLAW_LOCAL_API_FILE=/tmp/engclaw-api.json bun run dev   # in the engclaw repository
+ENGCLAW_LOCAL_API_FILE=/tmp/engclaw-api.json godot --path .  # here
+```
+
+The file holds that launch's secret. Engclaw writes it readable by you only.
+
+When Engclaw starts the game it passes `ENGCLAW_API_PORT` and `ENGCLAW_API_TOKEN`.
+
+## Test
+
+```sh
+godot --headless --path . --import
+godot --headless --path . -s tests/run.gd
+```
+
+The two WebSocket errors in the output are expected: one test connects with a wrong secret.
+
+## Export
+
+With Godot's export templates installed:
+
+```sh
+mkdir -p build
+godot --headless --path . --export-release macOS build/EngclawWorld-macos.zip
+godot --headless --path . --export-release Windows build/EngclawWorld.exe
+godot --headless --path . --export-release Linux build/EngclawWorld.x86_64
+```
+
+## Layout
+
+| Folder | What is in it |
+| --- | --- |
+| `src/api` | The Local API client and the fake server |
+| `src/dev` | Developer screens, not part of the game |
+| `assets` | Models, textures, fonts and sounds; each one listed in `ASSET_LICENSES.md` |
+| `tests` | Headless tests |
+
+## Large files
+
+Assets are stored in Git directly, **without Git LFS**, so that a fork or a plain clone gets
+everything. Keep each file under 10 MB; if the game ever needs bigger ones, decide again.
+
+## Licence
+
+Code: [GPL-3.0-or-later](LICENSE). Assets: see [ASSET_LICENSES.md](ASSET_LICENSES.md).

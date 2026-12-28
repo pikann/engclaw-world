@@ -1,0 +1,158 @@
+## A stand-in for Engclaw, so the game can be developed and tested without it. It speaks the same
+## HTTP and WebSocket protocol, so the game uses the same client either way.
+class_name FakeEngclaw
+extends Node
+
+const WS_GUID := "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+
+## What the player "says" in every recording.
+var heard := "Could I have a coffee, please?"
+var score := 82
+## Set to an error code, such as MODEL_MISSING, to make speech requests fail.
+var fail_with := ""
+var token := Crypto.new().generate_random_bytes(16).hex_encode()
+
+var _server := TCPServer.new()
+var _peers: Array[Dictionary] = []
+var _listeners: Array[StreamPeerTCP] = []
+var _take := ""
+var _takes := {}
+var _count := 0
+
+
+func start() -> int:
+	var error := _server.listen(0, "127.0.0.1")
+	assert(error == OK, "the fake server could not listen")
+	return _server.get_local_port()
+
+
+func _exit_tree() -> void:
+	_server.stop()
+
+
+func _process(_delta: float) -> void:
+	while _server.is_connection_available():
+		_peers.append({"tcp": _server.take_connection(), "data": PackedByteArray()})
+	for peer: Dictionary in _peers.duplicate():
+		var tcp: StreamPeerTCP = peer.tcp
+		tcp.poll()
+		if tcp.get_status() != StreamPeerTCP.STATUS_CONNECTED:
+			_peers.erase(peer)
+			continue
+		if tcp.get_available_bytes() > 0:
+			peer.data.append_array(tcp.get_data(tcp.get_available_bytes())[1])
+		_handle(peer)
+
+
+func _handle(peer: Dictionary) -> void:
+	var text: String = peer.data.get_string_from_utf8()
+	var end := text.find("\r\n\r\n")
+	if end < 0:
+		return
+	var lines := text.substr(0, end).split("\r\n")
+	var headers := {}
+	for line in lines.slice(1):
+		headers[line.get_slice(":", 0).to_lower()] = line.substr(line.find(":") + 1).strip_edges()
+	var body := text.substr(end + 4)
+	if body.to_utf8_buffer().size() < int(headers.get("content-length", "0")):
+		return
+	_peers.erase(peer)
+	var tcp: StreamPeerTCP = peer.tcp
+	var method := lines[0].get_slice(" ", 0)
+	var path := lines[0].get_slice(" ", 1)
+	if headers.get("authorization", "") != "Bearer " + token or headers.has("origin"):
+		_reply(tcp, 403, {"error": "FORBIDDEN"})
+	elif path == "/v1/events":
+		_upgrade(tcp, headers.get("sec-websocket-key", ""))
+	else:
+		_route(tcp, method, path, JSON.parse_string(body) if body != "" else {})
+
+
+func _route(tcp: StreamPeerTCP, method: String, path: String, body: Variant) -> void:
+	var parts := path.trim_prefix("/v1/").split("/")
+	if method == "GET" and path == "/v1/status":
+		var ready := fail_with != "MODEL_MISSING"
+		_reply(tcp, 200, {"version": "fake", "language": "en", "microphone": "granted",
+			"models": {"transcribe": ready, "score": ready, "speak": ready}})
+	elif fail_with != "":
+		_reply(tcp, 409, {"error": fail_with, "message": "made to fail by the fake server"})
+	elif method == "POST" and path == "/v1/takes":
+		if _take != "":
+			_reply(tcp, 409, {"error": "ALREADY_RECORDING", "message": "a recording is running"})
+			return
+		_count += 1
+		_take = "00000000-0000-4000-8000-%012d" % _count
+		_emit({"type": "recording", "on": true, "id": _take})
+		_reply(tcp, 200, {"id": _take})
+	elif method == "DELETE" and parts.size() == 2 and parts[0] == "takes":
+		if parts[1] == _take:
+			_takes[_take] = true
+			_emit({"type": "recording", "on": false, "id": _take})
+			_take = ""
+		if not _takes.has(parts[1]):
+			_reply(tcp, 404, {"error": "NO_TAKE", "message": "no such recording"})
+			return
+		_reply(tcp, 200, {"id": parts[1], "text": heard, "seconds": 2.0, "peak": 0.5})
+	elif method == "POST" and parts.size() == 3 and parts[2] == "score":
+		if not _takes.has(parts[1]):
+			_reply(tcp, 404, {"error": "NO_TAKE", "message": "no such recording"})
+			return
+		_reply(tcp, 200, {"score": score, "heard": heard, "wordsWithErrors": []})
+	elif method == "POST" and path == "/v1/speak":
+		_send_bytes(tcp, 200, "audio/wav", _beep())
+	else:
+		_reply(tcp, 404, {"error": "NOT_FOUND", "message": "no such route"})
+
+
+func _reply(tcp: StreamPeerTCP, code: int, data: Dictionary) -> void:
+	_send_bytes(tcp, code, "application/json", JSON.stringify(data).to_utf8_buffer())
+
+
+func _send_bytes(tcp: StreamPeerTCP, code: int, type: String, body: PackedByteArray) -> void:
+	var head := "HTTP/1.1 %d OK\r\nContent-Type: %s\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % [code, type, body.size()]
+	tcp.put_data(head.to_utf8_buffer() + body)
+
+
+func _upgrade(tcp: StreamPeerTCP, key: String) -> void:
+	var sha := HashingContext.new()
+	sha.start(HashingContext.HASH_SHA1)
+	sha.update((key + WS_GUID).to_utf8_buffer())
+	var accept := Marshalls.raw_to_base64(sha.finish())
+	tcp.put_data(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+		+ "Sec-WebSocket-Accept: %s\r\n\r\n" % accept).to_utf8_buffer())
+	_listeners.append(tcp)
+
+
+func _emit(data: Dictionary) -> void:
+	var payload := JSON.stringify(data).to_utf8_buffer()
+	assert(payload.size() < 126)
+	for tcp in _listeners:
+		tcp.put_data(PackedByteArray([0x81, payload.size()]) + payload)
+
+
+## Half a second of a soft tone, as 16-bit mono WAV.
+func _beep() -> PackedByteArray:
+	var rate := 16000
+	var pcm := PackedByteArray()
+	pcm.resize(rate)
+	for i in rate / 2:
+		pcm.encode_s16(i * 2, int(sin(TAU * 440.0 * i / rate) * 4000.0))
+	var wav := "RIFF".to_ascii_buffer()
+	var header := PackedByteArray()
+	header.resize(40)
+	header.encode_u32(0, 36 + pcm.size())
+	for i in 8:
+		header[4 + i] = "WAVEfmt ".unicode_at(i)
+	header.encode_u32(12, 16)
+	header.encode_u16(16, 1)
+	header.encode_u16(18, 1)
+	header.encode_u32(20, rate)
+	header.encode_u32(24, rate * 2)
+	header.encode_u16(28, 2)
+	header.encode_u16(30, 16)
+	for i in 4:
+		header[32 + i] = "data".unicode_at(i)
+	header.encode_u32(36, pcm.size())
+	wav.append_array(header)
+	wav.append_array(pcm)
+	return wav

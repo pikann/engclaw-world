@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GODOT: 4.8-stable
+
+jobs:
+  test-and-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get Godot and its export templates
+        run: |
+          base="https://github.com/godotengine/godot/releases/download/$GODOT"
+          curl -fsSLO "$base/Godot_v${GODOT}_linux.x86_64.zip"
+          curl -fsSLO "$base/Godot_v${GODOT}_export_templates.tpz"
+          curl -fsSLO "$base/SHA512-SUMS.txt"
+          sha512sum --check --ignore-missing SHA512-SUMS.txt
+          unzip -q "Godot_v${GODOT}_linux.x86_64.zip" -d "$RUNNER_TEMP/godot"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot/Godot_v${GODOT}_linux.x86_64" >> "$GITHUB_ENV"
+          templates="$HOME/.local/share/godot/export_templates/${GODOT/-/.}"
+          mkdir -p "$templates"
+          unzip -q -j "Godot_v${GODOT}_export_templates.tpz" -d "$templates"
+          rm ./*.zip ./*.tpz SHA512-SUMS.txt
+
+      - name: Test
+        run: |
+          "$GODOT_BIN" --headless --path . --import
+          "$GODOT_BIN" --headless --path . -s tests/run.gd
+
+      - name: Export
+        run: |
+          mkdir -p build
+          "$GODOT_BIN" --headless --path . --export-release macOS build/EngclawWorld-macos.zip
+          "$GODOT_BIN" --headless --path . --export-release Windows build/EngclawWorld.exe
+          "$GODOT_BIN" --headless --path . --export-release Linux build/EngclawWorld.x86_64
+          test -s build/EngclawWorld-macos.zip && test -s build/EngclawWorld.exe && test -s build/EngclawWorld.x86_64

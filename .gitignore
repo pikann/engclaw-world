@@ -1,0 +1,6 @@
+.godot/
+build/
+*.tmp
+.DS_Store
+# A development secret, never committed
+*api.json
