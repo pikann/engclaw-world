@@ -92,7 +92,7 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 		remove_child(area)
 		area.queue_free()
 	area_name = name
-	area = _areas[name].new()
+	area = _areas[name].new() if _areas.has(name) else ShopArea.new(name)
 	add_child(area)
 	seat = -1
 	var spot: Vector2 = area.spawn if at == null else at
@@ -266,7 +266,7 @@ func use() -> void:
 		return
 	var door := nearby_door()
 	if not door.is_empty():
-		go_to(door.to, door.spawn, door.facing)
+		go_to(door.to, door.get("spawn"), door.facing)
 		return
 	var i := nearby_seat()
 	if i < 0:

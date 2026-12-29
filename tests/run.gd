@@ -70,6 +70,7 @@ func _run() -> void:
 	check("no server without Engclaw", LocalApi.find_server().is_empty())
 
 	await _walking()
+	await _shops()
 	await _talking()
 
 	print("%d checks, %d failed" % [_checks, _failed])
@@ -157,6 +158,72 @@ func _walking() -> void:
 	world.walk(Vector2.DOWN, false, 0.1)
 	check("walking stands up", world.seat == -1 and world.player.animation() == "Walk")
 	world.queue_free()
+
+
+## Every shop off the square can be walked into, got around and left again.
+func _shops() -> void:
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "town"
+	root.add_child(world)
+	await process_frame
+	var square := _walkable(world.area, world.area.spawn, 0.25)
+	for shop: Array in TownArea.SHOPS:
+		var name: String = shop[0]
+		world.go_to("town")
+		await process_frame
+		var found: Array = world.area.doors.filter(func(d: Dictionary) -> bool: return d.to == name)
+		check("the square has a door to the " + name, found.size() == 1)
+		if found.is_empty():
+			continue
+		var door: Dictionary = found[0]
+		check("the %s door can be walked to" % name, _within(square, door.at, world.DOOR_REACH))
+		world.player.position = Vector3(door.at.x, 0, door.at.y)
+		world.use()
+		await process_frame
+		check("the door leads to the " + name, world.area_name == name)
+		var at := Vector2(world.player.position.x, world.player.position.z)
+		check("arrives on free ground in the " + name, world.area.pushed_out(at).distance_to(at) < 0.01)
+		check("does not arrive on the %s door" % name, world.nearby_door().is_empty())
+
+		var floor_of := _walkable(world.area, at, 0.15)
+		var cut_off: Array = range(world.area.seats.size()).filter(func(i: int) -> bool:
+			return not _within(floor_of, Vector2(world.area.seats[i][0], world.area.seats[i][1]), world.SEAT_REACH))
+		check("every seat in the %s can be walked to: %s" % [name, cut_off], cut_off.is_empty())
+		var lamps: Daylight = world.area.find_children("*", "Daylight", false, false)[0]
+		check("no more lamps than one mesh can take in the " + name, lamps.lamps.size() <= 8)
+
+		var exit: Dictionary = world.area.doors[0]
+		check("the way out of the %s can be walked to" % name, _within(floor_of, exit.at, world.DOOR_REACH))
+		world.player.position = Vector3(exit.at.x, 0, exit.at.y)
+		world.use()
+		await process_frame
+		check("leaves the %s for the square" % name, world.area_name == "town")
+		at = Vector2(world.player.position.x, world.player.position.z)
+		check("steps out of the %s on to free ground" % name, _within(square, at, 0.3) and world.area.pushed_out(at).distance_to(at) < 0.01)
+		check("does not step out of the %s on to a door" % name, world.nearby_door().is_empty())
+	world.queue_free()
+
+
+## The spots a player can get to from `from`, a step apart.
+func _walkable(area: Area, from: Vector2, step: float) -> Dictionary:
+	var spots := {Vector2i.ZERO: from}
+	var edge: Array[Vector2i] = [Vector2i.ZERO]
+	while not edge.is_empty():
+		var cell: Vector2i = edge.pop_back()
+		for way: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var next := cell + way
+			if spots.has(next):
+				continue
+			var p := from + Vector2(next) * step
+			if area.pushed_out(p).distance_to(p) < 0.01:
+				spots[next] = p
+				edge.append(next)
+	return spots
+
+
+func _within(spots: Dictionary, of: Vector2, reach: float) -> bool:
+	return spots.values().any(func(p: Vector2) -> bool: return p.distance_to(of) < reach)
 
 
 func _talking() -> void:

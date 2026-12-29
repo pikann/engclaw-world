@@ -4,7 +4,8 @@ A small 3D town where you practise English by speaking with the people in it. Bu
 [Godot](https://godotengine.org) 4.8 and GDScript, and played through
 [Engclaw](https://github.com/pikann/engclaw), which owns the microphone, the speech models and the AI.
 
-Early development: you can walk around the town square and into the coffee shop, and talk to Mia the barista.
+Early development: you can walk around the town square and into all its shops, and talk to Mia the barista
+in the coffee shop. The people in the other shops do not speak yet.
 
 ## Run
 

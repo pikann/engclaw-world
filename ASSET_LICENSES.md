@@ -7,6 +7,7 @@ Code is GPL-3.0-or-later (see `LICENSE`); assets keep their own licences.
 | --- | --- | --- | --- | --- |
 | `assets/characters/chan*`, `lids.png` | deepseek-chan-3d contributors | [banipest/deepseek-chan-3d](https://github.com/banipest/deepseek-chan-3d) | MIT ([notice](assets/characters/LICENSE-deepseek-chan-3d.txt)) | Slimmed, split into swappable clothes, new face textures and animations |
 | `assets/cafe/*` | Engclaw World | Modelled with our own script | CC0 1.0 | — |
+| `assets/shops/*` | Engclaw World | Modelled with our own scripts, after reference pictures, no files reused | CC0 1.0 | — |
 | `assets/ui/taskbar/*` | Engclaw World | Drawn by us as vector art and exported as images | CC0 1.0 | — |
 | `assets/ui/map/*` | Engclaw World | Drawn by us as vector art, the islands after this project's own town and yard, and exported as images | CC0 1.0 | — |
 | `assets/ui/bag/*` | Engclaw World | Drawn by us as vector art and exported as images | CC0 1.0 | — |
