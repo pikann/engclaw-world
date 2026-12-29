@@ -107,9 +107,15 @@ func _route(tcp: StreamPeerTCP, method: String, path: String, body: Variant) -> 
 
 
 ## A scripted character: greets, sells what is ordered by name, looks at the menu when asked about
-## it, otherwise plays along.
+## it, shows and keeps looks, otherwise plays along.
 func _chat(messages: Array) -> Dictionary:
 	var last: Dictionary = messages[-1]
+	if last.role == "tool" and last.result.has("showing"):
+		return {"text": "How about this? Say cut it when you like it."}
+	if last.role == "tool" and last.result.has("done"):
+		return {"text": "All done. You look wonderful!" if last.result.done else "No rush. Shall we try something else?"}
+	if last.role == "tool" and last.result.has("wearing_to_look"):
+		return {"text": "That suits you! Shall I wrap it up?"}
 	if last.role == "tool" and last.result.has("sold"):
 		return {"text": "Here is your %s. Enjoy!" % last.result.item if last.result.sold
 			else "No problem. Can I get you anything else?"}
@@ -120,6 +126,41 @@ func _chat(messages: Array) -> Dictionary:
 	if messages.size() == 1:  # only the request to open the talk
 		return {"text": "Hi there! Welcome in. What can I get started for you today?"}
 	var said := str(last.get("content", "")).to_lower()
+	var call := func(tool: String, arguments: Dictionary) -> Dictionary:
+		return {"toolCall": {"id": "call-%d" % messages.size(), "name": tool, "arguments": arguments}}
+	if "cut it" in said or "keep it" in said:
+		return call.call("apply_haircut", {})
+	var wanted := {}
+	for choice: String in ["bob", "long", "ponytail", "braids", "messy", "quiff", "curls", "bun"]:
+		if choice in said.replace("?", " ").replace(",", " ").replace(".", " ").split(" "):
+			wanted["style"] = choice
+	for choice: String in ["chestnut", "black", "honey", "auburn", "rose", "midnight"]:
+		if choice + " hair" in said:
+			wanted["colour"] = choice
+	for choice: String in ["stubble", "moustache", "goatee", "short beard", "full beard"]:
+		if choice in said:
+			wanted["beard"] = choice
+	for choice: String in ["blue", "green", "brown", "hazel", "grey", "violet"]:
+		if choice + " eyes" in said:
+			wanted["eyes"] = choice
+	if not wanted.is_empty():
+		return call.call("preview_hair", wanted)
+	var clothes := {}
+	for item: String in ["hoodie", "overalls", "sweater", "sundress", "jacket", "adventurer", "lollipop",
+			"candy floss", "ice cream", "balloon", "pinwheel", "flowers", "teddy", "umbrella"]:
+		if item in said:
+			clothes["item"] = item
+	for part: String in ["shorts", "trousers", "apron", "cardigan", "tie", "cape"]:
+		if part in said.replace("?", " ").replace(",", " ").replace(".", " ").split(" ") and not clothes.has("item"):
+			clothes["part"] = part
+	var colours := []  # in the order they were said
+	for word: String in said.replace("?", " ").replace(",", " ").replace(".", " ").split(" ", false):
+		if not Looks.tone(word).is_empty():
+			colours.append(word)
+	for i in mini(colours.size(), 2):
+		clothes[["colour", "second_colour"][i]] = colours[i]
+	if clothes.has("item") or clothes.has("part"):
+		return call.call("sell_clothes" if "buy" in said or "take" in said else "try_on", clothes)
 	for item: String in ["espresso", "cappuccino", "matcha latte", "croissant"]:
 		if item in said:
 			return {"toolCall": {"id": "call-%d" % messages.size(), "name": "sell_item", "arguments": {"item": item}}}

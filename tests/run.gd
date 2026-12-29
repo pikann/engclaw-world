@@ -72,6 +72,7 @@ func _run() -> void:
 	await _walking()
 	await _shops()
 	await _talking()
+	await _looks()
 
 	print("%d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed else 0)
@@ -530,4 +531,345 @@ func _talking() -> void:
 	for i in 10:
 		await process_frame
 	check("leaving buys nothing", world.card == null and world.inventory.acorns == 32)
+	world.queue_free()
+
+
+## The barber and the boutique: what can be chosen, what it costs, what is kept.
+func _looks() -> void:
+	var model: Node = Character.PLAYER_MODEL.instantiate()
+	var meshes: Array = model.find_children("*", "MeshInstance3D", true, false).map(
+		func(mesh: Node) -> String: return String(mesh.name))
+	model.free()
+	var missing := []
+	for part: String in ["hair", "beard", "outfit"]:
+		for choice: Dictionary in Looks.data()[Looks.LISTS[part]]:
+			var look := Looks.start()
+			look[part] = choice.id
+			var prefix := ("Wear" if part == "outfit" else part.capitalize()) + str(choice.id).capitalize() + "_"
+			if choice.id in ["none", "stubble"]:
+				continue
+			if not meshes.any(func(m: String) -> bool: return m.begins_with(prefix) and Looks.shows(look, m)):
+				missing.append(prefix)
+	check("every hairstyle, beard and outfit is on the player's model: %s" % [missing], missing.is_empty())
+	for outfit: Dictionary in Looks.data().outfits:
+		check("the bag knows and draws the " + outfit.id, _in_bag(outfit.id, "outfit", {"outfit": outfit.id}))
+	for thing: Dictionary in Looks.data().hands:
+		if thing.id != "none":
+			check("the bag knows and draws the " + thing.id, _in_bag(thing.id, "thing", {"hand": thing.id}))
+	check("there are sixteen colours to dye clothes", Looks.data().palette.size() == 16)
+	var held_model: Node = Character.THINGS_MODEL.instantiate()
+	var things: Array = held_model.find_children("*", "MeshInstance3D", true, false).map(
+		func(mesh: Node) -> String: return String(mesh.name))
+	held_model.free()
+	check("every thing to hold has its model", Looks.data().hands.all(
+		func(thing: Dictionary) -> bool: return thing.id == "none" or thing.id in things))
+
+	# Every part with a colour of its own is one the model has.
+	var painted := {}
+	model = Character.PLAYER_MODEL.instantiate()
+	for mesh: MeshInstance3D in model.find_children("Wear*", "MeshInstance3D", true, false):
+		var outfit := String(mesh.name).trim_prefix("Wear").get_slice("_", 0).to_lower()
+		for s in mesh.mesh.get_surface_count():
+			painted[outfit + "/" + mesh.mesh.surface_get_material(s).resource_name.get_slice(".", 0)] = true
+	model.free()
+	var unpainted := []
+	for outfit: Dictionary in Looks.data().outfits:
+		for part: Dictionary in outfit.parts:
+			for material: String in part.paints:
+				if not painted.has(outfit.id + "/" + material):
+					unpainted.append(outfit.id + "/" + part.id + "/" + material)
+	check("every part's colour is on the model: %s" % [unpainted], unpainted.is_empty())
+	held_model = Character.THINGS_MODEL.instantiate()
+	for thing: Dictionary in Looks.data().hands:
+		var mesh: MeshInstance3D = held_model.find_child(thing.id, true, false)
+		for part: Dictionary in thing.get("parts", []):
+			var materials := range(mesh.mesh.get_surface_count()).map(func(s: int) -> String:
+				return mesh.mesh.surface_get_material(s).resource_name.get_slice(".", 0))
+			check("the %s of the %s is on its model" % [part.id, thing.id],
+				(part.paints + part.get("tints", {}).keys()).all(func(m: String) -> bool: return m in materials))
+	held_model.free()
+	var dyed := Looks.start().merged({"outfit": "hoodie", "dyes": {"hoodie": {"hoodie": "purple"}}}, true)
+	check("a chosen colour repaints its part and shades it", Looks.paint(dyed, "hoodie", "7fb0da") == "7d5aa6"
+		and Looks.paint(dyed, "hoodie", "5d90bd") == Color("7d5aa6").darkened(0.22).to_html(false))
+	check("a part in its own colour is left as modelled", Looks.paint(dyed, "hoodie", "c4a06a") == "")
+	for colour: Dictionary in Looks.data().colours:
+		check("there is hair of the colour " + colour.id, ResourceLoader.exists("res://assets/characters/player_hair_%s.png" % colour.id))
+
+	var odd := Looks.known({"hair": "mohawk", "colour": "rose", "outfit": "hoodie", "eyes": 7, "hand": "sword",
+		"dyes": {"hoodie": {"hoodie": "gold", "shorts": "pink", "hat": "red"}, "toga": {"toga": "red"}}})
+	check("what the game does not have falls back", odd.hair == "bob" and odd.colour == "rose" and odd.eyes == "blue"
+		and odd.hand == "none" and odd.dyes == {"hoodie": {"shorts": "pink"}})
+	check("ears show only with hair that leaves them out", Looks.shows(Looks.start().merged({"hair": "quiff"}, true), "Ears_Head")
+		and not Looks.shows(Looks.start(), "Ears_Head"))
+
+	# The barber.
+	var inventory := Inventory.open("")
+	var wardrobe := Wardrobe.new(inventory)
+	var asked: Array[int] = []
+	var yes := func(price: int) -> bool:
+		asked.append(price)
+		return true
+	var no := func(_price: int) -> bool: return false
+	var result: Dictionary = await wardrobe.apply_haircut(yes)
+	check("nothing to cut is said so", not result.done and asked.is_empty())
+	result = wardrobe.preview_hair({"style": "a ponytail", "eyes": "green", "colour": "Honey", "beard": "full"})
+	check("what is named goes on show", wardrobe.showing.hair == "ponytail" and wardrobe.showing.eyes == "green"
+		and wardrobe.showing.colour == "honey" and wardrobe.showing.beard == "full" and result.price == 0)
+	check("on show is not yet theirs", inventory.look == Looks.start())
+	result = wardrobe.preview_hair({"style": "mohawk"})
+	check("an unknown style is explained", result.not_known.size() == 1 and "Bob" in result.choices.style and wardrobe.showing.hair == "ponytail")
+	result = await wardrobe.apply_haircut(no)
+	check("saying no keeps the old look", not result.done and inventory.look == Looks.start() and inventory.vouchers.size() == 2)
+	result = await wardrobe.apply_haircut(yes)
+	check("the welcome voucher pays the first visit", result.done and result.price == 0 and inventory.acorns == 50
+		and inventory.look.hair == "ponytail" and not "haircut" in inventory.vouchers)
+	wardrobe.preview_hair({"style": "bun"})
+	result = await wardrobe.apply_haircut(yes)
+	check("the next visit costs 50", result.done and inventory.acorns == 0 and inventory.look.hair == "bun" and asked == [0, 50])
+	wardrobe.preview_hair({"style": "bob"})
+	result = await wardrobe.apply_haircut(yes)
+	check("too few acorns are told, without asking", not result.done and asked.size() == 2 and inventory.look.hair == "bun")
+
+	# The boutique.
+	inventory = Inventory.open("")
+	wardrobe = Wardrobe.new(inventory)
+	asked.clear()
+	var buy := func(_part: String, price: int) -> bool:
+		asked.append(price)
+		return true
+	var refuse := func(_part: String, _price: int) -> bool: return false
+	result = wardrobe.list_clothes()
+	check("Lulu has seven outfits and eight things to hold", result.clothes.size() == 7 and result.things_to_hold.size() == 8
+		and result.colours.size() == 16 and "welcome voucher" in str(result.clothes[1].price))
+	result = wardrobe.try_on({"item": "the hoodie", "colour": "Purple", "second_colour": "yellow"})
+	check("trying on shows both colours for nothing", wardrobe.showing.outfit == "hoodie" and inventory.look.outfit == "cafe"
+		and result.price == 0 and result.wearing_to_look == "purple hoodie, yellow shorts")
+	result = wardrobe.try_on({"part": "shorts", "colour": "gray"})
+	check("one part can be recoloured alone", result.wearing_to_look == "purple hoodie, grey shorts")
+	result = wardrobe.try_on({"item": "tuxedo"})
+	check("what the shop lacks is explained", result.has("error") and wardrobe.showing.outfit == "hoodie")
+	result = wardrobe.try_on({"colour": "tartan"})
+	check("so is a colour it lacks", result.has("error") and "Purple" in result.colours)
+	result = await wardrobe.sell_clothes({"item": "smart jacket"}, buy)
+	check("a jacket is too dear", not result.sold and result.price == 300 and inventory.acorns == 50 and asked.is_empty())
+	result = await wardrobe.sell_clothes({"item": "hoodie", "colour": "coral"}, refuse)
+	check("saying no sells nothing", not result.sold and inventory.ids("outfit").is_empty() and "outfit" in inventory.vouchers)
+	result = await wardrobe.sell_clothes({"item": "hoodie", "colour": "coral"}, buy)
+	check("the voucher gets the first hoodie", result.sold and inventory.acorns == 50 and inventory.look.outfit == "hoodie"
+		and inventory.look.dyes.hoodie.hoodie == "coral" and not "outfit" in inventory.vouchers)
+	check("the bag holds it and what they came in", inventory.ids("outfit") == ["cafe", "hoodie"])
+	result = await wardrobe.sell_clothes({"item": "hoodie", "colour": "mint"}, refuse)
+	check("another colour of what they own is free", result.sold and result.price == 0 and inventory.acorns == 50
+		and inventory.look.dyes.hoodie.hoodie == "mint")
+	result = await wardrobe.sell_clothes({"item": "Café dress"}, refuse)
+	check("what they own they simply put on", result.sold and inventory.look.outfit == "cafe" and inventory.acorns == 50)
+	wardrobe.try_on({"item": "hoodie"})
+	check("an outfit comes back in the colours it was left in", wardrobe.showing.dyes.hoodie.hoodie == "mint")
+	inventory.add("hoodie")
+	check("an outfit is had once", inventory.how_many("hoodie") == 1)
+
+	result = await wardrobe.sell_clothes({"item": "a teddy"}, buy)
+	check("a teddy is too dear", not result.sold and result.price == 80)
+	asked.clear()
+	result = await wardrobe.sell_clothes({"item": "balloon"}, buy)
+	check("a balloon is bought and held", result.sold and asked == [20] and inventory.acorns == 30
+		and inventory.look.hand == "balloon" and inventory.ids("thing") == ["balloon"])
+	result = await wardrobe.sell_clothes({"item": "lollipop"}, buy)
+	check("one thing is in the hand at a time", result.sold and inventory.look.hand == "lollipop" and inventory.acorns == 20)
+	result = await wardrobe.sell_clothes({"item": "balloon"}, refuse)
+	check("an owned one is taken up again for nothing", result.sold and result.price == 0 and inventory.look.hand == "balloon")
+	result = await wardrobe.sell_clothes({"item": "balloon", "colour": "blue"}, refuse)
+	check("and recoloured for nothing", result.sold and result.price == 0 and result.item == "sky blue balloon"
+		and inventory.look.dyes.balloon.balloon == "sky" and inventory.acorns == 20)
+	result = wardrobe.try_on({"item": "teddy", "colour": "white", "second_colour": "navy"})
+	check("a thing takes a colour for each part", result.wearing_to_look == "teddy bear: white fur, navy ribbon")
+	result = wardrobe.try_on({"part": "ribbon", "colour": "pink"})
+	check("a part named alone is the tried thing's", wardrobe.showing.dyes.teddy == {"fur": "white", "ribbon": "pink"})
+	result = wardrobe.try_on({"colour": "black"})
+	check("so is a colour alone", wardrobe.showing.dyes.teddy.fur == "black" and wardrobe.showing.dyes.hoodie.hoodie == "mint")
+	var mixed := Looks.start().merged({"hand": "flowers", "dyes": {"flowers": {"flowers": "purple"}}}, true)
+	check("one colour takes over the mixed flowers", Looks.paint(mixed, "flowers", "7aa6de") == "7d5aa6"
+		and Looks.paint(mixed, "flowers", "ec86a4") == "7d5aa6" and Looks.paint(mixed, "flowers", "dcb98e") == ""
+		and Looks.paint(Looks.start(), "flowers", "7aa6de") == "")
+
+	# Kept after a restart.
+	var path := "user://test-save.json"
+	DirAccess.remove_absolute(path)
+	var kept := Inventory.open(path)
+	kept.set_look(kept.look.merged({"hair": "curls", "eyes": "violet", "beard": "goatee",
+		"dyes": {"smart": {"tie": "pink"}}, "hand": "teddy"}, true))
+	kept.use_voucher("haircut")
+	var again := Inventory.open(path)
+	check("the look is kept after a restart", again.look == kept.look and again.look.dyes.smart.tie == "pink"
+		and again.look.hand == "teddy")
+	check("a used voucher stays used", again.vouchers == ["outfit"])
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string('{"version": 1, "acorns": 7, "items": {}}')
+	file.close()
+	again = Inventory.open(path)
+	check("an older save gets the start's look and both vouchers", again.acorns == 7 and again.look == Looks.start()
+		and again.vouchers == ["haircut", "outfit"])
+	DirAccess.remove_absolute(path)
+
+	await _fittings()
+
+
+## Whether the bag has an item of that kind, with a picture, that changes `wear` of the look.
+func _in_bag(id: String, kind: String, wear: Dictionary) -> bool:
+	var item: Dictionary = Inventory.catalogue().get(id, {})
+	return item.get("kind") == kind and item.get("wear") == wear and ResourceLoader.exists("res://assets/ui/bag/%s.png" % id)
+
+
+## At the barber's and the boutique, by voice and by clicking.
+func _fittings() -> void:
+	var fake := FakeEngclaw.new()
+	root.add_child(fake)
+	var port := fake.start()
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "town"
+	root.add_child(world)
+	await process_frame
+	world.api.open(port, fake.token)
+	var settle := func(until: Callable) -> void:
+		for i in 300:
+			if until.call():
+				return
+			await process_frame
+	var key := func(code: Key) -> void:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = true
+		Input.parse_input_event(event)
+		for i in 3:
+			await process_frame
+
+	for shop: String in ["barber", "clothing"]:
+		world.go_to(shop)
+		await process_frame
+		var person: Dictionary = world.area.people[0]
+		var floor_of := _walkable(world.area, world.area.spawn, 0.2)
+		check("%s can be walked up to" % person.name, _within(floor_of, person.at, world.TALK_REACH))
+
+	world.go_to("barber")
+	await process_frame
+	var theo: Vector2 = world.area.people[0].at
+	var spot: Vector2 = world.area.pushed_out(theo + Vector2(0, 1.2))
+	world.player.position = Vector3(spot.x, 0, spot.y)
+	world.use()
+	check("E starts a talk with Theo, style book open", world.dialog != null and world.book != null and not world.book.clothes)
+	var talk: Conversation = world.dialog.conversation
+	await settle.call(func() -> bool: return talk.state == Conversation.State.SPEAKING)
+	var say := func(words: String) -> void:
+		talk.messages.append({"role": "user", "content": words})
+		talk._answer(talk._turn)  # not awaited: it may wait for the card
+	await say.call("Could I have curls, and green eyes?")
+	await settle.call(func() -> bool: return world.player.look.hair == "curls")
+	check("asking shows it on the player", world.player.look.hair == "curls" and world.player.look.eyes == "green"
+		and world.inventory.look.hair == "bob")
+	await say.call("Cut it!")
+	await settle.call(func() -> bool: return world.card != null)
+	check("keeping it asks first", world.card != null and "voucher" in talk.reply)
+	await key.call(KEY_ENTER)
+	check("a yes keeps it", world.inventory.look.hair == "curls" and world.inventory.acorns == 50)
+
+	world.book.show_tab("beard")
+	world.book.find_child("choice_full", true, false).pressed.emit()
+	check("a click shows a beard", world.player.look.beard == "full" and world.inventory.look.beard == "none")
+	await key.call(KEY_ENTER)
+	check("Enter keeps it, for 50", world.inventory.look.beard == "full" and world.inventory.acorns == 0)
+	world.book.find_child("choice_goatee", true, false).pressed.emit()
+	check("without acorns the button is off", world.book.find_child("do", true, false).disabled)
+	await key.call(KEY_ESCAPE)
+	check("leaving takes off what was not paid for", world.book == null and world.wardrobe == null
+		and world.player.look == world.inventory.look and world.player.look.beard == "full")
+	check("and the player steps back", Vector2(world.player.position.x, world.player.position.z).distance_to(spot) < 0.01)
+
+	world.go_to("clothing")
+	await process_frame
+	var lulu: Vector2 = world.area.people[0].at
+	spot = world.area.pushed_out(lulu + Vector2(-1.0, 0.4))
+	world.player.position = Vector3(spot.x, 0, spot.y)
+	world.use()
+	check("E starts a talk with Lulu, clothes on the rail", world.dialog != null and world.book.clothes)
+	world.book.find_child("choice_sweater", true, false).pressed.emit()
+	check("a click tries it on", world.player.look.outfit == "sweater" and world.inventory.look.outfit == "cafe")
+	world.book.find_child("choice_hoodie", true, false).pressed.emit()
+	await process_frame
+	world.book.find_child("swatch_mint", true, false).pressed.emit()
+	await process_frame
+	world.book.find_child("part_shorts", true, false).pressed.emit()
+	await process_frame
+	world.book.find_child("swatch_pink", true, false).pressed.emit()
+	await process_frame
+	check("each part takes its own swatch", world.player.look.dyes.hoodie == {"hoodie": "mint", "shorts": "pink"})
+	world.book.find_child("do", true, false).pressed.emit()
+	await settle.call(func() -> bool: return world.card != null)
+	check("buying asks first", world.card != null)
+	await key.call(KEY_ENTER)
+	await process_frame
+	check("the hoodie is theirs and on", world.inventory.look.outfit == "hoodie" and world.inventory.how_many("hoodie") == 1)
+
+	world.inventory.acorns = 100
+	world.book.find_child("tab_hand", true, false).pressed.emit()
+	await process_frame
+	world.book.find_child("choice_umbrella", true, false).pressed.emit()
+	for i in 3:
+		await process_frame
+	var hand: HandHold = world.player.find_child("hand", true, false)
+	check("a click puts it in the hand, held out", hand != null and hand.active and hand.thing.visible
+		and hand.thing.position.x < HandHold.GRIP.x and world.inventory.look.hand == "none")
+	world.book.find_child("swatch_purple", true, false).pressed.emit()
+	await process_frame
+	check("a swatch colours what is in the hand", world.player.look.dyes.umbrella == {"canopy": "purple"})
+	world.book.find_child("do", true, false).pressed.emit()
+	await settle.call(func() -> bool: return world.card != null)
+	await key.call(KEY_ENTER)
+	await process_frame
+	check("buying it keeps it there", world.inventory.look.hand == "umbrella" and world.inventory.acorns == 10
+		and world.inventory.look.dyes.umbrella.canopy == "purple")
+	world.book.find_child("choice_flowers", true, false).pressed.emit()
+	await process_frame
+	world.book.find_child("swatch_red", true, false).pressed.emit()
+	await process_frame
+	world.book.find_child("swatch_mixed", true, false).pressed.emit()
+	await process_frame
+	check("the mixed flowers can be had back", Looks.dyes(world.player.look, "flowers").flowers == "")
+	world.book.find_child("choice_umbrella", true, false).pressed.emit()
+	await process_frame
+
+	var talking: Conversation = world.dialog.conversation
+	await settle.call(func() -> bool: return talking.state == Conversation.State.SPEAKING)
+	talking.messages.append({"role": "user", "content": "Can I see a purple hoodie with yellow shorts?"})
+	talking._answer(talking._turn)
+	await settle.call(func() -> bool: return world.player.look.dyes.get("hoodie", {}).get("shorts", "") == "yellow")
+	check("colours can be asked for by voice", world.player.look.dyes.hoodie == {"hoodie": "purple", "shorts": "yellow"}
+		and world.inventory.look.dyes.hoodie.hoodie == "mint")
+	await key.call(KEY_ESCAPE)
+	check("leaving keeps what was bought and no more", world.player.look == world.inventory.look)
+
+	await key.call(KEY_I)
+	world.bag.show_tab("thing")
+	check("the thing held is in the bag", world.bag.picked == "umbrella")
+	await key.call(KEY_ENTER)
+	await process_frame
+	check("it can be put away", world.inventory.look.hand == "none" and not hand.active and not hand.thing.visible)
+	await key.call(KEY_ENTER)
+	check("and held again", world.inventory.look.hand == "umbrella" and hand.active)
+
+	world.bag.show_tab("outfit")
+	check("the outfits are in the bag", world.bag.picked == "cafe")
+	await key.call(KEY_ENTER)
+	check("Wear puts the dress back on", world.inventory.look.outfit == "cafe" and world.player.look.outfit == "cafe")
+	check("wearing is not using up", world.inventory.how_many("cafe") == 1)
+	world.bag.pick("hoodie")
+	await key.call(KEY_ENTER)
+	check("and the hoodie again, in its colours", world.player.look.outfit == "hoodie"
+		and world.player.look.dyes.hoodie.shorts == "pink")
+
+	for id: String in Inventory.catalogue():
+		world.inventory.add(id)
+	world.bag.show_tab("")
+	await process_frame
+	check("a full bag scrolls", world.bag.find_child("item_" + Inventory.catalogue().keys()[-1], true, false) != null)
 	world.queue_free()

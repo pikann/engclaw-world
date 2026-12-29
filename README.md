@@ -24,7 +24,14 @@ A new player wakes up in their attic room. The front door leads to the yard, and
 town square. **H** brings you home again.
 
 Order from Mia by voice and confirm the card to buy. A new player has 50 acorns, with no way to earn
-more yet. Acorns and the bag are saved in `save.json` in Godot's user folder.
+more yet. Acorns, the bag and the player's look are saved in `save.json` in Godot's user folder.
+
+**Theo** at the barber's changes hair, hair colour, beard and eye colour, and **Lulu** at the boutique
+sells outfits and things to hold, such as a balloon or a teddy bear. Ask aloud or click a picture to
+see a choice on yourself, then keep it. Each part of an outfit or a thing takes its own colour, and
+what you own can be recoloured for free. A visit to Theo costs 50 acorns; a new player has a welcome
+voucher for one haircut and one hoodie. Outfits and things you own are in the bag, under Outfits and
+Things.
 
 At the counter, **E** talks to Mia. Hold **V** to speak; **R** replays, **C** hides captions, **F** shows
 how you said it and **Esc** leaves. Real replies need an Engclaw that serves `/v1/chat`, which is not
@@ -72,11 +79,12 @@ godot --headless --path . --export-release Linux build/EngclawWorld.x86_64
 | Folder | What is in it |
 | --- | --- |
 | `data/npcs` | Characters you can talk to: who they are, their voice and their tools |
+| `data/looks.json` | What the player can look like, and what each costs |
 | `data/rules.json` | What every character is told by the AI: the rules, the player's level, the opening |
 | `src/api` | The Local API client and the fake server |
 | `src/npc` | Conversations |
-| `src/ui` | The talk screen, the task bar and the bag |
-| `src/game` | What the player owns, the save and the shop |
+| `src/ui` | The talk screen, the task bar, the bag and the shops' style book |
+| `src/game` | What the player owns, the save, the shop and the wardrobe |
 | `src/world` | The player, the camera and the areas you can walk in |
 | `src/dev` | Developer screens, not part of the game |
 | `assets` | Models, textures, fonts and sounds; each one listed in `ASSET_LICENSES.md` |

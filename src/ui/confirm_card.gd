@@ -4,18 +4,23 @@ extends CanvasLayer
 
 signal answered(yes: bool)
 
-var _item := {}
-var _id := ""
+var _picture: Texture2D
+var _title := ""
+var _about := ""
 var _price := 0
 var _acorns := 0
+var _yes := "Buy"
 var _done := false
+var aside := false  # to the right, so the player stays in sight
 
 
-func _init(id: String, price: int, acorns: int) -> void:
-	_id = id
-	_item = Inventory.catalogue()[id]
+func _init(picture: Texture2D, title: String, about: String, price: int, acorns: int, yes := "Buy") -> void:
+	_picture = picture
+	_title = title
+	_about = about
 	_price = price
 	_acorns = acorns
+	_yes = yes
 
 
 func _ready() -> void:
@@ -30,6 +35,9 @@ func _ready() -> void:
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	card.offset_top = 80
 	card.custom_minimum_size = Vector2(436, 0)
+	if aside:
+		card.offset_left = 402
+		card.offset_right = 402
 	add_child(card)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 16)
@@ -40,23 +48,22 @@ func _ready() -> void:
 	circle.custom_minimum_size = Vector2(84, 84)
 	circle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var art := TextureRect.new()
-	art.texture = load("res://assets/ui/bag/%s.png" % _id)
+	art.texture = _picture
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.position = Vector2(10, 10)
 	art.size = Vector2(64, 64)
 	circle.add_child(art)
 	column.add_child(circle)
 
-	var name: String = _item.name.to_lower()
-	var article := "an" if name.left(1) in ["a", "e", "i", "o", "u"] else "a"
-	column.add_child(_line("Buy %s %s?" % [article, name], 26, Style.INK))
-	column.add_child(_line(_item.about, 15, Style.SOFT))
+	column.add_child(_line(_title, 26, Style.INK))
+	column.add_child(_line(_about, 15, Style.SOFT))
 	var cost := PanelContainer.new()
 	cost.add_theme_stylebox_override("panel", Style.box(Color.WHITE, 24, Vector3(16, 5, 5)))
 	cost.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	cost.add_child(Style.acorns(str(_price), 24))
 	column.add_child(cost)
-	column.add_child(_line("You have %d. After buying: %d" % [_acorns, _acorns - _price], 15, Style.SOFT))
+	column.add_child(_line("Your welcome voucher pays for it." if _price == 0
+		else "You have %d. After buying: %d" % [_acorns, _acorns - _price], 15, Style.SOFT))
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -66,7 +73,7 @@ func _ready() -> void:
 	no.name = "no"
 	no.pressed.connect(answer.bind(false))
 	row.add_child(no)
-	var yes := Style.button([Style.label("Buy", 16, Color.WHITE), Style.key("Enter")], Style.TEAL)
+	var yes := Style.button([Style.label(_yes, 16, Color.WHITE), Style.key("Enter")], Style.TEAL)
 	yes.name = "yes"
 	yes.pressed.connect(answer.bind(true))
 	row.add_child(yes)

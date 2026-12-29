@@ -1,0 +1,189 @@
+{
+	"start": {"hair": "bob", "colour": "chestnut", "beard": "none", "eyes": "blue", "outfit": "cafe", "dyes": {}, "hand": "none"},
+	"haircut_price": 50,
+	"vouchers": {"haircut": true, "outfit": "hoodie"},
+	"hair": [
+		{"id": "bob", "name": "Bob", "ears": false},
+		{"id": "long", "name": "Long", "ears": false},
+		{"id": "ponytail", "name": "Ponytail", "ears": true},
+		{"id": "braids", "name": "Braids", "ears": false},
+		{"id": "messy", "name": "Messy", "ears": true},
+		{"id": "quiff", "name": "Quiff", "ears": true},
+		{"id": "curls", "name": "Curls", "ears": false},
+		{"id": "bun", "name": "Bun", "ears": false}
+	],
+	"colours": [
+		{"id": "chestnut", "name": "Chestnut", "swatch": "8a4f33", "brow": "5a3220"},
+		{"id": "black", "name": "Black", "swatch": "2b2530", "brow": "241f29"},
+		{"id": "honey", "name": "Honey", "swatch": "d9a94f", "brow": "9a6e28"},
+		{"id": "auburn", "name": "Auburn", "swatch": "a3402a", "brow": "6e2618"},
+		{"id": "rose", "name": "Rose", "swatch": "d77a98", "brow": "9a4a6a"},
+		{"id": "midnight", "name": "Midnight", "swatch": "3a4a86", "brow": "222c55"}
+	],
+	"beards": [
+		{"id": "none", "name": "No beard"},
+		{"id": "stubble", "name": "Stubble"},
+		{"id": "moustache", "name": "Moustache"},
+		{"id": "goatee", "name": "Goatee"},
+		{"id": "short", "name": "Short beard"},
+		{"id": "full", "name": "Full beard"}
+	],
+	"eyes": [
+		{"id": "blue", "name": "Blue", "swatch": "3f86d9"},
+		{"id": "green", "name": "Green", "swatch": "3f9a62", "iris": [135, 0.9, 0.92]},
+		{"id": "brown", "name": "Brown", "swatch": "8a5230", "iris": [24, 0.95, 0.82]},
+		{"id": "hazel", "name": "Hazel", "swatch": "a8762f", "iris": [42, 0.95, 0.9]},
+		{"id": "grey", "name": "Grey", "swatch": "8b95a8", "iris": [215, 0.22, 0.95]},
+		{"id": "violet", "name": "Violet", "swatch": "8a5ac2", "iris": [275, 0.85, 1.0]}
+	],
+	"outfits": [
+		{
+			"id": "cafe",
+			"name": "Café dress",
+			"price": 0,
+			"parts": [
+				{"id": "skirt", "name": "Skirt", "colour": "green", "paints": ["35333f"]},
+				{"id": "apron", "name": "Apron", "colour": "red", "paints": ["3f8f74"]}
+			]
+		},
+		{
+			"id": "hoodie",
+			"name": "Hoodie",
+			"price": 80,
+			"parts": [
+				{"id": "hoodie", "name": "Hoodie", "colour": "sky", "paints": ["7fb0da", "5d90bd"]},
+				{"id": "shorts", "name": "Shorts", "colour": "beige", "paints": ["c4a06a"]}
+			]
+		},
+		{
+			"id": "overalls",
+			"name": "Overalls",
+			"price": 120,
+			"parts": [
+				{"id": "overalls", "name": "Overalls", "colour": "navy", "paints": ["4f74a8", "3a5a88"]},
+				{"id": "shirt", "name": "T-shirt", "colour": "red", "paints": ["stripes"]}
+			]
+		},
+		{
+			"id": "sweater",
+			"name": "Sweater",
+			"price": 150,
+			"parts": [
+				{"id": "sweater", "name": "Sweater", "colour": "yellow", "paints": ["e0a93e", "b9842a"]},
+				{"id": "trousers", "name": "Trousers", "colour": "green", "paints": ["3f6a4c"]}
+			]
+		},
+		{
+			"id": "sundress",
+			"name": "Sundress",
+			"price": 200,
+			"parts": [
+				{"id": "dress", "name": "Dress", "colour": "coral", "paints": ["ee7f6c", "cc5f50"]},
+				{"id": "cardigan", "name": "Cardigan", "colour": "white", "paints": ["faf0da", "e4d3b0"]}
+			]
+		},
+		{
+			"id": "smart",
+			"name": "Smart jacket",
+			"price": 300,
+			"parts": [
+				{"id": "jacket", "name": "Jacket", "colour": "navy", "paints": ["33446a", "243252"]},
+				{"id": "trousers", "name": "Trousers", "colour": "grey", "paints": ["6d6d76"]},
+				{"id": "tie", "name": "Tie", "colour": "red", "paints": ["b8403c"]}
+			]
+		},
+		{
+			"id": "adventurer",
+			"name": "Adventurer",
+			"price": 400,
+			"parts": [
+				{"id": "tunic", "name": "Tunic", "colour": "green", "paints": ["5d8a46", "466b33"]},
+				{"id": "cape", "name": "Cape", "colour": "brown", "paints": ["8a5f3c", "65432a"]}
+			]
+		}
+	],
+	"palette": [
+		{"id": "white", "name": "White", "swatch": "f7f3ea"},
+		{"id": "grey", "name": "Grey", "swatch": "8d8d96"},
+		{"id": "black", "name": "Black", "swatch": "33303a"},
+		{"id": "brown", "name": "Brown", "swatch": "8a5a38"},
+		{"id": "beige", "name": "Beige", "swatch": "cdab74"},
+		{"id": "red", "name": "Red", "swatch": "c8403c"},
+		{"id": "coral", "name": "Coral", "swatch": "ee7f6c"},
+		{"id": "orange", "name": "Orange", "swatch": "ec8a35"},
+		{"id": "yellow", "name": "Yellow", "swatch": "f0c44a"},
+		{"id": "green", "name": "Green", "swatch": "55934c"},
+		{"id": "mint", "name": "Mint", "swatch": "8cc7a1"},
+		{"id": "teal", "name": "Teal", "swatch": "3f8f8a"},
+		{"id": "sky", "name": "Sky blue", "swatch": "7fb0da"},
+		{"id": "navy", "name": "Navy", "swatch": "33446a"},
+		{"id": "purple", "name": "Purple", "swatch": "7d5aa6"},
+		{"id": "pink", "name": "Pink", "swatch": "e58aa6"}
+	],
+	"hands": [
+		{"id": "none", "name": "Empty hands", "price": 0},
+		{
+			"id": "lollipop",
+			"name": "Lollipop",
+			"price": 10,
+			"parts": [
+				{"id": "sweet", "name": "Sweet", "colour": "pink", "paints": ["ea6f9a"]},
+				{"id": "swirl", "name": "Swirl", "colour": "sky", "paints": ["8fd0e8"]},
+				{"id": "bow", "name": "Bow", "colour": "sky", "paints": ["7fb0da"]}
+			]
+		},
+		{"id": "candyfloss", "name": "Candy floss", "price": 15, "parts": [{"id": "floss", "name": "Floss", "colour": "pink", "paints": ["f5aec6"]}]},
+		{
+			"id": "icecream",
+			"name": "Ice cream",
+			"price": 15,
+			"parts": [
+				{"id": "top", "name": "Top", "colour": "pink", "paints": ["f2929f"]},
+				{"id": "middle", "name": "Middle", "colour": "mint", "paints": ["a8dcbc"]},
+				{"id": "bottom", "name": "Bottom", "colour": "yellow", "paints": ["f6e2a4"]}
+			]
+		},
+		{
+			"id": "balloon",
+			"name": "Balloon",
+			"price": 20,
+			"parts": [{"id": "balloon", "name": "Balloon", "colour": "red", "paints": ["e0524e", "c8403c"], "tints": {"f8b4ad": 0.55}}]
+		},
+		{
+			"id": "pinwheel",
+			"name": "Pinwheel",
+			"price": 25,
+			"parts": [
+				{"id": "blade1", "name": "Blade 1", "colour": "red", "paints": ["d8504c"]},
+				{"id": "blade2", "name": "Blade 2", "colour": "yellow", "paints": ["f2c44a"]},
+				{"id": "blade3", "name": "Blade 3", "colour": "green", "paints": ["58a35a"]},
+				{"id": "blade4", "name": "Blade 4", "colour": "sky", "paints": ["5a9fd4"]}
+			]
+		},
+		{
+			"id": "flowers",
+			"name": "Flowers",
+			"price": 40,
+			"parts": [
+				{"id": "flowers", "name": "Flowers", "colour": "", "paints": ["ec86a4"], "tints": {"7aa6de": 0, "f2c44a": 0, "fbf7ee": 0}},
+				{"id": "paper", "name": "Paper", "colour": "beige", "paints": ["dcb98e"]},
+				{"id": "ribbon", "name": "Ribbon", "colour": "red", "paints": ["d8504c"]}
+			]
+		},
+		{
+			"id": "teddy",
+			"name": "Teddy bear",
+			"price": 80,
+			"parts": [
+				{"id": "fur", "name": "Fur", "colour": "brown", "paints": ["a8733f"]},
+				{"id": "ribbon", "name": "Ribbon", "colour": "red", "paints": ["d8504c"]}
+			]
+		},
+		{
+			"id": "umbrella",
+			"name": "Umbrella",
+			"price": 90,
+			"parts": [{"id": "canopy", "name": "Canopy", "colour": "yellow", "paints": ["f2c44a", "d9a838"], "tints": {"f7d266": 0.2, "8a6a2a": -0.45}}]
+		}
+	]
+}

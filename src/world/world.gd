@@ -8,6 +8,8 @@ const RUN := 2.8
 const SEAT_REACH := 0.8
 const DOOR_REACH := 0.9
 const TALK_REACH := 1.8
+## Where the player stands to be looked at while choosing a new look, and the camera's turn there.
+const FITTING := {"barber": Vector3(-0.6, 1.0, 0.35), "clothing": Vector3(1.1, 2.6, 0.3)}
 
 var area: Area
 var area_name := ""
@@ -17,6 +19,9 @@ var dialog: Dialog  # set while the player is talking with someone
 var bag: BagScreen  # set while the bag is open
 var map: MapScreen  # set while the map is open
 var card: ConfirmCard  # set while the player is asked to buy something
+var wardrobe: Wardrobe  # set while the player is choosing a new look
+var book: LookBook      # its pictures
+var _before := {}       # where the player and the camera were before
 var save_path := Inventory.SAVE  # "" keeps nothing
 var first_area := ""  # where to begin; "" lets the save decide
 var inventory: Inventory
@@ -38,7 +43,7 @@ func _ready() -> void:
 	inventory = Inventory.open("" if samples else save_path)
 	if samples:
 		inventory.fill_with_samples()
-	player = Character.make(Character.PLAYER)
+	player = Character.dressed(inventory.look)
 	add_child(player)
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.24
@@ -77,7 +82,9 @@ func _ready() -> void:
 	_purse.add_child(coins)
 	_purse.position = Vector2(20, 20)
 	layer.add_child(_purse)
-	inventory.changed.connect(func() -> void: coins.get_node("amount").text = str(inventory.acorns))
+	inventory.changed.connect(func() -> void:
+		coins.get_node("amount").text = str(inventory.acorns)
+		_dress())
 	api = Connection.open(self)
 	# A new player wakes up at home.
 	go_to(first_area if first_area != "" else ("home" if inventory.is_new else "town"))
@@ -151,17 +158,66 @@ func talk_to(person: Dictionary) -> void:
 	close_bag()
 	close_map()
 	var npc := Npc.load_file(person.file)
-	var shop := Shop.open("cafe")
-	npc.handlers["get_menu"] = func(_arguments: Dictionary) -> Dictionary: return shop.menu()
-	npc.handlers["sell_item"] = func(arguments: Dictionary) -> Dictionary:
-		return await shop.sell(str(arguments.get("item", "")), inventory, ask_to_buy)
 	var away: Vector2 = person.at - Vector2(player.position.x, player.position.z)
 	player.rotation.y = atan2(away.x, away.y)
 	player.play("Idle")
+	match npc.shop:
+		"cafe":
+			var shop := Shop.open("cafe")
+			npc.handlers["get_menu"] = func(_arguments: Dictionary) -> Dictionary: return shop.menu()
+			npc.handlers["sell_item"] = func(arguments: Dictionary) -> Dictionary:
+				return await shop.sell(str(arguments.get("item", "")), inventory, ask_to_buy)
+		"barber", "clothing":
+			_open_wardrobe(npc)
 	dialog = Dialog.new(Conversation.new(api, npc))
 	dialog.closed.connect(_end_talk)
 	add_child(dialog)
 	_taskbar.visible = false
+
+
+func _open_wardrobe(npc: Npc) -> void:
+	wardrobe = Wardrobe.new(inventory)
+	wardrobe.changed.connect(_dress)
+	npc.handlers["preview_hair"] = func(arguments: Dictionary) -> Dictionary: return wardrobe.preview_hair(arguments)
+	npc.handlers["apply_haircut"] = func(_arguments: Dictionary) -> Dictionary:
+		return await wardrobe.apply_haircut(ask_to_cut)
+	npc.handlers["list_clothes"] = func(_arguments: Dictionary) -> Dictionary: return wardrobe.list_clothes()
+	npc.handlers["try_on"] = func(arguments: Dictionary) -> Dictionary: return wardrobe.try_on(arguments)
+	npc.handlers["sell_clothes"] = func(arguments: Dictionary) -> Dictionary:
+		return await wardrobe.sell_clothes(arguments, ask_to_wear)
+	book = LookBook.new(wardrobe, npc.shop == "clothing", ask_to_wear)
+	add_child(book)
+	# Step out to where the whole of them can be seen, facing the camera.
+	_before = {"position": player.position, "facing": player.rotation.y, "yaw": _yaw, "pitch": _pitch, "distance": _distance}
+	var spot: Vector3 = FITTING[npc.shop]
+	var at := area.pushed_out(Vector2(spot.x, spot.y))
+	player.position = Vector3(at.x, 0, at.y)
+	player.rotation.y = spot.z
+	_yaw = spot.z
+	_pitch = 0.12
+	_distance = 4.6
+
+
+func _close_wardrobe() -> void:
+	if wardrobe == null:
+		return
+	wardrobe = null
+	remove_child(book)
+	book.queue_free()
+	book = null
+	_dress()  # what was not paid for comes off
+	player.position = _before.position
+	player.rotation.y = _before.facing
+	_yaw = _before.yaw
+	_pitch = _before.pitch
+	_distance = _before.distance
+
+
+## Puts on the player what is on show, or else what is theirs.
+func _dress() -> void:
+	var look := wardrobe.showing if wardrobe else inventory.look
+	if player.look != look:
+		player.wear(look)
 
 
 func _end_talk() -> void:
@@ -170,6 +226,7 @@ func _end_talk() -> void:
 	dialog.conversation.leave()
 	if card:
 		card.answer(false)
+	_close_wardrobe()
 	remove_child(dialog)
 	dialog.queue_free()
 	dialog = null
@@ -237,16 +294,42 @@ func go_home() -> void:
 		go_to("yard", YardArea.AT_DOOR, 0.0)
 
 
-## Shows the confirm card and waits for the answer.
+## The confirm card for something from the menu.
 func ask_to_buy(id: String, price: int) -> bool:
+	var item: Dictionary = Inventory.catalogue()[id]
+	var name: String = item.name.to_lower()
+	var article := "an" if name.left(1) in ["a", "e", "i", "o", "u"] else "a"
+	return await _ask(id, "Buy %s %s?" % [article, name], item.about, price, "Buy", name)
+
+
+## The confirm card for a new hairstyle, beard or eye colour.
+func ask_to_cut(price: int) -> bool:
+	return await _ask("scissors", "Keep this new look?", "Your hair, beard and eyes as you see them now.", price,
+		"Do it", "haircut")
+
+
+## The confirm card for the outfit or the thing on show, `part` being "outfit" or "hand".
+func ask_to_wear(part: String, price: int) -> bool:
+	if wardrobe == null:
+		return false
+	var id: String = wardrobe.showing[part]
+	var item: Dictionary = Inventory.catalogue()[id]
+	var name: String = item.name.to_lower()
+	return await _ask(id, "%s the %s?" % ["Take" if price == 0 else "Buy", name], item.about, price,
+		"Take it" if price == 0 else "Buy", name)
+
+
+## Shows the confirm card while the character asks, and waits for the answer.
+func _ask(picture: String, title: String, about: String, price: int, yes_word: String, item: String) -> bool:
 	if dialog == null or card:
 		return false
-	card = ConfirmCard.new(id, price, inventory.acorns)
+	card = ConfirmCard.new(load("res://assets/ui/bag/%s.png" % picture), title, about, price, inventory.acorns, yes_word)
+	card.aside = wardrobe != null  # the new look stays in sight
 	card.answered.connect(func(_yes: bool) -> void: card = null)
 	add_child(card)
 	var talk := dialog
 	talk.set_asking(true)
-	talk.conversation.ask_about(Inventory.catalogue()[id].name.to_lower(), price)  # not awaited
+	talk.conversation.ask_about(item, price)  # not awaited
 	var yes: bool = await card.answered
 	if is_instance_valid(talk):
 		talk.conversation.stop_asking()
@@ -308,7 +391,8 @@ func _process(delta: float) -> void:
 		_hint.text = "E: sit down"
 	else:
 		_hint.text = "WASD: walk   Shift: run   drag: turn   scroll: zoom"
-	var goal := player.position + Vector3(0, area.look_height, 0)
+	# At a fitting the player stands left of the middle, beside the book.
+	var goal := player.position + (Vector3(cos(_yaw) * 0.45, 0.2, -sin(_yaw) * 0.45) if book else Vector3(0, area.look_height, 0))
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
 	var back := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
 	_camera.look_at_from_position(_look_at + back * _distance, _look_at)

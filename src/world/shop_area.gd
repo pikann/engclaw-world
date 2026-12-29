@@ -40,6 +40,9 @@ func _ready() -> void:
 		var worker: Array = layout.staff[i]  # [x, z, facing, tint of a stand-in, what they stand on]
 		var staff := Character.named(names[i]) if i < names.size() else Character.make(STAND_IN, Color(worker[3]))
 		add_character(staff, Vector3(worker[0], worker[4], worker[1]), worker[2])
+		var file := "res://data/npcs/%s.json" % names[i] if i < names.size() else ""
+		if file != "" and FileAccess.file_exists(file):  # those with something to say
+			people.append({"at": Vector2(worker[0], worker[1]), "name": str(names[i]).capitalize(), "file": file})
 	# a few guests, so the room does not feel empty
 	for i: int in layout.guests:
 		var guest := Character.make(Character.PLAYER, Color.from_hsv(fmod(i * 0.17, 1.0), 0.3, 1.0))

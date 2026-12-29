@@ -7,8 +7,11 @@ uniform sampler2D picture : source_color, hint_default_white, filter_linear_mipm
 uniform float mottle = 0.0;
 uniform float grounding = 0.0;  // how much darker towards the feet
 uniform float lift = 0.12;      // keeps faces and clothes readable in the shade
+uniform vec4 dye : source_color = vec4(0.0);  // when given, repaints what is coloured in the picture
 
 varying vec3 rest;  // the place on the model before posing, so the mottle does not crawl
+
+#include "res://src/world/face.gdshaderinc"
 
 float hash(vec3 p) {
 	return fract(sin(dot(p, vec3(17.1, 31.7, 47.3))) * 43758.5453);
@@ -29,7 +32,11 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = colour.rgb * texture(picture, UV).rgb;
+	vec3 paint = own_face(texture(picture, UV).rgb, UV);
+	float high = max(paint.r, max(paint.g, paint.b));
+	float spread = (high - min(paint.r, min(paint.g, paint.b))) / max(high, 0.001);
+	paint = mix(paint, dye.rgb, dye.a * step(0.35, spread));
+	vec3 c = colour.rgb * paint;
 	c *= 1.0 + mottle * ((noise(rest * 0.09) - 0.5) + 0.7 * (noise(rest * 0.45) - 0.5));
 	c *= mix(1.0 - grounding, 1.0, smoothstep(0.0, 120.0, rest.y));
 	ALBEDO = c;

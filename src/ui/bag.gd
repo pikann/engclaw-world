@@ -6,7 +6,7 @@ extends CanvasLayer
 signal closed
 
 const ART := "res://assets/ui/bag/"
-const TABS := [["", "All"], ["food", "Food"], ["farm", "Farm"], ["loot", "Loot"], ["outfit", "Outfits"], ["furniture", "Furniture"]]
+const TABS := [["", "All"], ["food", "Food"], ["farm", "Farm"], ["loot", "Loot"], ["outfit", "Outfits"], ["thing", "Things"], ["furniture", "Furniture"]]
 const SIZE := Vector2(836, 622)
 const COLUMNS := 5
 const SLOTS := 20
@@ -19,6 +19,7 @@ var picked := ""  # id of the item shown on the right
 var _tabs := {}  # kind -> Button
 var _body := Control.new()  # everything under the tabs, rebuilt on each change
 var _acorns: Label
+var _scrolled := 0  # how far down the grid is, kept while it is rebuilt
 var _player := AudioStreamPlayer.new()
 
 
@@ -86,6 +87,7 @@ func _ready() -> void:
 
 func show_tab(kind: String) -> void:
 	tab = kind
+	_scrolled = 0
 	_draw()
 
 
@@ -94,10 +96,21 @@ func pick(id: String) -> void:
 	_draw()
 
 
-## The picked item's button: drink or eat one.
+## The picked item's button: drink or eat one, wear it, hold it or put it away.
 func use_picked() -> void:
-	if picked != "" and Inventory.catalogue()[picked].has("action"):
+	if picked == "":
+		return
+	var item: Dictionary = Inventory.catalogue()[picked]
+	if item.has("wear"):
+		inventory.set_look(inventory.look.merged({"hand": "none"} if item.kind == "thing" and _wearing(picked)
+			else item.wear, true))
+	elif item.has("action"):
 		inventory.take(picked)
+
+
+func _wearing(id: String) -> bool:
+	var wear: Dictionary = Inventory.catalogue()[id].get("wear", {})
+	return not wear.is_empty() and wear.keys().all(func(part: String) -> bool: return wear[part] == inventory.look[part])
 
 
 func hear_picked() -> void:
@@ -145,10 +158,22 @@ func _draw() -> void:
 	if held.is_empty():
 		_draw_empty()
 		return
-	for i in maxi(SLOTS, held.size()):
-		var at := Vector2(39 + (i % COLUMNS) * 100, 155 + floorf(i / float(COLUMNS)) * 102)
-		if i < SLOTS:  # the design has four rows; more kinds than that do not exist yet
-			_body.add_child(_slot(held[i] if i < held.size() else "", at))
+	# The design has four rows; with more than they hold, the grid scrolls.
+	var grid := Control.new()
+	var scroll := ScrollContainer.new()
+	scroll.name = "scroll"
+	scroll.position = Vector2(31, 147)
+	scroll.size = Vector2(512, 424)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_body.add_child(scroll)
+	scroll.add_child(grid)
+	var cells := maxi(SLOTS, ceili(held.size() / float(COLUMNS)) * COLUMNS)
+	grid.custom_minimum_size = Vector2(500, 16 + ceili(cells / float(COLUMNS)) * 102)
+	for i in cells:
+		var at := Vector2(8 + (i % COLUMNS) * 100, 8 + floorf(i / float(COLUMNS)) * 102)
+		grid.add_child(_slot(held[i] if i < held.size() else "", at))
+	scroll.set_deferred("scroll_vertical", _scrolled)
+	scroll.get_v_scroll_bar().value_changed.connect(func(value: float) -> void: _scrolled = int(value))
 	_draw_picked()
 
 
@@ -167,6 +192,8 @@ func _slot(id: String, at: Vector2) -> Control:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			pick.call_deferred(id))  # this slot is replaced, so not while it is handling the click
 	cell.add_child(_picture(ART + id + ".png", Vector2(12, 12), Vector2(64, 64)))
+	if Inventory.catalogue()[id].kind in ["outfit", "thing"]:
+		return cell  # one of each: nothing to count
 	var count := PanelContainer.new()
 	var style := Style.box(Style.CREAM, 11, Vector3(3, -2, -2), 2)
 	style.set_border_width_all(2)
@@ -217,9 +244,13 @@ func _draw_picked() -> void:
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(gap)
 	if item.has("action"):
-		var words := Style.label(item.action, 16, Color.WHITE)
+		var worn := _wearing(picked)
+		var words := Style.label(item.action if not worn else "Put away" if item.kind == "thing" else "Wearing", 16,
+			Color.WHITE)
 		var action := Style.button([words, Style.key("Enter")], Style.TEAL)
 		action.name = "action"
+		action.disabled = worn and item.kind == "outfit"  # something is always worn
+		action.modulate.a = 0.5 if action.disabled else 1.0
 		action.pressed.connect(func() -> void: use_picked.call_deferred())
 		column.add_child(action)
 

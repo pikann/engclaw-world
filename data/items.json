@@ -8,5 +8,20 @@
 	"reeds": {"name": "Reeds", "kind": "farm", "ipa": "/riːdz/", "about": "Tall grass for rugs and baskets."},
 	"gourd": {"name": "Hardwood gourd", "kind": "farm", "ipa": "/ˈhɑːrdwʊd ɡɔːrd/", "about": "A hard shell for tables and chairs."},
 	"flower": {"name": "Dye flower", "kind": "farm", "ipa": "/daɪ ˈflaʊər/", "about": "Its petals make colours and wallpaper."},
-	"fang": {"name": "Mumble fang", "kind": "loot", "ipa": "/ˈmʌmbəl fæŋ/", "about": "Dropped by a Mumble monster."}
+	"fang": {"name": "Mumble fang", "kind": "loot", "ipa": "/ˈmʌmbəl fæŋ/", "about": "Dropped by a Mumble monster."},
+	"cafe": {"name": "Café dress", "kind": "outfit", "ipa": "/kæˈfeɪ dres/", "about": "The dress you arrived in. It has an apron.", "action": "Wear", "wear": {"outfit": "cafe"}},
+	"hoodie": {"name": "Hoodie", "kind": "outfit", "ipa": "/ˈhʊdi/", "about": "A soft top with a hood and a front pocket, and shorts.", "action": "Wear", "wear": {"outfit": "hoodie"}},
+	"overalls": {"name": "Overalls", "kind": "outfit", "ipa": "/ˈoʊvərˌɔːlz/", "about": "Trousers with a bib and straps, over a striped T-shirt.", "action": "Wear", "wear": {"outfit": "overalls"}},
+	"sweater": {"name": "Sweater", "kind": "outfit", "ipa": "/ˈswetər/", "about": "A warm knitted top with a white collar, and trousers.", "action": "Wear", "wear": {"outfit": "sweater"}},
+	"sundress": {"name": "Sundress", "kind": "outfit", "ipa": "/ˈsʌndres/", "about": "A light summer dress with a short cardigan.", "action": "Wear", "wear": {"outfit": "sundress"}},
+	"smart": {"name": "Smart jacket", "kind": "outfit", "ipa": "/smɑːrt ˈdʒækɪt/", "about": "A jacket, a tie and trousers for special days.", "action": "Wear", "wear": {"outfit": "smart"}},
+	"adventurer": {"name": "Adventurer", "kind": "outfit", "ipa": "/ədˈventʃərər/", "about": "A tunic, a belt, a cape and tall boots.", "action": "Wear", "wear": {"outfit": "adventurer"}},
+	"lollipop": {"name": "Lollipop", "kind": "thing", "ipa": "/ˈlɑːlipɑːp/", "about": "A big sweet on a stick.", "action": "Hold", "wear": {"hand": "lollipop"}},
+	"candyfloss": {"name": "Candy floss", "kind": "thing", "ipa": "/ˈkændi flɑːs/", "about": "A pink cloud of spun sugar on a stick.", "action": "Hold", "wear": {"hand": "candyfloss"}},
+	"icecream": {"name": "Ice cream", "kind": "thing", "ipa": "/ˈaɪs kriːm/", "about": "Three scoops in a cone.", "action": "Hold", "wear": {"hand": "icecream"}},
+	"balloon": {"name": "Balloon", "kind": "thing", "ipa": "/bəˈluːn/", "about": "It floats on a string.", "action": "Hold", "wear": {"hand": "balloon"}},
+	"pinwheel": {"name": "Pinwheel", "kind": "thing", "ipa": "/ˈpɪnwiːl/", "about": "A paper wheel that spins in the wind.", "action": "Hold", "wear": {"hand": "pinwheel"}},
+	"flowers": {"name": "Flowers", "kind": "thing", "ipa": "/ˈflaʊərz/", "about": "A small bunch wrapped in paper.", "action": "Hold", "wear": {"hand": "flowers"}},
+	"teddy": {"name": "Teddy bear", "kind": "thing", "ipa": "/ˈtedi ber/", "about": "A soft brown bear to hug.", "action": "Hold", "wear": {"hand": "teddy"}},
+	"umbrella": {"name": "Umbrella", "kind": "thing", "ipa": "/ʌmˈbrelə/", "about": "Yellow, for sun or rain.", "action": "Hold", "wear": {"hand": "umbrella"}}
 }

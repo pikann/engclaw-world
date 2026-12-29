@@ -102,7 +102,8 @@ func feedback() -> Dictionary:
 ## The line is the game's own, so it is there at once and always names the right price. It is not
 ## part of the history: the model hears what came of it from the tool.
 func ask_about(item: String, price: int) -> void:
-	var line: String = npc.asking.get(_language, npc.asking.get("en", ""))
+	var lines := npc.asking_free if price == 0 and not npc.asking_free.is_empty() else npc.asking
+	var line: String = lines.get(_language, lines.get("en", ""))
 	if line == "":
 		return
 	_asked += 1
