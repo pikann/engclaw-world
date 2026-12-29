@@ -17,6 +17,19 @@ func _init(look: Array[String]) -> void:
 	viewport.msaa_3d = Viewport.MSAA_4X
 	container.add_child(viewport)
 	viewport.add_child(Character.make(look))
+	var light := DirectionalLight3D.new()
+	light.rotation = Vector3(-0.7, 0.45, 0)
+	light.light_color = Color("fff0d6")
+	viewport.add_child(light)
+	var environment := Environment.new()
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = Color("cfc6e6")
+	environment.ambient_light_energy = 0.55
+	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	environment.tonemap_white = 1.4
+	var world := WorldEnvironment.new()
+	world.environment = environment
+	viewport.add_child(world)
 	var camera := Camera3D.new()
 	camera.fov = 30
 	camera.position = Vector3(0, 0.5, 1.45)
