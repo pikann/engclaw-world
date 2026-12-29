@@ -16,8 +16,6 @@ func _ready() -> void:
 	room = layout.room
 	seats = layout.seats
 	spawn = Vector2(0, 8.0)  # south of the fountain
-	overview_centre = Vector3(0, 0, 0)
-	overview_distance = 80.0
 	start_view = Vector3(0.37, 0.36, 15.0)  # low and far enough to take in the shops' roofs
 	look_height = 2.2
 	for i in layout.buildings.size():

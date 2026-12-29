@@ -22,6 +22,7 @@ var _language := ""     # what the player is learning, as Engclaw says
 var _recording := ""
 var _held := false
 var _turn := 0          # a newer turn, or leaving, makes older ones stop
+var _asked := 0         # tells a late voice that its question is already answered
 var _player := AudioStreamPlayer.new()
 
 
@@ -97,6 +98,29 @@ func feedback() -> Dictionary:
 	return await api.score(take_id, heard)
 
 
+## The character asks about a purchase, aloud and in the caption, while the confirm card waits.
+## The line is the game's own, so it is there at once and always names the right price. It is not
+## part of the history: the model hears what came of it from the tool.
+func ask_about(item: String, price: int) -> void:
+	var line: String = npc.asking.get(_language, npc.asking.get("en", ""))
+	if line == "":
+		return
+	_asked += 1
+	var asked := _asked
+	reply = line.format({"item": item, "price": price})
+	changed.emit()
+	var spoken := await api.speak(reply, npc.voice)
+	if asked == _asked and spoken.ok:  # without a voice the caption still asks
+		_player.stream = spoken.stream
+		_player.play()
+
+
+## The purchase was answered: the question stops, even if its voice has not arrived yet.
+func stop_asking() -> void:
+	_asked += 1
+	_player.stop()
+
+
 ## Says a sentence, so the player can hear how it sounds.
 func say(text: String) -> void:
 	var spoken := await api.speak(text, npc.voice)
@@ -147,9 +171,13 @@ func _answer(turn: int) -> void:
 		if result.has("toolCall"):
 			var call: Dictionary = result.toolCall
 			var arguments: Variant = call.get("arguments", {})
+			var outcome: Dictionary = await npc.run_tool(str(call.name), arguments if arguments is Dictionary else {})
+			# Both together, after the tool ran: what it did is remembered even if the turn moved on,
+			# and the history never holds a call without its result.
 			messages.append({"role": "assistant", "toolCall": call})
-			messages.append({"role": "tool", "toolCallId": call.id,
-				"result": npc.run_tool(str(call.name), arguments if arguments is Dictionary else {})})
+			messages.append({"role": "tool", "toolCallId": call.id, "result": outcome})
+			if turn != _turn:
+				return
 			continue
 		reply = Prompt.spoken(str(result.get("text", "")))
 		if reply == "":

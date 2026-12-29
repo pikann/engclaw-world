@@ -15,7 +15,11 @@ godot --path .
 ```
 
 **WASD** or arrows walk, **Shift** runs, **E** uses a door or a seat, drag turns, the wheel zooms and
-**Tab** shows the whole area.
+The bar in the corner holds the map (**Tab**), bag (**I**), spell book (**B**), friends (**O**), farm
+(**G**) and home (**H**). Only the bag opens so far; `godot --path . -- --sample-bag` fills it with examples.
+
+Order from Mia by voice and confirm the card to buy. A new player has 50 acorns, with no way to earn
+more yet. Acorns and the bag are saved in `save.json` in Godot's user folder.
 
 At the counter, **E** talks to Mia. Hold **V** to speak; **R** replays, **C** hides captions, **F** shows
 how you said it and **Esc** leaves. Real replies need an Engclaw that serves `/v1/chat`, which is not
@@ -66,7 +70,8 @@ godot --headless --path . --export-release Linux build/EngclawWorld.x86_64
 | `data/rules.json` | What every character is told by the AI: the rules, the player's level, the opening |
 | `src/api` | The Local API client and the fake server |
 | `src/npc` | Conversations |
-| `src/ui` | The talk screen |
+| `src/ui` | The talk screen, the task bar and the bag |
+| `src/game` | What the player owns, the save and the shop |
 | `src/world` | The player, the camera and the areas you can walk in |
 | `src/dev` | Developer screens, not part of the game |
 | `assets` | Models, textures, fonts and sounds; each one listed in `ASSET_LICENSES.md` |

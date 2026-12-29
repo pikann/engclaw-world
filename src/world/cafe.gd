@@ -22,7 +22,6 @@ func _ready() -> void:
 	seats = layout.seats
 	spawn = Vector2(1.6, 4.0)
 	yaw_limits = Vector2(-0.3, 1.3)  # the two walls must stay behind
-	overview_centre = Vector3(0, 0.3, 0)
 	doors = [{"at": DOOR, "to": "town", "spawn": Vector2(-4.65, -13.31), "facing": 0.47, "label": "go outside"}]
 	var daylight := Daylight.new(DAY, EVENING)
 	# warm pools of light: the string lights, the counter and the fire; [where, colour, by day, by evening]

@@ -1,0 +1,103 @@
+## Asks the player before any acorns are taken (approved in ENGC-343). Sizes are the design's.
+class_name ConfirmCard
+extends CanvasLayer
+
+signal answered(yes: bool)
+
+var _item := {}
+var _id := ""
+var _price := 0
+var _acorns := 0
+var _done := false
+
+
+func _init(id: String, price: int, acorns: int) -> void:
+	_id = id
+	_item = Inventory.catalogue()[id]
+	_price = price
+	_acorns = acorns
+
+
+func _ready() -> void:
+	layer = 3
+	var dim := ColorRect.new()  # nothing behind can be clicked while the card is up
+	dim.color = Color(0.125, 0.086, 0.204, 0.45)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(dim)
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", Style.shadowed(Style.box(Style.CREAM, 22, Vector3(28, 28, 28))))
+	card.set_anchors_preset(Control.PRESET_CENTER_TOP)  # high, so the question below stays readable
+	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	card.offset_top = 80
+	card.custom_minimum_size = Vector2(436, 0)
+	add_child(card)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 16)
+	card.add_child(column)
+
+	var circle := Panel.new()
+	circle.add_theme_stylebox_override("panel", Style.box(Style.ORANGE, 42, Vector3.ZERO))
+	circle.custom_minimum_size = Vector2(84, 84)
+	circle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var art := TextureRect.new()
+	art.texture = load("res://assets/ui/bag/%s.png" % _id)
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.position = Vector2(10, 10)
+	art.size = Vector2(64, 64)
+	circle.add_child(art)
+	column.add_child(circle)
+
+	var name: String = _item.name.to_lower()
+	var article := "an" if name.left(1) in ["a", "e", "i", "o", "u"] else "a"
+	column.add_child(_line("Buy %s %s?" % [article, name], 26, Style.INK))
+	column.add_child(_line(_item.about, 15, Style.SOFT))
+	var cost := PanelContainer.new()
+	cost.add_theme_stylebox_override("panel", Style.box(Color.WHITE, 24, Vector3(16, 5, 5)))
+	cost.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cost.add_child(Style.acorns(str(_price), 24))
+	column.add_child(cost)
+	column.add_child(_line("You have %d. After buying: %d" % [_acorns, _acorns - _price], 15, Style.SOFT))
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 14)
+	column.add_child(row)
+	var no := Style.button([Style.label("Not now", 16), Style.key("Esc")], Color.WHITE)
+	no.name = "no"
+	no.pressed.connect(answer.bind(false))
+	row.add_child(no)
+	var yes := Style.button([Style.label("Buy", 16, Color.WHITE), Style.key("Enter")], Style.TEAL)
+	yes.name = "yes"
+	yes.pressed.connect(answer.bind(true))
+	row.add_child(yes)
+
+
+## Answers once and closes.
+func answer(yes: bool) -> void:
+	if _done:
+		return
+	_done = true
+	get_parent().remove_child(self)
+	queue_free()
+	answered.emit(yes)
+
+
+## The card takes every key, so the talk behind it does not hear them.
+func _input(event: InputEvent) -> void:
+	if not event is InputEventKey or not event.pressed:
+		return
+	get_viewport().set_input_as_handled()
+	if event.echo:
+		return
+	match event.physical_keycode:
+		KEY_ESCAPE:
+			answer(false)
+		KEY_ENTER, KEY_KP_ENTER:
+			answer(true)
+
+
+static func _line(text: String, size: int, colour: Color) -> Label:
+	var label := Style.label(text, size, colour)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	return label

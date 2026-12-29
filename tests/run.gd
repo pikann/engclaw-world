@@ -86,6 +86,7 @@ func _walking() -> void:
 	check("furniture holds", Walking.pushed_out(Vector2(0.9, 0), [], box, room).x >= 1.0 + Walking.BODY - 0.001)
 
 	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""  # the tests never touch the player's save
 	root.add_child(world)
 	await process_frame
 	check("the game starts in the town square", world.area_name == "town")
@@ -213,6 +214,7 @@ func _talking() -> void:
 	check("a long reply fits the voice", Prompt.spoken("Very good. ".repeat(60)).length() <= 500)
 
 	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""  # the tests never touch the player's save
 	root.add_child(world)
 	await process_frame
 	world.go_to("cafe")
@@ -220,6 +222,85 @@ func _talking() -> void:
 	var spot: Vector2 = world.area.pushed_out(Vector2(-3.7, -2.6))
 	world.player.position = Vector3(spot.x, 0, spot.y)
 	check("the barista can be reached", not world.nearby_npc().is_empty())
+
+	var bar: Taskbar = world._taskbar
+	var press := func(code: Key) -> void:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = true
+		Input.parse_input_event(event)
+		for i in 3:
+			await process_frame
+	for item: Array in Taskbar.ITEMS:
+		await press.call(item[2])
+		check("%s opens from its key" % item[1], bar.shown() == item[0])
+	var slot: Control = bar.find_child("map", true, false)
+	for down: bool in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = root.get_final_transform() * slot.get_global_rect().get_center()
+		Input.parse_input_event(click)
+		for i in 3:
+			await process_frame
+	check("clicking a button lifts it", bar.shown() == "map")
+	world.close_bag()
+
+	var bag_of := Inventory.new()
+	bag_of.add("cappuccino", 2)
+	bag_of.add("nothing like this")
+	check("an unknown item is not added", bag_of.ids() == ["cappuccino"])
+	check("items are used up", bag_of.take("cappuccino") and bag_of.take("cappuccino") and not bag_of.take("cappuccino") and bag_of.ids().is_empty())
+
+	await press.call(KEY_I)
+	check("I opens the bag", world.bag != null and bar.held == "bag")
+	check("a new bag is empty", world.bag.find_child("empty", true, false) != null)
+	world.use()
+	check("E waits while the bag is open", world.dialog == null)
+	await press.call(KEY_I)
+	check("I closes it again", world.bag == null and bar.held == "")
+	world.inventory.add("cappuccino", 2)
+	world.inventory.add("cotton", 3)
+	await press.call(KEY_I)
+	var screen: BagScreen = world.bag
+	check("the first item is picked", screen.picked == "cappuccino")
+	screen.show_tab("farm")
+	check("a tab shows only its kind", screen.picked == "cotton" and screen.find_child("item_cappuccino", true, false) == null)
+	check("material has no action", screen.find_child("action", true, false) == null)
+	screen.show_tab("")
+	var tap := func(node: Control) -> void:
+		var at := node.get_global_rect().get_center()  # the click may replace the node
+		for down: bool in [true, false]:
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = down
+			click.position = root.get_final_transform() * at
+			Input.parse_input_event(click)
+			for i in 3:
+				await process_frame
+	await tap.call(screen.find_child("item_cotton", true, false))
+	check("clicking an item picks it", screen.picked == "cotton")
+	await tap.call(screen.find_child("item_cappuccino", true, false))
+	await press.call(KEY_ENTER)
+	check("Enter drinks one", world.inventory.how_many("cappuccino") == 1)
+	await press.call(KEY_R)
+	for i in 30:
+		await process_frame
+	check("R says its name", screen._player.stream != null)
+	await press.call(KEY_ESCAPE)
+	check("Esc closes the bag", world.bag == null)
+	await press.call(KEY_I)
+	await tap.call(world.bag.find_child("close", true, false))
+	check("the Close button closes the bag", world.bag == null)
+	await press.call(KEY_H)
+	world.use()
+	await press.call(KEY_I)
+	check("the bag stays shut while talking", world.bag == null)
+	check("the task bar hides while talking", not bar.visible)
+	await press.call(KEY_O)
+	check("its keys do nothing then", bar.shown() == "home")
+	world._end_talk()
+	check("the task bar returns after the talk", bar.visible)
 	world.use()
 	check("E starts a talk", world.dialog != null)
 	var dialog: Dialog = world.dialog
@@ -234,4 +315,84 @@ func _talking() -> void:
 	for i in 5:
 		await process_frame
 	check("Esc leaves the talk", world.dialog == null)
+
+	# Buying from the barista, by voice.
+	var shop := Shop.open("cafe")
+	check("the menu has prices", shop.menu().items.size() == 4 and shop.menu().items[1] == {"name": "cappuccino", "price": 18})
+	check("an item is found as it is said", shop.find("a Matcha latte") == "matcha" and shop.find("a unicorn") == "")
+	var buyer := Inventory.open("")
+	check("a new player has a few acorns", buyer.acorns == 50)
+	var offered: Array[String] = []
+	var no := func(id: String, _price: int) -> bool:
+		offered.append(id)
+		return false
+	var yes := func(_id: String, _price: int) -> bool: return true
+	var trade_result: Dictionary = await shop.sell("cappuccino", buyer, no)
+	check("saying no costs nothing", not trade_result.sold and buyer.acorns == 50 and buyer.ids().is_empty() and offered == ["cappuccino"])
+	trade_result = await shop.sell("cake", buyer, yes)
+	check("only the menu is sold", not trade_result.sold and trade_result.has("menu"))
+	trade_result = await shop.sell("cappuccino", buyer, yes)
+	check("a yes buys it", trade_result.sold and trade_result.acorns_left == 32 and buyer.how_many("cappuccino") == 1)
+	buyer.acorns = 5
+	offered.clear()
+	trade_result = await shop.sell("croissant", buyer, no)
+	check("too few acorns are told, without asking", not trade_result.sold and buyer.acorns == 5 and offered.is_empty())
+
+	var path := "user://test-save.json"
+	for file: String in [path, path + ".damaged"]:
+		DirAccess.remove_absolute(file)
+	var kept := Inventory.open(path)
+	kept.buy("espresso", 12)
+	var again := Inventory.open(path)
+	check("progress survives a restart", again.acorns == 38 and again.how_many("espresso") == 1)
+	for broken: String in ["not json", "[]", '{"acorns": "many", "items": {}}', '{"acorns": 9, "items": {"espresso": "x"}}']:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_string(broken)
+		file.close()
+		var fresh := Inventory.open(path)
+		check("a damaged save starts again: " + broken, fresh.acorns == 50 and fresh.ids().is_empty()
+			and FileAccess.get_file_as_string(path + ".damaged") == broken)
+	DirAccess.remove_absolute(path + ".damaged")
+
+	var settle := func(until: Callable) -> void:
+		for i in 300:
+			if until.call():
+				return
+			await process_frame
+	var key := func(code: Key) -> void:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = true
+		Input.parse_input_event(event)
+		for i in 3:
+			await process_frame
+	world.use()
+	var trade_talk: Conversation = world.dialog.conversation
+	await settle.call(func() -> bool: return trade_talk.state == Conversation.State.SPEAKING)
+	var order := func(words: String) -> void:
+		trade_talk.messages.append({"role": "user", "content": words})
+		trade_talk._answer(trade_talk._turn)  # not awaited: it waits for the card
+		await settle.call(func() -> bool: return world.card != null)
+	var held: int = world.inventory.how_many("cappuccino")
+	await order.call("A cappuccino, please.")
+	for i in 30:
+		await process_frame
+	check("the barista asks while the card waits",
+		trade_talk.reply == "One cappuccino, that's 18 acorns. Shall I get it for you?" and trade_talk._player.stream != null)
+	check("an order shows the confirm card", world.card != null and world.inventory.acorns == 50)
+	await key.call(KEY_V)
+	check("the trade_talk key waits for the answer", trade_talk.state == Conversation.State.THINKING)
+	await key.call(KEY_ENTER)
+	await settle.call(func() -> bool: return trade_talk.state == Conversation.State.SPEAKING)
+	check("Enter buys it", world.card == null and world.inventory.acorns == 32 and world.inventory.how_many("cappuccino") == held + 1)
+	check("the barista hands it over", trade_talk.reply == "Here is your cappuccino. Enjoy!")
+	await order.call("An espresso, please.")
+	await key.call(KEY_ESCAPE)
+	await settle.call(func() -> bool: return trade_talk.state == Conversation.State.SPEAKING)
+	check("Esc says not now and stays in the talk", world.dialog != null and world.inventory.acorns == 32 and world.inventory.how_many("espresso") == 0)
+	await order.call("A croissant, please.")
+	world._end_talk()
+	for i in 10:
+		await process_frame
+	check("leaving buys nothing", world.card == null and world.inventory.acorns == 32)
 	world.queue_free()

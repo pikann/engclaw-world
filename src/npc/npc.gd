@@ -6,8 +6,9 @@ var name := ""
 var title := ""
 var role := ""  # the prompt that says who they are
 var voice := ""
+var asking := {}  # language -> what they say while the player decides on {item} at {price}
 var tools: Array = []  # what they may ask the game to do, as JSON schemas
-var handlers := {}     # tool name -> Callable(arguments: Dictionary) -> Dictionary
+var handlers := {}     # tool name -> Callable(arguments: Dictionary) -> Dictionary, may await
 
 
 static func load_file(path: String) -> Npc:
@@ -17,6 +18,7 @@ static func load_file(path: String) -> Npc:
 	npc.title = data.title
 	npc.role = data.role
 	npc.voice = data.voice
+	npc.asking = data.get("asking", {})
 	npc.tools = data.tools
 	return npc
 
@@ -25,4 +27,4 @@ static func load_file(path: String) -> Npc:
 func run_tool(tool: String, arguments: Dictionary) -> Dictionary:
 	if not handlers.has(tool):
 		return {"error": "there is no such tool"}
-	return handlers[tool].call(arguments)
+	return await handlers[tool].call(arguments)

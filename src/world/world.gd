@@ -1,5 +1,5 @@
 ## The game: the player, the follow camera, and moving between areas.
-## WASD or arrows walk, Shift runs, E uses a door or a seat, drag turns, wheel zooms, Tab shows it all.
+## WASD or arrows walk, Shift runs, E uses a door or a seat, drag turns, wheel zooms.
 extends Node3D
 
 var _areas := {"town": TownArea, "cafe": CafeArea}
@@ -8,27 +8,34 @@ const RUN := 2.8
 const SEAT_REACH := 0.8
 const DOOR_REACH := 0.9
 const TALK_REACH := 1.8
-const MENU := {"items": [{"name": "espresso", "price": 12}, {"name": "cappuccino", "price": 18},
-	{"name": "matcha latte", "price": 20}, {"name": "croissant", "price": 15}]}
 
 var area: Area
 var area_name := ""
 var player: Character
 var seat := -1
 var dialog: Dialog  # set while the player is talking with someone
+var bag: BagScreen  # set while the bag is open
+var card: ConfirmCard  # set while the player is asked to buy something
+var save_path := Inventory.SAVE  # "" keeps nothing
+var inventory: Inventory
+var _purse: PanelContainer
 var api: LocalApi
 var _stood_at := Vector3.ZERO
 var _ring := MeshInstance3D.new()
 var _camera := Camera3D.new()
 var _hint := Label.new()
+var _taskbar := Taskbar.new()
 var _yaw := 0.42
 var _pitch := 0.6
 var _distance := 9.0
-var _overview := false
 var _look_at := Vector3.ZERO
 
 
 func _ready() -> void:
+	var samples := "--sample-bag" in OS.get_cmdline_user_args()  # for looking only: never saved
+	inventory = Inventory.open("" if samples else save_path)
+	if samples:
+		inventory.fill_with_samples()
 	player = Character.make(Character.PLAYER)
 	add_child(player)
 	var torus := TorusMesh.new()
@@ -46,6 +53,7 @@ func _ready() -> void:
 	add_child(_camera)
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_top = -56
+	_hint.offset_right = -510  # clear of the task bar
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_hint.add_theme_font_size_override("font_size", 22)
 	_hint.add_theme_color_override("font_outline_color", Color("1b1830"))
@@ -53,6 +61,15 @@ func _ready() -> void:
 	var layer := CanvasLayer.new()
 	layer.add_child(_hint)
 	add_child(layer)
+	add_child(_taskbar)
+	_taskbar.chosen.connect(toggle_bag.unbind(1))  # the bag is the only screen so far
+	_purse = PanelContainer.new()
+	_purse.add_theme_stylebox_override("panel", Style.shadowed(Style.box(Style.CREAM, 24, Vector3(16, 4, 4))))
+	var coins := Style.acorns(str(inventory.acorns))
+	_purse.add_child(coins)
+	_purse.position = Vector2(20, 20)
+	layer.add_child(_purse)
+	inventory.changed.connect(func() -> void: coins.get_node("amount").text = str(inventory.acorns))
 	api = Connection.open(self)
 	go_to("town")
 
@@ -60,6 +77,7 @@ func _ready() -> void:
 ## Switches area, putting the player at `at` (or the area's own start).
 func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	_end_talk()
+	close_bag()
 	if area:
 		remove_child(area)
 		area.queue_free()
@@ -120,28 +138,76 @@ func nearby_npc() -> Dictionary:
 
 
 func talk_to(person: Dictionary) -> void:
+	close_bag()
 	var npc := Npc.load_file(person.file)
-	npc.handlers["get_menu"] = func(_arguments: Dictionary) -> Dictionary: return MENU
+	var shop := Shop.open("cafe")
+	npc.handlers["get_menu"] = func(_arguments: Dictionary) -> Dictionary: return shop.menu()
+	npc.handlers["sell_item"] = func(arguments: Dictionary) -> Dictionary:
+		return await shop.sell(str(arguments.get("item", "")), inventory, ask_to_buy)
 	var away: Vector2 = person.at - Vector2(player.position.x, player.position.z)
 	player.rotation.y = atan2(away.x, away.y)
 	player.play("Idle")
 	dialog = Dialog.new(Conversation.new(api, npc))
 	dialog.closed.connect(_end_talk)
 	add_child(dialog)
+	_taskbar.visible = false
 
 
 func _end_talk() -> void:
 	if dialog == null:
 		return
 	dialog.conversation.leave()
+	if card:
+		card.answer(false)
 	remove_child(dialog)
 	dialog.queue_free()
 	dialog = null
+	_taskbar.visible = true
+
+
+func toggle_bag() -> void:
+	if bag:
+		close_bag()
+		return
+	if dialog:
+		return
+	bag = BagScreen.new(inventory, api)
+	bag.closed.connect(close_bag)
+	add_child(bag)
+	_taskbar.held = "bag"
+	if seat < 0:
+		player.play("Idle")
+
+
+func close_bag() -> void:
+	if bag == null:
+		return
+	remove_child(bag)
+	bag.queue_free()
+	bag = null
+	_taskbar.held = ""
+
+
+## Shows the confirm card and waits for the answer.
+func ask_to_buy(id: String, price: int) -> bool:
+	if dialog == null or card:
+		return false
+	card = ConfirmCard.new(id, price, inventory.acorns)
+	card.answered.connect(func(_yes: bool) -> void: card = null)
+	add_child(card)
+	var talk := dialog
+	talk.set_asking(true)
+	talk.conversation.ask_about(Inventory.catalogue()[id].name.to_lower(), price)  # not awaited
+	var yes: bool = await card.answered
+	if is_instance_valid(talk):
+		talk.conversation.stop_asking()
+		talk.set_asking(false)
+	return yes
 
 
 ## The E key: talk, stand up, use a door, or sit down.
 func use() -> void:
-	if dialog:
+	if dialog or bag:
 		return
 	if not nearby_npc().is_empty():
 		talk_to(nearby_npc())
@@ -176,13 +242,13 @@ func _key(code: Key) -> bool:
 func _process(delta: float) -> void:
 	var x := float(_key(KEY_D) or _key(KEY_RIGHT)) - float(_key(KEY_A) or _key(KEY_LEFT))
 	var z := float(_key(KEY_S) or _key(KEY_DOWN)) - float(_key(KEY_W) or _key(KEY_UP))
-	if dialog == null:  # the player stands still while talking
+	if dialog == null and bag == null:  # the player stands still while talking or looking in the bag
 		walk(Vector2(x, z).rotated(-_yaw), _key(KEY_SHIFT), delta)  # relative to the camera
 	_ring.position = Vector3(player.position.x, 0.015, player.position.z)
 	_ring.visible = seat < 0
 	var door := nearby_door()
 	var person := nearby_npc()
-	_hint.visible = dialog == null
+	_hint.visible = dialog == null and bag == null
 	if not person.is_empty():
 		_hint.text = "E: talk to " + person.name
 	elif seat >= 0:
@@ -192,20 +258,18 @@ func _process(delta: float) -> void:
 	elif nearby_seat() >= 0:
 		_hint.text = "E: sit down"
 	else:
-		_hint.text = "WASD: walk   Shift: run   drag: turn   scroll: zoom   Tab: whole area"
-	var goal := area.overview_centre if _overview else player.position + Vector3(0, area.look_height, 0)
+		_hint.text = "WASD: walk   Shift: run   drag: turn   scroll: zoom"
+	var goal := player.position + Vector3(0, area.look_height, 0)
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
 	var back := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
-	_camera.look_at_from_position(_look_at + back * (area.overview_distance if _overview else _distance), _look_at)
-	area.clear_view(_look_at, _look_at if _overview else _camera.position)
+	_camera.look_at_from_position(_look_at + back * _distance, _look_at)
+	area.clear_view(_look_at, _camera.position)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_E:
 			use()
-		elif event.physical_keycode == KEY_TAB:
-			_overview = not _overview
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		_yaw = clampf(wrapf(_yaw - event.relative.x * 0.005, -PI, PI), area.yaw_limits.x, area.yaw_limits.y)
 		_pitch = clampf(_pitch + event.relative.y * 0.004, 0.25, 1.2)

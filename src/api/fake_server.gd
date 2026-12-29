@@ -106,9 +106,13 @@ func _route(tcp: StreamPeerTCP, method: String, path: String, body: Variant) -> 
 		_reply(tcp, 404, {"error": "NOT_FOUND", "message": "no such route"})
 
 
-## A scripted character: greets, looks at the menu when asked about it, otherwise plays along.
+## A scripted character: greets, sells what is ordered by name, looks at the menu when asked about
+## it, otherwise plays along.
 func _chat(messages: Array) -> Dictionary:
 	var last: Dictionary = messages[-1]
+	if last.role == "tool" and last.result.has("sold"):
+		return {"text": "Here is your %s. Enjoy!" % last.result.item if last.result.sold
+			else "No problem. Can I get you anything else?"}
 	if last.role == "tool":
 		var items: Array = last.result.get("items", [])
 		return {"text": "Today we have %s." % ", ".join(items.map(
@@ -116,6 +120,9 @@ func _chat(messages: Array) -> Dictionary:
 	if messages.size() == 1:  # only the request to open the talk
 		return {"text": "Hi there! Welcome in. What can I get started for you today?"}
 	var said := str(last.get("content", "")).to_lower()
+	for item: String in ["espresso", "cappuccino", "matcha latte", "croissant"]:
+		if item in said:
+			return {"toolCall": {"id": "call-%d" % messages.size(), "name": "sell_item", "arguments": {"item": item}}}
 	if "menu" in said or "coffee" in said or "drink" in said:
 		return {"toolCall": {"id": "call-%d" % messages.size(), "name": "get_menu", "arguments": {}}}
 	return {"text": "Lovely. Would you like to hear what's on the menu?"}

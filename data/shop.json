@@ -1,0 +1,4 @@
+{
+	"starting_acorns": 50,
+	"cafe": {"espresso": 12, "cappuccino": 18, "matcha": 20, "croissant": 15}
+}

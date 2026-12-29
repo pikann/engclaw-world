@@ -51,6 +51,24 @@ static func label(text: String, size := 18, color := INK) -> Label:
 	return node
 
 
+## An acorn and a number, as wherever money is shown. The label is named "amount".
+static func acorns(amount: String, size := 18) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 7)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var picture := TextureRect.new()
+	picture.texture = load("res://assets/ui/acorn.png")
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.custom_minimum_size = Vector2(32, 36) * size / 24.0
+	picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(picture)
+	var number := label(amount, size)
+	number.name = "amount"
+	row.add_child(number)
+	return row
+
+
 ## A key cap, such as the V in "Hold V to talk".
 static func key(text: String) -> PanelContainer:
 	var cap := PanelContainer.new()

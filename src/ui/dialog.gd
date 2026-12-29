@@ -145,6 +145,11 @@ func _draw() -> void:
 	Style.paint(_talk, look[3], 30, Vector3(22, 12, 12), 3)
 
 
+## While the confirm card is up, the talk button is out of the way.
+func set_asking(asking: bool) -> void:
+	_talk.visible = not asking
+
+
 func toggle_captions() -> void:
 	captions = not captions
 	_draw()
