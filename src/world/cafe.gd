@@ -9,7 +9,6 @@ const DAY := {"angle": Vector3(-0.95, 0.55, 0), "sky": Color("2b2233"), "ambient
 	"white": 1.4, "sun": Color("fff0d6"), "sun_energy": 1.05, "fill": Color.BLACK, "fill_energy": 0.0, "glow": 0.0}
 const EVENING := {"sky": Color("120e22"), "ambient": Color("7d72b4"), "ambient_energy": 0.34, "white": 1.4,
 	"sun": Color("8fa2ff"), "sun_energy": 0.2, "fill": Color.BLACK, "fill_energy": 0.0, "glow": 0.7}
-const NIGHT_SKY := Color("26306b")  # what the windows show after dark
 
 
 func _ready() -> void:
@@ -30,7 +29,7 @@ func _ready() -> void:
 			[Vector3(-6.0, 0.8, 2.5), "ff8a3a", 1.3, 2.4], [Vector3(0.6, 2.0, 0.0), "ffd29a", 0.45, 1.3],
 			[Vector3(4.6, 2.0, 0.2), "ffd29a", 0.45, 1.3], [Vector3(0.8, 2.4, 3.6), "ffc98a", 0.0, 1.1]]:  # by the door
 		daylight.add_lamp(spot[0], Color(spot[1]), 3.4, spot[2], spot[3])
-	daylight.turned.connect(_darken_windows.bind(_windows(room_model)))
+	darken_windows_at_night(daylight, room_model)
 	add_child(daylight)
 	add_character(Character.make(Character.BARISTA), Vector3(-3.7, 0.32, -4.12), 0.2)
 	people = [{"at": Vector2(-3.7, -4.12), "name": "Mia", "file": "res://data/npcs/mia.json"}]
@@ -42,24 +41,3 @@ func _ready() -> void:
 		add_child(guest)
 		guest.sit_on(seats[i])
 		taken[i] = true
-
-
-## The panes of sky in the windows, given a material of their own so it can change with the hour.
-func _windows(model: Node) -> Array[StandardMaterial3D]:
-	var panes: Array[StandardMaterial3D] = []
-	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		for i in mesh.mesh.get_surface_count():
-			var material := mesh.mesh.surface_get_material(i) as StandardMaterial3D
-			if material and material.resource_name == "sky":
-				var own: StandardMaterial3D = material.duplicate()
-				own.set_meta("by_day", [own.albedo_color, own.emission])
-				mesh.set_surface_override_material(i, own)
-				panes.append(own)
-	return panes
-
-
-func _darken_windows(dusk: float, panes: Array[StandardMaterial3D]) -> void:
-	for pane in panes:
-		var by_day: Array = pane.get_meta("by_day")
-		pane.albedo_color = by_day[0].lerp(NIGHT_SKY, dusk)
-		pane.emission = by_day[1].lerp(NIGHT_SKY, dusk)

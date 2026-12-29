@@ -87,6 +87,7 @@ func _walking() -> void:
 
 	var world: Node3D = load("res://src/world/world.tscn").instantiate()
 	world.save_path = ""  # the tests never touch the player's save
+	world.first_area = "town"
 	root.add_child(world)
 	await process_frame
 	check("the game starts in the town square", world.area_name == "town")
@@ -215,6 +216,7 @@ func _talking() -> void:
 
 	var world: Node3D = load("res://src/world/world.tscn").instantiate()
 	world.save_path = ""  # the tests never touch the player's save
+	world.first_area = "town"
 	root.add_child(world)
 	await process_frame
 	world.go_to("cafe")
@@ -232,6 +234,8 @@ func _talking() -> void:
 		for i in 3:
 			await process_frame
 	for item: Array in Taskbar.ITEMS:
+		if item[0] == "home":  # it travels: checked with the yard below
+			continue
 		await press.call(item[2])
 		check("%s opens from its key" % item[1], bar.shown() == item[0])
 	var slot: Control = bar.find_child("map", true, false)
@@ -292,13 +296,13 @@ func _talking() -> void:
 	await press.call(KEY_I)
 	await tap.call(world.bag.find_child("close", true, false))
 	check("the Close button closes the bag", world.bag == null)
-	await press.call(KEY_H)
+	await press.call(KEY_G)
 	world.use()
 	await press.call(KEY_I)
 	check("the bag stays shut while talking", world.bag == null)
 	check("the task bar hides while talking", not bar.visible)
 	await press.call(KEY_O)
-	check("its keys do nothing then", bar.shown() == "home")
+	check("its keys do nothing then", bar.shown() == "farm")
 	world._end_talk()
 	check("the task bar returns after the talk", bar.visible)
 	world.use()
@@ -344,6 +348,7 @@ func _talking() -> void:
 	var kept := Inventory.open(path)
 	kept.buy("espresso", 12)
 	var again := Inventory.open(path)
+	check("a saved game is not new", not again.is_new and kept != again)
 	check("progress survives a restart", again.acorns == 38 and again.how_many("espresso") == 1)
 	for broken: String in ["not json", "[]", '{"acorns": "many", "items": {}}', '{"acorns": 9, "items": {"espresso": "x"}}']:
 		var file := FileAccess.open(path, FileAccess.WRITE)
@@ -353,6 +358,39 @@ func _talking() -> void:
 		check("a damaged save starts again: " + broken, fresh.acorns == 50 and fresh.ids().is_empty()
 			and FileAccess.get_file_as_string(path + ".damaged") == broken)
 	DirAccess.remove_absolute(path + ".damaged")
+
+	var fresh: Node3D = load("res://src/world/world.tscn").instantiate()
+	fresh.save_path = ""
+	root.add_child(fresh)
+	for i in 3:
+		await process_frame
+	check("a new game starts at home", fresh.area_name == "home")
+	var home: Area = fresh.area
+	check("the room can be stood in", home.pushed_out(home.spawn).distance_to(home.spawn) < 0.01 and not home.seats.is_empty())
+	check("the door can be reached", home.pushed_out(HomeArea.DOOR).distance_to(HomeArea.DOOR) < 0.01)
+	fresh.player.position = Vector3(HomeArea.DOOR.x, 0, HomeArea.DOOR.y)
+	fresh.use()
+	check("the door leads out in front of the house", fresh.area_name == "yard" and fresh.nearby_door().label == "go inside")
+	fresh.use()
+	check("and back inside", fresh.area_name == "home")
+	fresh.go_to("yard")
+	var yard: Area = fresh.area
+	for place: Vector2 in [YardArea.AT_DOOR, YardArea.DOOR, YardArea.GATE]:
+		check("the yard can be walked at %s" % place, yard.pushed_out(place).distance_to(place) < 0.01)
+	fresh.player.position = Vector3(YardArea.GATE.x, 0, YardArea.GATE.y)
+	fresh.use()
+	check("the gate leads to the square", fresh.area_name == "town")
+	fresh.go_to("town")
+	var home_key := InputEventKey.new()
+	home_key.physical_keycode = KEY_H
+	home_key.pressed = true
+	Input.parse_input_event(home_key)
+	for i in 3:
+		await process_frame
+	check("the Home button goes to the front of the house", fresh.area_name == "yard"
+		and Vector2(fresh.player.position.x, fresh.player.position.z).distance_to(YardArea.AT_DOOR) < 0.01)
+	root.remove_child(fresh)
+	fresh.queue_free()
 
 	var settle := func(until: Callable) -> void:
 		for i in 300:

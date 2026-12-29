@@ -2,7 +2,7 @@
 ## WASD or arrows walk, Shift runs, E uses a door or a seat, drag turns, wheel zooms.
 extends Node3D
 
-var _areas := {"town": TownArea, "cafe": CafeArea}
+var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea}
 const WALK := 1.5
 const RUN := 2.8
 const SEAT_REACH := 0.8
@@ -17,6 +17,7 @@ var dialog: Dialog  # set while the player is talking with someone
 var bag: BagScreen  # set while the bag is open
 var card: ConfirmCard  # set while the player is asked to buy something
 var save_path := Inventory.SAVE  # "" keeps nothing
+var first_area := ""  # where to begin; "" lets the save decide
 var inventory: Inventory
 var _purse: PanelContainer
 var api: LocalApi
@@ -62,7 +63,11 @@ func _ready() -> void:
 	layer.add_child(_hint)
 	add_child(layer)
 	add_child(_taskbar)
-	_taskbar.chosen.connect(toggle_bag.unbind(1))  # the bag is the only screen so far
+	_taskbar.chosen.connect(func(id: String) -> void:
+		if id == "home":
+			go_home()
+		else:
+			toggle_bag())
 	_purse = PanelContainer.new()
 	_purse.add_theme_stylebox_override("panel", Style.shadowed(Style.box(Style.CREAM, 24, Vector3(16, 4, 4))))
 	var coins := Style.acorns(str(inventory.acorns))
@@ -71,7 +76,8 @@ func _ready() -> void:
 	layer.add_child(_purse)
 	inventory.changed.connect(func() -> void: coins.get_node("amount").text = str(inventory.acorns))
 	api = Connection.open(self)
-	go_to("town")
+	# A new player wakes up at home.
+	go_to(first_area if first_area != "" else ("home" if inventory.is_new else "town"))
 
 
 ## Switches area, putting the player at `at` (or the area's own start).
@@ -186,6 +192,12 @@ func close_bag() -> void:
 	bag.queue_free()
 	bag = null
 	_taskbar.held = ""
+
+
+## The Home button: in front of the player's own door.
+func go_home() -> void:
+	if dialog == null:
+		go_to("yard", YardArea.AT_DOOR, 0.0)
 
 
 ## Shows the confirm card and waits for the answer.

@@ -2,6 +2,8 @@
 class_name Area
 extends Node3D
 
+const NIGHT_SKY := Color("26306b")  # what windows show after dark
+
 var circles: Array = []  # [x, z, radius]
 var rects: Array = []    # [x0, x1, z0, z1]
 var room: Array = [0, 0, 0, 0]
@@ -47,3 +49,29 @@ func add_character(character: Character, at: Vector3, facing: float) -> void:
 	character.position = at
 	character.rotation.y = facing
 	add_child(character)
+
+
+## Makes the panes of sky in a room's windows follow the hour.
+func darken_windows_at_night(daylight: Daylight, model: Node) -> void:
+	daylight.turned.connect(_darken_windows.bind(_windows(model)))
+
+
+## The panes of sky in the windows, given a material of their own so it can change with the hour.
+func _windows(model: Node) -> Array[StandardMaterial3D]:
+	var panes: Array[StandardMaterial3D] = []
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for i in mesh.mesh.get_surface_count():
+			var material := mesh.mesh.surface_get_material(i) as StandardMaterial3D
+			if material and material.resource_name == "sky":
+				var own: StandardMaterial3D = material.duplicate()
+				own.set_meta("by_day", [own.albedo_color, own.emission])
+				mesh.set_surface_override_material(i, own)
+				panes.append(own)
+	return panes
+
+
+func _darken_windows(dusk: float, panes: Array[StandardMaterial3D]) -> void:
+	for pane in panes:
+		var by_day: Array = pane.get_meta("by_day")
+		pane.albedo_color = by_day[0].lerp(NIGHT_SKY, dusk)
+		pane.emission = by_day[1].lerp(NIGHT_SKY, dusk)

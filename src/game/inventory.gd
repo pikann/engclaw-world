@@ -10,6 +10,7 @@ const FILE := "res://data/items.json"
 const SAVE := "user://save.json"
 
 var acorns := 0
+var is_new := true  # there was no save to read
 var _path := ""  # where to save; "" keeps everything in memory
 var _counts := {}  # id -> how many, in the order they were first got
 static var _catalogue := {}
@@ -29,12 +30,14 @@ static func open(path := SAVE) -> Inventory:
 	if not FileAccess.file_exists(path):
 		inventory._path = path
 		return inventory
+	inventory.is_new = false
 	var json := JSON.new()
 	if json.parse(FileAccess.get_file_as_string(path)) == OK and _is_save(json.data):
 		inventory.acorns = maxi(0, int(json.data.acorns))
 		for id: String in json.data.items:
 			inventory.add(id, int(json.data.items[id]))
 	else:
+		inventory.is_new = true
 		push_warning("The save could not be read; it was kept as %s.damaged" % path)
 		DirAccess.rename_absolute(path, path + ".damaged")
 	inventory._path = path  # only now, so loading never writes a half-read save

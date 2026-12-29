@@ -3,9 +3,9 @@
 class_name Taskbar
 extends CanvasLayer
 
-signal chosen(id: String)  # a button that has a screen was clicked, or its key pressed
+signal chosen(id: String)  # a button that does something was clicked, or its key pressed
 
-const SCREENS := ["bag"]  # the others only say they are coming
+const WORKING := ["bag", "home"]  # the others only say they are coming
 
 const ART := "res://assets/ui/taskbar/"
 ## id (also its icon), name, key, key cap, left edge on the board
@@ -64,7 +64,7 @@ func shown() -> String:
 
 
 func press(id: String) -> void:
-	if id in SCREENS:
+	if id in WORKING:
 		chosen.emit(id)
 		return
 	_pressed = id
@@ -164,7 +164,7 @@ func _picture(file: String, at: Vector2, size: Vector2) -> TextureRect:
 
 func _show() -> void:
 	var id := shown()
-	var coming := not id in SCREENS
+	var coming := not id in WORKING
 	for item: Array in ITEMS:
 		var on: bool = item[0] == id or item[0] == held
 		_slots[item[0]].position.y = -LIFT if on else 0.0
