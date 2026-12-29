@@ -1,4 +1,5 @@
-## A chibi character built from the shared model: which clothes it wears, its tint, its animations.
+## A chibi character: one built from the shared model (which clothes it wears and its tint), or one of
+## the townsfolk with a model of their own. Both share a skeleton and its animations.
 ## Its colours are repainted here to sit with the town; the model keeps its own.
 class_name Character
 extends Node3D
@@ -14,7 +15,8 @@ const PLAYER: Array[String] = ["Base", "Cafe"]
 const BARISTA: Array[String] = ["Character"]
 const OUTLINE := "191c3b"
 const OUTLINE_COLOUR := Color("5a3524")
-const SKIN: Array[String] = ["face", "fff1e8", "ffccbe"]  # never tinted or mottled
+# never tinted or mottled: the face picture, the pale skin and its blush, then Juno's
+const SKIN: Array[String] = ["face", "fff1e8", "ffccbe", "b0714a", "96553f"]
 ## The town's warmer colours for the model's flat ones, both by the model's colour name.
 const WARM := {
 	"fff1e8": "f3cdae", "ffccbe": "ec9d85", "a9735a": "a35f37", "8a5a44": "844a2c", "3f8f74": "a94f35",
@@ -31,23 +33,33 @@ static var _meshes := {}  # the model's meshes, each with its rest shape kept
 var _anim: AnimationPlayer
 var _faces: Array[ShaderMaterial] = []
 var _eyes: Texture2D
+var _lids: Texture2D = LIDS
 var _shut := false
 var _blink_in := 0.0
 
 
 static func make(prefixes: Array[String], tint := Color.WHITE) -> Character:
 	var character := Character.new()
-	character._build(prefixes, tint)
+	character._build(MODEL, prefixes, tint)
 	return character
 
 
-func _build(prefixes: Array[String], tint: Color) -> void:
-	var model: Node3D = MODEL.instantiate()
+## One of the townsfolk: assets/characters/<who>.glb, with <who>_lids.png for blinking.
+static func named(who: String) -> Character:
+	var character := Character.new()
+	character._lids = load("res://assets/characters/%s_lids.png" % who)
+	character._build(load("res://assets/characters/%s.glb" % who), [], Color.WHITE)
+	return character
+
+
+## Wears the meshes named by `prefixes`, or all of them when there are none.
+func _build(scene: PackedScene, prefixes: Array[String], tint: Color) -> void:
+	var model: Node3D = scene.instantiate()
 	model.scale = Vector3.ONE * SCALE
 	add_child(model)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var part := String(mesh.name)
-		var worn := prefixes.any(func(p: String) -> bool: return part.begins_with(p))
+		var worn := prefixes.is_empty() or prefixes.any(func(p: String) -> bool: return part.begins_with(p))
 		if not worn or ("Cafe" in prefixes and part.begins_with("Base_Shoe")):
 			mesh.free()
 			continue
@@ -151,5 +163,5 @@ func _process(delta: float) -> void:
 		return
 	_shut = not _shut
 	for face in _faces:
-		face.set_shader_parameter("picture", LIDS if _shut else _eyes)
+		face.set_shader_parameter("picture", _lids if _shut else _eyes)
 	_blink_in = 0.13 if _shut else randf_range(2.0, 4.5)

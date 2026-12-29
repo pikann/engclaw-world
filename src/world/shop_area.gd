@@ -5,7 +5,9 @@ extends Area
 
 const FOLDER := "res://assets/shops/"
 const EVENING := CafeArea.EVENING
-const STAFF_LOOK := Character.PLAYER  # until the townsfolk have their own
+## Who works where, in the order of the layout's staff places.
+const STAFF := {"barber": ["theo"], "clothing": ["lulu"], "restaurant": ["rosa", "marco"], "furniture": ["juno"]}
+const STAND_IN := Character.PLAYER  # for those still without a look of their own
 
 var shop: String
 
@@ -32,8 +34,11 @@ func _ready() -> void:
 		daylight.add_lamp(Vector3(spot[0], spot[1], spot[2]), Color(spot[3]), 3.4, spot[4], spot[5])
 	darken_windows_at_night(daylight, room_model)
 	add_child(daylight)
-	for worker: Array in layout.staff:  # [x, z, facing, tint, what they stand on]
-		add_character(Character.make(STAFF_LOOK, Color(worker[3])), Vector3(worker[0], worker[4], worker[1]), worker[2])
+	var names: Array = STAFF.get(shop, [])
+	for i in layout.staff.size():
+		var worker: Array = layout.staff[i]  # [x, z, facing, tint of a stand-in, what they stand on]
+		var staff := Character.named(names[i]) if i < names.size() else Character.make(STAND_IN, Color(worker[3]))
+		add_character(staff, Vector3(worker[0], worker[4], worker[1]), worker[2])
 	# a few guests, so the room does not feel empty
 	for i: int in layout.guests:
 		var guest := Character.make(Character.PLAYER, Color.from_hsv(fmod(i * 0.17, 1.0), 0.3, 1.0))
