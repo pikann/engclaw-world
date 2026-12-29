@@ -42,6 +42,7 @@ func _ready() -> void:
 	_ring.scale.y = 0.15
 	add_child(_ring)
 	_camera.fov = 34
+	_camera.near = 0.2  # finer depth far off, so details close to a wall do not flicker
 	add_child(_camera)
 	_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_hint.offset_top = -56
@@ -73,7 +74,7 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	_yaw = area.start_view.x
 	_pitch = area.start_view.y
 	_distance = area.start_view.z
-	_look_at = player.position + Vector3(0, 0.6, 0)
+	_look_at = player.position + Vector3(0, area.look_height, 0)
 
 
 ## One frame of movement. `wish` is a direction on the ground, in world space.
@@ -192,7 +193,7 @@ func _process(delta: float) -> void:
 		_hint.text = "E: sit down"
 	else:
 		_hint.text = "WASD: walk   Shift: run   drag: turn   scroll: zoom   Tab: whole area"
-	var goal := area.overview_centre if _overview else player.position + Vector3(0, 0.6, 0)
+	var goal := area.overview_centre if _overview else player.position + Vector3(0, area.look_height, 0)
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
 	var back := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
 	_camera.look_at_from_position(_look_at + back * (area.overview_distance if _overview else _distance), _look_at)

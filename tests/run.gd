@@ -80,12 +80,19 @@ func _walking() -> void:
 	var box := [[-1.0, 1.0, -1.0, 1.0]]
 	var room := [-5.0, 5.0, -5.0, 5.0]
 	check("walls hold", is_equal_approx(Walking.pushed_out(Vector2(9, 0), [], [], room).x, 5.0 - Walking.BODY))
+	var turned := [[-2.0, 2.0, -0.5, 0.5, 0.0, 0.0, PI / 2]]  # a long thing, turned to lie along z
+	check("turned furniture holds", absf(Walking.pushed_out(Vector2(0.4, 1.5), [], turned, room).x) >= 0.5 + Walking.BODY - 0.001)
+	check("beside turned furniture is free", Walking.pushed_out(Vector2(1.5, 0), [], turned, room) == Vector2(1.5, 0))
 	check("furniture holds", Walking.pushed_out(Vector2(0.9, 0), [], box, room).x >= 1.0 + Walking.BODY - 0.001)
 
 	var world: Node3D = load("res://src/world/world.tscn").instantiate()
 	root.add_child(world)
 	await process_frame
 	check("the game starts in the town square", world.area_name == "town")
+	check("noon is daylight", Daylight.evening(12.0) == 0.0)
+	check("night is evening light", Daylight.evening(22.0) == 1.0 and Daylight.evening(2.0) == 1.0)
+	check("dusk and dawn are in between", Daylight.evening(18.0) > 0.0 and Daylight.evening(18.0) < 1.0 and Daylight.evening(6.0) > 0.0)
+	check("the clock reads an hour of the day", Daylight.now() >= 0.0 and Daylight.now() < 24.0)
 
 	var from: Vector3 = world.player.position
 	world.walk(Vector2.RIGHT, false, 0.5)
@@ -97,10 +104,11 @@ func _walking() -> void:
 
 	var shop: Dictionary = world.area.buildings[0]
 	var walls: AABB = shop.boxes[0]
-	var door_side := walls.get_center() * Vector3(1, 0, 1) + Vector3(0, 0.6, walls.size.z / 2 + 0.5)
-	world.area.clear_view(door_side, door_side + Vector3(0, 3, -9))
+	var front := walls.get_center() * Vector3(1, 0, 1) + Vector3(0, 0.6, walls.size.z / 2 + 0.5)
+	var door_side: Vector3 = shop.frame * front
+	world.area.clear_view(door_side, shop.frame * (front + Vector3(0, 3, -9)))
 	check("a shop in the way is cut down", shop.cut and not shop.meshes.is_empty() and not shop.meshes[0].visible)
-	world.area.clear_view(door_side, door_side + Vector3(0, 3, 9))
+	world.area.clear_view(door_side, shop.frame * (front + Vector3(0, 3, 9)))
 	check("a shop behind the player stays whole", not shop.cut and shop.meshes[0].visible)
 
 	for target in ["cafe", "town"]:
@@ -128,6 +136,12 @@ func _walking() -> void:
 
 	world.go_to("cafe")
 	await process_frame
+	var inside: Daylight = world.area.find_children("*", "Daylight", false, false)[0]
+	inside.show_hour(12.0)
+	var noon := inside.lamps.map(func(l: OmniLight3D) -> float: return l.light_energy)
+	inside.show_hour(22.0)
+	check("the café turns its lamps up at night", range(noon.size()).all(func(i: int) -> bool: return inside.lamps[i].light_energy > noon[i]))
+	check("no more lamps than one mesh can take", inside.lamps.size() <= 8)
 	var past_counter := Vector2(-5.2, -0.3)  # just beyond the end of the cake case
 	check("the floor past the counter's end is free", world.area.pushed_out(past_counter).distance_to(past_counter) < 0.01)
 
