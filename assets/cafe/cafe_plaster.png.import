@@ -2,25 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://btujbr4oklvey"
-path.s3tc="res://.godot/imported/town_paver_b.png-66adad64be34b62c52b38cc66a62a9c3.s3tc.ctex"
-path.etc2="res://.godot/imported/town_paver_b.png-66adad64be34b62c52b38cc66a62a9c3.etc2.ctex"
+uid="uid://cta2rxe6gjpcx"
+path="res://.godot/imported/cafe_plaster.png-7c03c299ae659e32eaf3cb5779228a55.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
-"md5": "5ab7d3443006792043507a3380b0ba1f"
+"md5": "d4de990567552bb0dabeaba9a62da523"
 }
 
 [deps]
 
-source_file="res://assets/town/town_paver_b.png"
-dest_files=["res://.godot/imported/town_paver_b.png-66adad64be34b62c52b38cc66a62a9c3.s3tc.ctex", "res://.godot/imported/town_paver_b.png-66adad64be34b62c52b38cc66a62a9c3.etc2.ctex"]
+source_file="res://assets/cafe/cafe_plaster.png"
+dest_files=["res://.godot/imported/cafe_plaster.png-7c03c299ae659e32eaf3cb5779228a55.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -45,4 +43,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

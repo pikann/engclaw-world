@@ -95,6 +95,14 @@ func _walking() -> void:
 	world.walk(Vector2.RIGHT, true, 0.5)
 	check("running is faster", world.player.position.x - from.x > walked and world.player.animation() == "Run")
 
+	var shop: Dictionary = world.area.buildings[0]
+	var walls: AABB = shop.boxes[0]
+	var door_side := walls.get_center() * Vector3(1, 0, 1) + Vector3(0, 0.6, walls.size.z / 2 + 0.5)
+	world.area.clear_view(door_side, door_side + Vector3(0, 3, -9))
+	check("a shop in the way is cut down", shop.cut and not shop.meshes.is_empty() and not shop.meshes[0].visible)
+	world.area.clear_view(door_side, door_side + Vector3(0, 3, 9))
+	check("a shop behind the player stays whole", not shop.cut and shop.meshes[0].visible)
+
 	for target in ["cafe", "town"]:
 		var door: Dictionary = world.area.doors[0]
 		check("the door can be stood at", world.area.pushed_out(door.at).distance_to(door.at) < world.DOOR_REACH)
@@ -177,6 +185,18 @@ func _talking() -> void:
 	check("a refused microphone shows", talk.state == Conversation.State.NO_MIC)
 	fake.fail_with = ""
 	talk.leave()
+
+	var system := Prompt.system(npc, "en")
+	check("the prompt is the game's: character, language and level",
+		system.begins_with(npc.role) and "English" in system and "A2" in system and not "{" in system)
+	var call := {"id": "c", "name": "get_menu", "arguments": {}}
+	var cut := Prompt.history([{"role": "assistant", "toolCall": call},
+		{"role": "tool", "toolCallId": "c", "result": {}}, {"role": "assistant", "content": "Hello"}], 2)
+	check("a cut history keeps no orphan result and starts with the player",
+		cut.map(func(m: Dictionary) -> String: return m.role) == ["user", "assistant"])
+	check("markup is not said aloud",
+		Prompt.spoken("<think>hm</think> **Here** you are. <tool_call>{}") == "Here you are.")
+	check("a long reply fits the voice", Prompt.spoken("Very good. ".repeat(60)).length() <= 500)
 
 	var world: Node3D = load("res://src/world/world.tscn").instantiate()
 	root.add_child(world)

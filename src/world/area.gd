@@ -14,10 +14,25 @@ var people: Array[Dictionary] = []
 var spawn := Vector2.ZERO
 var yaw_limits := Vector2(-PI, PI)
 var overview_centre := Vector3.ZERO
+var overview_distance := 28.0  # how far Tab pulls the camera back
+var start_view := Vector3(0.42, 0.6, 9.0)  # the camera's turn, tilt and distance on arriving
+## {"boxes": Array of AABB, "meshes": Array of MeshInstance3D (all but the base), "cut": bool}
+var buildings: Array[Dictionary] = []
 
 
 func pushed_out(p: Vector2) -> Vector2:
 	return Walking.pushed_out(p, circles, rects, room)
+
+
+## Cuts a building down to its base while it stands between `from` (the player) and `to` (the camera).
+func clear_view(from: Vector3, to: Vector3) -> void:
+	for building in buildings:
+		var hides: bool = building.boxes.any(func(box: AABB) -> bool:
+			return box.has_point(to) or box.intersects_segment(from, to) != null)
+		if hides != building.cut:
+			building.cut = hides
+			for mesh: MeshInstance3D in building.meshes:
+				mesh.visible = not hides
 
 
 func add_character(character: Character, at: Vector3, facing: float) -> void:

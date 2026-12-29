@@ -18,6 +18,7 @@ var heard := ""         # what the player last said
 var take_id := ""       # the recording behind `heard`, for feedback
 var error := ""         # a code from the Local API, or ""
 var messages: Array = []
+var _language := ""     # what the player is learning, as Engclaw says
 var _recording := ""
 var _held := false
 var _turn := 0          # a newer turn, or leaving, makes older ones stop
@@ -124,18 +125,20 @@ func _finish() -> void:
 		return
 	take_id = id
 	heard = take.text
-	messages.append({"from": "player", "text": heard})
+	messages.append({"role": "user", "content": heard})
 	await _answer(turn)
 
 
 func _answer(turn: int) -> void:
 	_set_state(State.THINKING)
+	if _language == "":
+		var status := await api.status()
+		if turn != _turn:
+			return
+		_language = str(status.get("language", "en"))
 	for round in MAX_TOOL_ROUNDS:
-		var sent := messages.slice(maxi(0, messages.size() - KEPT_MESSAGES))
-		# A tool result means nothing without the call before it.
-		while not sent.is_empty() and sent[0].from == "tool":
-			sent.pop_front()
-		var result := await api.npc_turn(npc.role, sent, npc.tools)
+		var sent := Prompt.history(messages, KEPT_MESSAGES)
+		var result := await api.chat(Prompt.system(npc, _language), sent, npc.tools)
 		if turn != _turn:
 			return
 		if not result.ok:
@@ -144,14 +147,16 @@ func _answer(turn: int) -> void:
 		if result.has("toolCall"):
 			var call: Dictionary = result.toolCall
 			var arguments: Variant = call.get("arguments", {})
-			messages.append({"from": "npc", "toolCall": call})
-			messages.append({"from": "tool", "id": call.id,
+			messages.append({"role": "assistant", "toolCall": call})
+			messages.append({"role": "tool", "toolCallId": call.id,
 				"result": npc.run_tool(str(call.name), arguments if arguments is Dictionary else {})})
 			continue
-		reply = str(result.get("text", ""))
-		messages.append({"from": "npc", "text": reply})
+		reply = Prompt.spoken(str(result.get("text", "")))
+		if reply == "":
+			break
+		messages.append({"role": "assistant", "content": reply})
 		changed.emit()  # the caption shows while the voice is still being made
-		var spoken := await api.speak(reply.left(500), npc.voice)
+		var spoken := await api.speak(reply, npc.voice)
 		if turn != _turn:
 			return
 		if not spoken.ok:
@@ -190,6 +195,7 @@ static func explain(code: String) -> String:
 	return {
 		"NO_PROVIDER": "No AI is set up. Choose one in Engclaw under Settings.",
 		"QUOTA_EXCEEDED": "Your AI allowance is used up. Check your plan in Engclaw.",
+		"UNAUTHORIZED": "Your AI sign-in was refused. Sign in again in Engclaw.",
 		"RATE_LIMITED": "Too many requests at once. Wait a moment and try again.",
 		"BUSY": "Engclaw is still working. Try again in a moment.",
 		"TIMEOUT": "The reply took too long. Try again.",

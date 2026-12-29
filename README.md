@@ -18,7 +18,7 @@ godot --path .
 **Tab** shows the whole area.
 
 At the counter, **E** talks to Mia. Hold **V** to speak; **R** replays, **C** hides captions, **F** shows
-how you said it and **Esc** leaves. Real replies need an Engclaw that serves `/v1/npc/turn`, which is not
+how you said it and **Esc** leaves. Real replies need an Engclaw that serves `/v1/chat`, which is not
 released yet; the fake server has a short script instead.
 
 To try speaking, open the developer screen with `godot --path . res://src/dev/main.tscn`, then hold
@@ -63,6 +63,7 @@ godot --headless --path . --export-release Linux build/EngclawWorld.x86_64
 | Folder | What is in it |
 | --- | --- |
 | `data/npcs` | Characters you can talk to: who they are, their voice and their tools |
+| `data/rules.json` | What every character is told by the AI: the rules, the player's level, the opening |
 | `src/api` | The Local API client and the fake server |
 | `src/npc` | Conversations |
 | `src/ui` | The talk screen |

@@ -70,7 +70,9 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	player.position = Vector3(spot.x, 0, spot.y)
 	player.rotation.y = facing
 	player.play("Idle", 0.0)
-	_yaw = clampf(_yaw, area.yaw_limits.x, area.yaw_limits.y)
+	_yaw = area.start_view.x
+	_pitch = area.start_view.y
+	_distance = area.start_view.z
 	_look_at = player.position + Vector3(0, 0.6, 0)
 
 
@@ -193,7 +195,8 @@ func _process(delta: float) -> void:
 	var goal := area.overview_centre if _overview else player.position + Vector3(0, 0.6, 0)
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
 	var back := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
-	_camera.look_at_from_position(_look_at + back * (28.0 if _overview else _distance), _look_at)
+	_camera.look_at_from_position(_look_at + back * (area.overview_distance if _overview else _distance), _look_at)
+	area.clear_view(_look_at, _look_at if _overview else _camera.position)
 
 
 func _unhandled_input(event: InputEvent) -> void:

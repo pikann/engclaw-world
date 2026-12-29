@@ -2,25 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://db0tea1u4sitg"
-path.s3tc="res://.godot/imported/cafe_brick.png-e0ab581e9ec1b12d7a104dfb9620d65e.s3tc.ctex"
-path.etc2="res://.godot/imported/cafe_brick.png-e0ab581e9ec1b12d7a104dfb9620d65e.etc2.ctex"
+uid="uid://bodehllncgwsc"
+path="res://.godot/imported/cafe_stone.png-66bd70c599951d468fe4f8d0c1a038f9.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc", "etc2_astc"],
-"vram_texture": true
+"vram_texture": false
 }
 generator_parameters={
-"md5": "877deabf88b078389f035cfdabb91075"
+"md5": "6f3b4015a4cf141ecbf8d03d01d7d998"
 }
 
 [deps]
 
-source_file="res://assets/cafe/cafe_brick.png"
-dest_files=["res://.godot/imported/cafe_brick.png-e0ab581e9ec1b12d7a104dfb9620d65e.s3tc.ctex", "res://.godot/imported/cafe_brick.png-e0ab581e9ec1b12d7a104dfb9620d65e.etc2.ctex"]
+source_file="res://assets/cafe/cafe_stone.png"
+dest_files=["res://.godot/imported/cafe_stone.png-66bd70c599951d468fe4f8d0c1a038f9.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=0
 compress/high_quality=false
 compress/high_quality_mode=0
 compress/lossy_quality=0.7
@@ -45,4 +43,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=0
+detect_3d/compress_to=1

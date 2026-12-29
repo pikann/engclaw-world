@@ -61,15 +61,15 @@ func score(id: String, text: String) -> Dictionary:
 	return await _json(HTTPClient.METHOD_POST, "/v1/takes/%s/score" % id, {"text": text})
 
 
-## One turn of a character: {"text"} to say, or {"toolCall": {"id", "name", "arguments"}} to run first.
-## `messages` are {"from": "player"|"npc", "text"}, {"from": "npc", "toolCall"} or
-## {"from": "tool", "id", "result"}. Needs ENGC-345 in Engclaw.
-func npc_turn(role: String, messages: Array, tools: Array) -> Dictionary:
-	var body := {"role": role, "messages": messages, "tools": tools}
-	return await _json(HTTPClient.METHOD_POST, "/v1/npc/turn", body)
+## One turn with the AI provider: {"text"}, or {"toolCall": {"id", "name", "arguments"}} to run first.
+## `messages` are {"role": "user"|"assistant", "content"}, {"role": "assistant", "toolCall"} or
+## {"role": "tool", "toolCallId", "result"}. Needs ENGC-345 in Engclaw.
+func chat(system: String, messages: Array, tools: Array) -> Dictionary:
+	var body := {"system": system, "messages": messages, "tools": tools}
+	return await _json(HTTPClient.METHOD_POST, "/v1/chat", body)
 
 
-## Returns {"stream": AudioStreamWAV} with the text spoken. Engclaw ignores `voice` until ENGC-345.
+## Returns {"stream": AudioStreamWAV} with the text spoken. Engclaw ignores `voice` for now.
 func speak(text: String, voice := "") -> Dictionary:
 	var body := {"text": text}
 	if voice != "":
