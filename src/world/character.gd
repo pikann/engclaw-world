@@ -17,6 +17,12 @@ const OUTLINE := "191c3b"
 const OUTLINE_COLOUR := Color("5a3524")
 # never tinted or mottled: the face picture, the pale skin and its blush, then Juno's
 const SKIN: Array[String] = ["face", "fff1e8", "ffccbe", "b0714a", "96553f"]
+## How tall the townsfolk stand against the barista, where not the same: children, teenagers and the
+## old are shorter.
+const HEIGHTS := {
+	"daisy": 0.82, "finn": 0.82, "pip": 0.92, "nana": 0.92, "moss": 0.92, "gus": 0.92,
+	"quill": 1.12, "rowan": 1.12, "bram": 1.12,
+}
 ## The town's warmer colours for the model's flat ones, both by the model's colour name.
 const WARM := {
 	"fff1e8": "f3cdae", "ffccbe": "ec9d85", "a9735a": "a35f37", "8a5a44": "844a2c", "3f8f74": "a94f35",
@@ -48,14 +54,15 @@ static func make(prefixes: Array[String], tint := Color.WHITE) -> Character:
 static func named(who: String) -> Character:
 	var character := Character.new()
 	character._lids = load("res://assets/characters/%s_lids.png" % who)
-	character._build(load("res://assets/characters/%s.glb" % who), [], Color.WHITE)
+	var scene: PackedScene = load("res://assets/characters/%s.glb" % who)
+	character._build(scene, [], Color.WHITE, HEIGHTS.get(who, 1.0))
 	return character
 
 
 ## Wears the meshes named by `prefixes`, or all of them when there are none.
-func _build(scene: PackedScene, prefixes: Array[String], tint: Color) -> void:
+func _build(scene: PackedScene, prefixes: Array[String], tint: Color, height := 1.0) -> void:
 	var model: Node3D = scene.instantiate()
-	model.scale = Vector3.ONE * SCALE
+	model.scale = Vector3.ONE * SCALE * height
 	add_child(model)
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
 		var part := String(mesh.name)

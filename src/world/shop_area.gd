@@ -6,8 +6,9 @@ extends Area
 const FOLDER := "res://assets/shops/"
 const EVENING := CafeArea.EVENING
 ## Who works where, in the order of the layout's staff places.
-const STAFF := {"barber": ["theo"], "clothing": ["lulu"], "restaurant": ["rosa", "marco"], "furniture": ["juno"]}
-const STAND_IN := Character.PLAYER  # for those still without a look of their own
+const STAFF := {"barber": ["theo"], "clothing": ["lulu"], "restaurant": ["rosa", "marco"], "furniture": ["juno"],
+	"estate": ["penny"], "seeds": ["barnaby"], "library": ["quill"]}
+const STAND_IN := Character.PLAYER  # for any place without a townsperson of its own
 
 var shop: String
 

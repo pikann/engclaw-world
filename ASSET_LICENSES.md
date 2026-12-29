@@ -6,7 +6,7 @@ Code is GPL-3.0-or-later (see `LICENSE`); assets keep their own licences.
 | Files | Author | Source | Licence | Changes |
 | --- | --- | --- | --- | --- |
 | `assets/characters/chan*`, `lids.png` | deepseek-chan-3d contributors | [banipest/deepseek-chan-3d](https://github.com/banipest/deepseek-chan-3d) | MIT ([notice](assets/characters/LICENSE-deepseek-chan-3d.txt)) | Slimmed, split into swappable clothes, new face textures and animations |
-| `assets/characters/{theo,lulu,marco,rosa,juno}*` | Engclaw World, on the body and animations of deepseek-chan-3d | Modelled with our own scripts after our design drawings | MIT ([notice](assets/characters/LICENSE-deepseek-chan-3d.txt)) | Bare body and rig reused; new hair, faces and clothes |
+| `assets/characters/{theo,lulu,marco,rosa,juno,penny,nana,pip,daisy,barnaby,moss,finn,quill,gus,rowan,bram,ivy,hilda,sage,oliver}*` | Engclaw World, on the body and animations of deepseek-chan-3d | Modelled with our own scripts after our design drawings | MIT ([notice](assets/characters/LICENSE-deepseek-chan-3d.txt)) | Bare body and rig reused; new hair, faces and clothes |
 | `assets/cafe/*` | Engclaw World | Modelled with our own script | CC0 1.0 | — |
 | `assets/shops/*` | Engclaw World | Modelled with our own scripts, after reference pictures, no files reused | CC0 1.0 | — |
 | `assets/ui/taskbar/*` | Engclaw World | Drawn by us as vector art and exported as images | CC0 1.0 | — |
