@@ -16,7 +16,8 @@ godot --path .
 
 **WASD** or arrows walk, **Shift** runs, **E** uses a door or a seat, drag turns, the wheel zooms and
 The bar in the corner holds the map (**Tab**), bag (**I**), spell book (**B**), friends (**O**), farm
-(**G**) and home (**H**). Home takes you to your front door; besides it, only the bag works so far; `godot --path . -- --sample-bag` fills it with examples.
+(**G**) and home (**H**). The map shows the places to travel to, and Home takes you to your front door;
+besides them, only the bag works so far; `godot --path . -- --sample-bag` fills it with examples.
 
 A new player wakes up in their attic room. The front door leads to the yard, and the gate to the
 town square. **H** brings you home again.

@@ -15,6 +15,7 @@ var player: Character
 var seat := -1
 var dialog: Dialog  # set while the player is talking with someone
 var bag: BagScreen  # set while the bag is open
+var map: MapScreen  # set while the map is open
 var card: ConfirmCard  # set while the player is asked to buy something
 var save_path := Inventory.SAVE  # "" keeps nothing
 var first_area := ""  # where to begin; "" lets the save decide
@@ -66,6 +67,8 @@ func _ready() -> void:
 	_taskbar.chosen.connect(func(id: String) -> void:
 		if id == "home":
 			go_home()
+		elif id == "map":
+			toggle_map()
 		else:
 			toggle_bag())
 	_purse = PanelContainer.new()
@@ -84,6 +87,7 @@ func _ready() -> void:
 func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	_end_talk()
 	close_bag()
+	close_map()
 	if area:
 		remove_child(area)
 		area.queue_free()
@@ -145,6 +149,7 @@ func nearby_npc() -> Dictionary:
 
 func talk_to(person: Dictionary) -> void:
 	close_bag()
+	close_map()
 	var npc := Npc.load_file(person.file)
 	var shop := Shop.open("cafe")
 	npc.handlers["get_menu"] = func(_arguments: Dictionary) -> Dictionary: return shop.menu()
@@ -177,6 +182,7 @@ func toggle_bag() -> void:
 		return
 	if dialog:
 		return
+	close_map()
 	bag = BagScreen.new(inventory, api)
 	bag.closed.connect(close_bag)
 	add_child(bag)
@@ -192,6 +198,37 @@ func close_bag() -> void:
 	bag.queue_free()
 	bag = null
 	_taskbar.held = ""
+
+
+func toggle_map() -> void:
+	if map:
+		close_map()
+		return
+	if dialog:
+		return
+	close_bag()
+	map = MapScreen.new("home" if area_name in ["home", "yard"] else "square")
+	map.closed.connect(close_map)
+	map.travel.connect(func(place: String) -> void:
+		if place == "home":
+			go_home()
+		else:
+			go_to("town"))
+	add_child(map)
+	_taskbar.held = "map"
+	_purse.visible = false  # the map's window covers its corner
+	if seat < 0:
+		player.play("Idle")
+
+
+func close_map() -> void:
+	if map == null:
+		return
+	remove_child(map)
+	map.queue_free()
+	map = null
+	_taskbar.held = ""
+	_purse.visible = true
 
 
 ## The Home button: in front of the player's own door.
@@ -219,7 +256,7 @@ func ask_to_buy(id: String, price: int) -> bool:
 
 ## The E key: talk, stand up, use a door, or sit down.
 func use() -> void:
-	if dialog or bag:
+	if dialog or bag or map:
 		return
 	if not nearby_npc().is_empty():
 		talk_to(nearby_npc())
@@ -254,13 +291,13 @@ func _key(code: Key) -> bool:
 func _process(delta: float) -> void:
 	var x := float(_key(KEY_D) or _key(KEY_RIGHT)) - float(_key(KEY_A) or _key(KEY_LEFT))
 	var z := float(_key(KEY_S) or _key(KEY_DOWN)) - float(_key(KEY_W) or _key(KEY_UP))
-	if dialog == null and bag == null:  # the player stands still while talking or looking in the bag
+	if dialog == null and bag == null and map == null:  # the player stands still while a screen is open
 		walk(Vector2(x, z).rotated(-_yaw), _key(KEY_SHIFT), delta)  # relative to the camera
 	_ring.position = Vector3(player.position.x, 0.015, player.position.z)
 	_ring.visible = seat < 0
 	var door := nearby_door()
 	var person := nearby_npc()
-	_hint.visible = dialog == null and bag == null
+	_hint.visible = dialog == null and bag == null and map == null
 	if not person.is_empty():
 		_hint.text = "E: talk to " + person.name
 	elif seat >= 0:
