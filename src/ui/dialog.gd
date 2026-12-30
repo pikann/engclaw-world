@@ -18,7 +18,6 @@ var _error: Label
 var _captions_text: Label
 var _feedback_button: Button
 var _feedback: Control
-var _scoring := false
 var _leave_key: Control
 var _close_book := Callable()  # closes the shop's book, while it is open
 
@@ -189,15 +188,11 @@ func leave() -> void:
 	closed.emit()
 
 
+## Opens at once, whatever the score takes, and fills it in when it is there.
 func open_feedback() -> void:
-	if _feedback or _scoring or conversation.take_id == "":
+	if _feedback or conversation.take_id == "":
 		return
-	_scoring = true
 	var said := conversation.heard
-	var result := await conversation.feedback()
-	_scoring = false
-	if _feedback or said != conversation.heard:
-		return
 	_feedback = ColorRect.new()
 	_feedback.color = Color("20163473")
 	_feedback.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -221,31 +216,10 @@ func open_feedback() -> void:
 	header.add_child(_spacer())
 	header.add_child(_action("Close", "Esc", close_feedback))
 	column.add_child(_gap(18))
-
-	if result.ok:
-		var score := int(result.score)
-		var colour := Color("3a9d5d") if score >= 80 else Color("d9a21f") if score >= 50 else Color("c2416b")
-		var body := HBoxContainer.new()
-		body.add_theme_constant_override("separation", 28)
-		column.add_child(body)
-		body.add_child(ScoreRing.new(score, colour))
-		var text := VBoxContainer.new()
-		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		text.add_theme_constant_override("separation", 10)
-		body.add_child(text)
-		var words := HFlowContainer.new()
-		words.add_theme_constant_override("h_separation", 8)
-		words.add_theme_constant_override("v_separation", 10)
-		text.add_child(words)
-		var wrong: Array = result.wordsWithErrors.map(_bare)
-		for word in said.split(" ", false):
-			words.add_child(_word(word, Color("c2416b") if _bare(word) in wrong else Color("3a9d5d")))
-		var advice := "Practise the words underlined in pink." if not wrong.is_empty() else "Every word was clear."
-		text.add_child(Style.label(advice, 15, Style.SOFT))
-	else:
-		column.add_child(Style.label(Conversation.explain(result.error), 18, Style.RED))
-
+	var found := VBoxContainer.new()  # the score and the words, or why there is none
+	found.name = "found"
+	column.add_child(found)
+	_show_score(found, said, {})
 	column.add_child(_gap(20))
 	var line := ColorRect.new()
 	line.color = Color("eadfcd")
@@ -259,6 +233,46 @@ func open_feedback() -> void:
 	var again := Style.button([Style.label("Try again", 16, Color.WHITE), Style.key("V")], Style.TEAL)
 	again.pressed.connect(close_feedback)
 	row.add_child(again)
+
+	var shown := _feedback
+	var result := await conversation.feedback()
+	if _feedback == shown:  # not closed while it was waited for
+		_show_score(found, said, result)
+
+
+## What `found` holds: the sentence, waiting for its score ({}), with it, or why there is none.
+func _show_score(found: VBoxContainer, said: String, result: Dictionary) -> void:
+	for child in found.get_children():
+		found.remove_child(child)
+		child.queue_free()
+	if not result.is_empty() and not result.ok:
+		found.add_child(Style.label(Conversation.explain(result.error), 18, Style.RED))
+		return
+	var score := -1 if result.is_empty() else int(result.score)
+	var colour := Color("3a9d5d") if score >= 80 else Color("d9a21f") if score >= 50 else Color("c2416b")
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 28)
+	found.add_child(body)
+	body.add_child(ScoreRing.new(score, colour))
+	var text := VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	text.add_theme_constant_override("separation", 10)
+	body.add_child(text)
+	var words := HFlowContainer.new()
+	words.add_theme_constant_override("h_separation", 8)
+	words.add_theme_constant_override("v_separation", 10)
+	text.add_child(words)
+	var wrong: Array = [] if result.is_empty() else result.wordsWithErrors.map(_bare)
+	for word in said.split(" ", false):
+		var line := Color("e8ddcc") if result.is_empty() \
+			else Color("c2416b") if _bare(word) in wrong else Color("3a9d5d")
+		words.add_child(_word(word, line))
+	var advice := "Listening to how you said it…" if result.is_empty() \
+		else "Practise the words underlined in pink." if not wrong.is_empty() else "Every word was clear."
+	var note := Style.label(advice, 15, Style.SOFT)
+	note.name = "advice"
+	text.add_child(note)
 
 
 static func _gap(height: int) -> Control:

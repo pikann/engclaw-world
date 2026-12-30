@@ -1238,9 +1238,14 @@ func _fittings() -> void:
 	await stylist.press()
 	await stylist.release()
 	await settle.call(func() -> bool: return stylist.state == Conversation.State.SPEAKING)
-	await key.call(KEY_F)
-	await settle.call(func() -> bool: return world.dialog.is_showing_feedback())
-	check("the rail makes way for the feedback", world.dialog.is_showing_feedback() and not world.book.visible)
+	stylist._scored_take = ""  # as if the score had not been asked for ahead
+	world.dialog.open_feedback()
+	var advice := func() -> String: return world.dialog.find_child("advice", true, false).text
+	check("the feedback opens at once, before there is a score", world.dialog.is_showing_feedback()
+		and advice.call().begins_with("Listening"))
+	check("the rail makes way for the feedback", not world.book.visible)
+	await settle.call(func() -> bool: return not advice.call().begins_with("Listening"))
+	check("and the score fills in", not advice.call().begins_with("Listening"))
 	await key.call(KEY_ESCAPE)
 	check("and comes back after it", world.book != null and world.book.visible and not world.dialog.is_showing_feedback())
 	world.book.find_child("do", true, false).pressed.emit()

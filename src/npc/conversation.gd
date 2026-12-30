@@ -4,6 +4,7 @@ class_name Conversation
 extends Node
 
 signal changed
+signal scored  # the score asked for has come
 
 enum State { IDLE, LISTENING, THINKING, SPEAKING, NO_MIC }
 
@@ -18,6 +19,8 @@ var reply := ""         # what the character last said
 var heard := ""         # what the player last said
 var take_id := ""       # the recording behind `heard`, for feedback
 var error := ""         # a code from the Local API, or ""
+var _scored_take := ""  # the recording whose score is asked for, or here
+var _score := {}        # what Engclaw answered for it; {} while it works
 var messages: Array = []
 var _language := ""     # what the player is learning, as Engclaw says
 var _recording := ""
@@ -105,7 +108,30 @@ func leave() -> void:
 func feedback() -> Dictionary:
 	if take_id == "":
 		return {"ok": false, "error": "NO_TAKE"}
-	return await api.score(take_id, heard)
+	var take := take_id
+	_ask_score()
+	while _scored_take == take and _score.is_empty():
+		await scored
+	if _scored_take != take:  # they have said something else since
+		return {"ok": false, "error": "NO_TAKE"}
+	var result := _score
+	if not result.ok:
+		_scored_take = ""  # ask again next time
+	return result
+
+
+## Has Engclaw score the last recording, once. It is asked for while the reply plays, so that it is
+## mostly there by the time the player wants it, and the reply is not kept waiting for it.
+func _ask_score() -> void:
+	if take_id == "" or take_id == _scored_take:
+		return
+	var take := take_id
+	_scored_take = take
+	_score = {}
+	var result := await api.score(take, heard)
+	if _scored_take == take:
+		_score = result
+	scored.emit()
 
 
 ## The character asks about a purchase, aloud and in the caption, while the confirm card waits.
@@ -215,6 +241,7 @@ func _answer(turn: int) -> void:
 		_player.stream = spoken.stream
 		_player.play()
 		_set_state(State.SPEAKING)
+		_ask_score()
 		return
 	_fail("FAILED")
 
