@@ -14,6 +14,7 @@ const EVENING := {"sky": Color("120e22"), "ambient": Color("7d72b4"), "ambient_e
 func _ready() -> void:
 	var room_model := SCENE.instantiate()
 	add_child(room_model)
+	add_floors(room_model)
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 	circles = layout.circles
 	rects = layout.rects

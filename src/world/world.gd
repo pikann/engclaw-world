@@ -5,6 +5,7 @@ extends Node3D
 var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea}
 const WALK := 1.5
 const RUN := 2.8
+const CLIMB := 18.0  # how quickly the player steps up on to a kerb or a doorstep, and down again
 const SEAT_REACH := 0.8
 const DOOR_REACH := 0.9
 const TALK_REACH := 1.8
@@ -103,7 +104,7 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	add_child(area)
 	seat = -1
 	var spot: Vector2 = area.spawn if at == null else at
-	player.position = Vector3(spot.x, 0, spot.y)
+	player.position = _on_floor(spot)
 	player.rotation.y = facing
 	player.play("Idle", 0.0)
 	_yaw = area.start_view.x
@@ -117,14 +118,27 @@ func walk(wish: Vector2, running: bool, delta: float) -> void:
 	if wish == Vector2.ZERO:
 		if seat < 0:
 			player.play("Idle")
+			_step(delta)
 		return
 	if seat >= 0:
 		_stand_up()
 	wish = wish.normalized()
 	var p := area.pushed_out(Vector2(player.position.x, player.position.z) + wish * (RUN if running else WALK) * delta)
-	player.position = Vector3(p.x, 0, p.y)
+	player.position = Vector3(p.x, player.position.y, p.y)
+	_step(delta)
 	player.rotation.y = lerp_angle(player.rotation.y, atan2(wish.x, wish.y), 1.0 - exp(-14.0 * delta))
 	player.play("Run" if running else "Walk")
+
+
+## Where the player stands at `spot`, on whatever floor is there.
+func _on_floor(spot: Vector2) -> Vector3:
+	return Vector3(spot.x, area.floor_height(spot), spot.y)
+
+
+## Moves the player up or down towards the floor under them.
+func _step(delta: float) -> void:
+	var height := area.floor_height(Vector2(player.position.x, player.position.z))
+	player.position.y = lerpf(player.position.y, height, 1.0 - exp(-CLIMB * delta))
 
 
 ## The door within reach, or {}.
@@ -191,7 +205,7 @@ func _open_wardrobe(npc: Npc) -> void:
 	_before = {"position": player.position, "facing": player.rotation.y, "yaw": _yaw, "pitch": _pitch, "distance": _distance}
 	var spot: Vector3 = FITTING[npc.shop]
 	var at := area.pushed_out(Vector2(spot.x, spot.y))
-	player.position = Vector3(at.x, 0, at.y)
+	player.position = _on_floor(at)
 	player.rotation.y = spot.z
 	_yaw = spot.z
 	_pitch = 0.12
@@ -376,7 +390,7 @@ func _process(delta: float) -> void:
 	var z := float(_key(KEY_S) or _key(KEY_DOWN)) - float(_key(KEY_W) or _key(KEY_UP))
 	if dialog == null and bag == null and map == null:  # the player stands still while a screen is open
 		walk(Vector2(x, z).rotated(-_yaw), _key(KEY_SHIFT), delta)  # relative to the camera
-	_ring.position = Vector3(player.position.x, 0.015, player.position.z)
+	_ring.position = player.position + Vector3(0, 0.015, 0)
 	_ring.visible = seat < 0
 	var door := nearby_door()
 	var person := nearby_npc()

@@ -3,6 +3,8 @@ class_name Area
 extends Node3D
 
 const NIGHT_SKY := Color("26306b")  # what windows show after dark
+const MAX_STEP := 0.25  # the highest floor to step up on to: kerbs and doorsteps, not bench seats
+const FOOT := 0.08      # how far the feet reach from the middle of a character
 
 var circles: Array = []  # [x, z, radius]
 var rects: Array = []    # [x0, x1, z0, z1]
@@ -19,10 +21,45 @@ var start_view := Vector3(0.42, 0.6, 9.0)  # the camera's turn, tilt and distanc
 var look_height := 0.6  # how far above the player's feet the camera aims
 ## {"frame": Transform3D, "boxes": Array of AABB in that frame, "meshes": Array of MeshInstance3D (all but the base), "cut": bool}
 var buildings: Array[Dictionary] = []
+var _floors: Array = []  # [Rect2 on the ground, Transform3D of the mesh, its inverse, TriangleMesh]
 
 
 func pushed_out(p: Vector2) -> Vector2:
 	return Walking.pushed_out(p, circles, rects, room)
+
+
+## Takes what can be stood on from a scenery model: every low surface in it but the plants.
+func add_floors(model: Node) -> void:
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		var frame := mesh.global_transform
+		var box := frame * mesh.get_aabb()
+		if box.position.y >= MAX_STEP or box.end.y <= 0.0 or _is_plant(mesh.mesh):
+			continue
+		var ground := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+		_floors.append([ground, frame, frame.affine_inverse(), mesh.mesh.generate_triangle_mesh()])
+
+
+## How high the floor is under a character's feet at `p`, so they step up rather than sink into it.
+func floor_height(p: Vector2) -> float:
+	var height := 0.0
+	for foot: Vector2 in [Vector2.ZERO, Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var at := p + foot * FOOT
+		for mesh: Array in _floors:
+			if not mesh[0].has_point(at):
+				continue
+			var own: Transform3D = mesh[2]
+			var hit: Dictionary = mesh[3].intersect_ray(own * Vector3(at.x, MAX_STEP, at.y), own.basis * Vector3.DOWN)
+			if not hit.is_empty():
+				height = maxf(height, (mesh[1] * hit.position).y)
+	return height
+
+
+static func _is_plant(mesh: Mesh) -> bool:
+	for i in mesh.get_surface_count():
+		var material := mesh.surface_get_material(i)
+		if material and (material.resource_name.begins_with("leaf") or material.resource_name.begins_with("foliage")):
+			return true
+	return false
 
 
 ## Cuts a building down to its base while it stands between `from` (the player) and `to` (the camera),

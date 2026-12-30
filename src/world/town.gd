@@ -30,6 +30,7 @@ static func _before(house: Dictionary, shop: Array, out: float) -> Vector2:
 func _ready() -> void:
 	var town := SCENE.instantiate()
 	add_child(town)
+	add_floors(town)
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 	circles = layout.circles
 	rects = layout.rects

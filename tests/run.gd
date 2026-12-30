@@ -106,6 +106,20 @@ func _walking() -> void:
 	world.walk(Vector2.RIGHT, true, 0.5)
 	check("running is faster", world.player.position.x - from.x > walked and world.player.animation() == "Run")
 
+	var doorstep: Vector2 = world.area.doors[3].at  # the clothes shop's
+	check("the square's paving is low", world.area.floor_height(world.area.spawn) < 0.06)
+	check("a shop's doorstep is higher", is_equal_approx(world.area.floor_height(doorstep), 0.15))
+	world.player.position = Vector3(doorstep.x, 0, doorstep.y)
+	world.walk(Vector2.ZERO, false, 0.5)
+	check("the player steps up on to it", absf(world.player.position.y - 0.15) < 0.01)
+	world.player.position = Vector3(world.area.spawn.x, 0.15, world.area.spawn.y)
+	world.walk(Vector2.ZERO, false, 0.5)
+	check("and down again", world.player.position.y < 0.06)
+	world.go_to("yard", YardArea.DOOR)
+	check("arriving at the cottage door is on top of its step", absf(world.player.position.y - 0.22) < 0.01)
+	world.go_to("town")
+	await process_frame
+
 	var shop: Dictionary = world.area.buildings[0]
 	var walls: AABB = shop.boxes[0]
 	var front := walls.get_center() * Vector3(1, 0, 1) + Vector3(0, 0.6, walls.size.z / 2 + 0.5)

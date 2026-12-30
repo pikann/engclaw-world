@@ -20,6 +20,7 @@ func _init(name_of_shop := "") -> void:
 func _ready() -> void:
 	var room_model: Node = (load(FOLDER + shop + ".glb") as PackedScene).instantiate()
 	add_child(room_model)
+	add_floors(room_model)
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FOLDER + shop + ".json"))
 	circles = layout.circles
 	rects = layout.rects

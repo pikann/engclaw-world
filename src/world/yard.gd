@@ -12,7 +12,9 @@ const AT_DOOR := Vector2(0, 0.3)  # where the player stands on arriving from ins
 
 
 func _ready() -> void:
-	add_child(SCENE.instantiate())
+	var yard := SCENE.instantiate()
+	add_child(yard)
+	add_floors(yard)
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 	circles = layout.circles
 	rects = layout.rects
