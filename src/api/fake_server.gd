@@ -113,8 +113,15 @@ func _route(tcp: StreamPeerTCP, method: String, path: String, body: Variant) -> 
 ## it, shows and keeps looks, otherwise plays along.
 func _chat(messages: Array, tools: Array) -> Dictionary:
 	var last: Dictionary = messages[-1]
+	var phone := tools.any(func(one: Dictionary) -> bool: return one.name == "place_item")
+	var furniture := tools.any(func(one: Dictionary) -> bool: return one.name == "sell_furniture")
 	if last.role == "tool" and last.result.has("open"):
 		return {"text": "Here you are. I think something warm would suit you."}
+	if last.role == "tool" and phone and last.result.has("done"):
+		return {"text": "Nice! It's done." if last.result.get("done", false)
+			else "Okay, so... that did not work. Somewhere else?"}
+	if last.role == "tool" and last.result.has("still_missing"):
+		return {"text": "You still need %s." % last.result.still_missing}
 	if last.role == "tool" and last.result.has("showing"):
 		return {"text": "How about this? Say cut it when you like it."}
 	if last.role == "tool" and last.result.has("done"):
@@ -129,11 +136,15 @@ func _chat(messages: Array, tools: Array) -> Dictionary:
 		return {"text": "Today we have %s." % ", ".join(items.map(
 			func(item: Dictionary) -> String: return "%s for %d acorns" % [item.name, item.price]))}
 	if messages.size() == 1:  # only the request to open the talk
+		if phone:
+			return {"text": "Juno here! Where shall we put things?"}
 		return {"text": "Hello there! Nice to see you." if tools.is_empty()
 			else "Hi there! Welcome in. What can I get started for you today?"}
 	var said := str(last.get("content", "")).to_lower()
 	var call := func(tool: String, arguments: Dictionary) -> Dictionary:
 		return {"toolCall": {"id": "call-%d" % messages.size(), "name": tool, "arguments": arguments}}
+	if phone or furniture:
+		return _furniture_chat(said, call, phone)
 	if "cut it" in said or "keep it" in said:
 		return call.call("apply_haircut", {})
 	var wanted := {}
@@ -188,6 +199,31 @@ func _chat(messages: Array, tools: Array) -> Dictionary:
 	if "menu" in said or "coffee" in said or "drink" in said:
 		return {"toolCall": {"id": "call-%d" % messages.size(), "name": "get_menu", "arguments": {}}}
 	return {"text": "Lovely. Would you like to hear what's on the menu?"}
+
+
+## Juno's script: "buy a chair" in the shop or on the phone, and there "put the chair next to the window".
+func _furniture_chat(said: String, call: Callable, phone: bool) -> Dictionary:
+	var words := said.replace("?", "").replace(".", "").replace(",", "").replace("please", "").strip_edges()
+	if phone:
+		for relation: String in ["next to", "left of", "right of", "in front of", "behind", "under", "in the middle of"]:
+			if relation in words:
+				var item := words.get_slice(relation, 0).replace("put", "").replace("move", "").replace(" the ", " ")
+				var target := words.get_slice(relation, 1)
+				return call.call("move_item" if "move" in words else "place_item",
+					{"item": item.strip_edges().trim_prefix("the "), "relation": relation,
+					"target": target.strip_edges().trim_prefix("the ")})
+		if "put away" in words:
+			return call.call("put_away", {"item": words.get_slice("put away", 1).strip_edges().trim_prefix("the ")})
+		if "turn" in words:
+			return call.call("turn_item", {"item": words.get_slice("turn", 1).strip_edges().trim_prefix("the "),
+				"direction": "left"})
+	if "show me" in words or "catalogue" in words:
+		return call.call("show_book", {})
+	var id := Furniture.find(words, Furniture.data().sold.keys())
+	if id != "":
+		return call.call("sell_furniture" if "buy" in words or "take" in words else "request_materials",
+			{"item": Furniture.name_of(id)})
+	return {"text": "Tell me what goes where." if phone else "Okay, so... would you like to see what I make?"}
 
 
 func _reply(tcp: StreamPeerTCP, code: int, data: Dictionary) -> void:

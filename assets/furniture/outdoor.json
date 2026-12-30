@@ -1,0 +1,496 @@
+{
+	"oak": {
+		"size": [
+			0.8,
+			0.8
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 4.324,
+		"flat": false,
+		"seats": [],
+		"lamps": [],
+		"view": [
+			-1.498,
+			1.568,
+			-1.446,
+			1.309,
+			1.73,
+			4.324
+		]
+	},
+	"cherry_tree": {
+		"size": [
+			0.8,
+			0.8
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 3.792,
+		"flat": false,
+		"seats": [],
+		"lamps": [],
+		"view": [
+			-1.277,
+			1.431,
+			-1.253,
+			1.171,
+			1.517,
+			3.792
+		]
+	},
+	"apple_tree": {
+		"size": [
+			0.8,
+			0.8
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 3.54,
+		"flat": false,
+		"seats": [],
+		"lamps": [],
+		"view": [
+			-1.263,
+			1.317,
+			-1.165,
+			1.089,
+			1.416,
+			3.54
+		]
+	},
+	"pine": {
+		"size": [
+			0.8,
+			0.8
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 3.58,
+		"flat": false,
+		"seats": [],
+		"lamps": [],
+		"view": [
+			-0.655,
+			0.714,
+			-0.673,
+			0.699,
+			1.432,
+			3.58
+		]
+	},
+	"bush": {
+		"size": [
+			0.72,
+			0.66
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.635,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"rose_bush": {
+		"size": [
+			0.72,
+			0.66
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.723,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"berry_bush": {
+		"size": [
+			0.72,
+			0.66
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.707,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"tulips": {
+		"size": [
+			0.8,
+			0.56
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.407,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"sunflowers": {
+		"size": [
+			0.82,
+			0.56
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 1.075,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"wildflowers": {
+		"size": [
+			1.1,
+			1.1
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.255,
+		"flat": true,
+		"seats": [],
+		"lamps": []
+	},
+	"flower_bed": {
+		"size": [
+			2.4,
+			1.0
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.469,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"park_bench": {
+		"size": [
+			1.66,
+			0.56
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.846,
+		"flat": false,
+		"seats": [
+			[
+				-0.41,
+				0,
+				0,
+				0.4
+			],
+			[
+				0.41,
+				0,
+				0,
+				0.4
+			]
+		],
+		"lamps": []
+	},
+	"rock": {
+		"size": [
+			0.52,
+			0.52
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.187,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"boulder": {
+		"size": [
+			1.02,
+			0.88
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.74,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"mossy_rocks": {
+		"size": [
+			1.1,
+			0.86
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.455,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"double_lamp": {
+		"size": [
+			0.4,
+			0.4
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 3.52,
+		"flat": false,
+		"seats": [],
+		"lamps": [
+			[
+				0,
+				2.9,
+				0.3,
+				"ffb35c",
+				0.0,
+				1.4
+			]
+		],
+		"view": [
+			-0.67,
+			0.67,
+			-0.17,
+			0.17,
+			1.408,
+			3.52
+		]
+	},
+	"street_lamp": {
+		"size": [
+			0.4,
+			0.4
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 3.013,
+		"flat": false,
+		"seats": [],
+		"lamps": [
+			[
+				0,
+				2.45,
+				0,
+				"ffb35c",
+				0.0,
+				1.5
+			]
+		],
+		"view": [
+			-0.247,
+			0.247,
+			-0.247,
+			0.247,
+			1.205,
+			3.013
+		]
+	},
+	"mushroom_lamp": {
+		"size": [
+			0.52,
+			0.52
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.661,
+		"flat": false,
+		"seats": [],
+		"lamps": [
+			[
+				0,
+				0.55,
+				0,
+				"ffc27a",
+				0.5,
+				1.2
+			]
+		]
+	},
+	"mailbox": {
+		"size": [
+			0.42,
+			0.5
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 1.305,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"pillar_box": {
+		"size": [
+			0.5,
+			0.5
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 1.3,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"birdhouse": {
+		"size": [
+			0.46,
+			0.42
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 1.365,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"cobbles": {
+		"size": [
+			0.75,
+			0.75
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.002,
+		"flat": true,
+		"seats": [],
+		"lamps": []
+	},
+	"round_paving": {
+		"size": [
+			2.7,
+			2.7
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.006,
+		"flat": true,
+		"seats": [],
+		"lamps": []
+	},
+	"stepping_stones": {
+		"size": [
+			0.56,
+			0.46
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.025,
+		"flat": true,
+		"seats": [],
+		"lamps": []
+	},
+	"brick": {
+		"size": [
+			0.75,
+			0.75
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.025,
+		"flat": true,
+		"seats": [],
+		"lamps": []
+	},
+	"deck": {
+		"size": [
+			0.75,
+			0.75
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.036,
+		"flat": true,
+		"seats": [],
+		"lamps": []
+	},
+	"plot": {
+		"size": [
+			0.75,
+			0.75
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.137,
+		"flat": true,
+		"seats": [],
+		"lamps": []
+	},
+	"raised_bed": {
+		"size": [
+			1.24,
+			0.74
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.37,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"barrel": {
+		"size": [
+			0.6,
+			0.6
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.73,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	}
+}

@@ -19,6 +19,7 @@ var asking := {}  # language -> what they say while the player decides on {item}
 var asking_free := {}  # the same, for when a voucher pays
 var shop := ""  # where they serve: "cafe", "barber" or "clothing"
 var tools: Array = []  # what they may ask the game to do, as JSON schemas
+var phone := {}     # {"role", "tools"}: who they are and what they can do when rung up, for those who can be
 var handlers := {}     # tool name -> Callable(arguments: Dictionary) -> Dictionary, may await
 var context := Callable()  # () -> String: what the game shows them now, added to what they are told
 
@@ -38,7 +39,17 @@ static func load_file(path: String) -> Npc:
 	npc.asking_free = data.get("asking_free", {})
 	npc.shop = data.get("shop", "")
 	npc.tools = data.get("tools", [])
+	npc.phone = data.get("phone", {})
 	return npc
+
+
+## This one as they are on the phone: another prompt, other tools.
+func on_the_phone() -> Npc:
+	role = phone.get("role", role)
+	tools = phone.get("tools", [])
+	title = "On the phone"
+	shop = ""
+	return self
 
 
 static func everyone() -> Array[Npc]:

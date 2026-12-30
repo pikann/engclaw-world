@@ -74,6 +74,8 @@ func _run() -> void:
 	await _everyone()
 	await _talking()
 	await _looks()
+	await _furniture()
+	await _outdoor()
 
 	print("%d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed else 0)
@@ -426,7 +428,9 @@ func _talking() -> void:
 
 	await press.call(KEY_I)
 	check("I opens the bag", world.bag != null and bar.held == "bag")
-	check("a new bag is empty", world.bag.find_child("empty", true, false) != null)
+	check("a new bag holds the materials given at the start", world.bag.find_child("item_gourd", true, false) != null)
+	world.bag.show_tab("loot")
+	check("a tab with nothing in it says so", world.bag.find_child("empty", true, false) != null)
 	world.use()
 	check("E waits while the bag is open", world.dialog == null)
 	await press.call(KEY_I)
@@ -435,9 +439,9 @@ func _talking() -> void:
 	world.inventory.add("cotton", 3)
 	await press.call(KEY_I)
 	var screen: BagScreen = world.bag
-	check("the first item is picked", screen.picked == "cappuccino")
+	check("the first item is picked", screen.picked == "gourd")
 	screen.show_tab("farm")
-	check("a tab shows only its kind", screen.picked == "cotton" and screen.find_child("item_cappuccino", true, false) == null)
+	check("a tab shows only its kind", screen.picked == "gourd" and screen.find_child("item_cappuccino", true, false) == null)
 	check("material has no action", screen.find_child("action", true, false) == null)
 	screen.show_tab("")
 	var tap := func(node: Control) -> void:
@@ -530,7 +534,7 @@ func _talking() -> void:
 		return false
 	var yes := func(_id: String, _price: int) -> bool: return true
 	var trade_result: Dictionary = await shop.sell("cappuccino", buyer, no)
-	check("saying no costs nothing", not trade_result.sold and buyer.acorns == 50 and buyer.ids().is_empty() and offered == ["cappuccino"])
+	check("saying no costs nothing", not trade_result.sold and buyer.acorns == 50 and buyer.ids("food").is_empty() and offered == ["cappuccino"])
 	trade_result = await shop.sell("cake", buyer, yes)
 	check("only the menu is sold", not trade_result.sold and trade_result.has("menu"))
 	trade_result = await shop.sell("cappuccino", buyer, yes)
@@ -553,7 +557,7 @@ func _talking() -> void:
 		file.store_string(broken)
 		file.close()
 		var fresh := Inventory.open(path)
-		check("a damaged save starts again: " + broken, fresh.acorns == 50 and fresh.ids().is_empty()
+		check("a damaged save starts again: " + broken, fresh.acorns == 50 and fresh.ids("food").is_empty()
 			and FileAccess.get_file_as_string(path + ".damaged") == broken)
 	DirAccess.remove_absolute(path + ".damaged")
 
@@ -1319,3 +1323,317 @@ func _fittings() -> void:
 	await process_frame
 	check("a full bag scrolls", world.bag.find_child("item_" + Inventory.catalogue().keys()[-1], true, false) != null)
 	world.queue_free()
+
+
+func _furniture() -> void:
+	var layout: Dictionary = {}
+	for path: String in Furniture.LAYOUTS:
+		layout.merge(JSON.parse_string(FileAccess.get_file_as_string(path)))
+	var catalogue := Inventory.catalogue()
+	var listed: Array = catalogue.keys().filter(func(id: String) -> bool: return catalogue[id].kind == "furniture")
+	check("every piece is described, modelled and pictured", listed.size() == layout.size() and listed.all(
+		func(id: String) -> bool:
+			return layout.has(id) and ResourceLoader.exists("res://assets/ui/bag/%s.png" % id) \
+				and Furnishings.model(id) != null))
+	check("Juno sells only what there is", Furniture.data().sold.keys().all(Furniture.is_piece))
+
+	var mine := Inventory.open("")
+	var outside: int = Furniture.data().rooms.yard.size()
+	check("a new player has a furnished room and yard", mine.rooms.home.size() == 11 and mine.rooms.yard.size() == outside and outside > 50)
+	check("and materials to start with", mine.how_many("gourd") == 12 and mine.how_many("flower") == 6)
+	check("acorns and materials are both needed", not mine.buy_furniture("chair") and mine.how_many("chair") == 0)
+	mine.acorns = 1000
+	check("a piece is paid in both", mine.buy_furniture("sofa") and mine.acorns == 500 and mine.how_many("sofa") == 1
+		and mine.how_many("cotton") == 4 and mine.how_many("gourd") == 10)
+	check("and not without the materials", not mine.buy_furniture("sofa") or mine.how_many("cotton") == 0)
+	var yes := func(_id: String) -> bool: return true
+	var no := func(_id: String) -> bool: return false
+	var buyer := Inventory.open("")
+	var sale: Dictionary = await Furniture.sell("a chair", buyer, yes)
+	check("too few acorns are told", not sale.sold and sale.has("price"))
+	buyer.acorns = 2000
+	sale = await Furniture.sell("the chair", buyer, no)
+	check("saying no to furniture costs nothing", not sale.sold and buyer.acorns == 2000 and buyer.how_many("gourd") == 12)
+	sale = await Furniture.sell("chair", buyer, yes)
+	check("a yes buys a piece", sale.sold and buyer.how_many("chair") == 1 and buyer.how_many("gourd") == 10)
+	sale = await Furniture.sell("a piano", buyer, yes)
+	check("only what is sold is sold", not sale.sold and sale.has("sold_here"))
+	check("a piece is found as it is said", Furniture.find("the round rug", ["rug", "round_rug"]) == "round_rug"
+		and Furniture.find("two chairs", ["chair"]) == "chair" and Furniture.find("armchair", ["chair"]) == "")
+	var wants: Dictionary = Furniture.request_materials("bookshelf", Inventory.new())
+	check("Juno says what a piece still needs", wants.still_missing == "4 hardwood gourds")
+
+	var path := "user://test-furniture.json"
+	DirAccess.remove_absolute(path)
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string('{"version": 1, "acorns": 7, "items": {}}')
+	file.close()
+	var old := Inventory.open(path)
+	check("a save from before furniture gets it once", old.rooms.home.size() == 11 and old.how_many("gourd") == 12)
+	old.put_away("home", 0)
+	check("a piece put away is stored", old.rooms.home.size() == 10 and old.how_many("bed") == 1)
+	check("and can be put out", old.place("yard", "bed", 0.0, 4.0, 90) and old.how_many("bed") == 0)
+	var again := Inventory.open(path)
+	check("the rooms are kept after a restart", again.rooms.home.size() == 10 and again.rooms.yard.size() == outside + 1
+		and again.rooms.yard[-1] == {"id": "bed", "x": 0.0, "z": 4.0, "turn": 90} and again.how_many("gourd") == 12)
+	check("nothing stored cannot be placed", not again.place("home", "piano", 0, 0, 0) and not again.place("home", "sofa", 0, 0, 0))
+	DirAccess.remove_absolute(path)
+
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	root.add_child(world)
+	await process_frame
+	for room: String in Furnishings.ROOMS:
+		world.go_to(room)
+		var there: Furnishings = world.area.furnishings
+		for i in there.pieces().size():
+			var piece: Dictionary = there.pieces()[i]
+			check("the %s starts where it can stand (%s)" % [piece.id, room],
+				there.fits(piece.id, Vector2(piece.x, piece.z), piece.turn, i))
+	world.go_to("home")
+	var area: Area = world.area
+	var home: Furnishings = area.furnishings
+	check("furniture is walked round", area.pushed_out(Vector2(-2.5, -0.8)).distance_to(Vector2(-2.5, -0.8)) > 0.3)
+	check("and sat on", area.seats.size() == 3)
+	world.inventory.acorns = 5000
+	world.inventory.add("chair", 4)
+	check("a piece cannot stand on another", not home.fits("chair", Vector2(-2.5, -0.8), 0))
+	check("or through a wall", not home.fits("chair", Vector2(3.2, 0), 0))
+	check("or in the doorway", not home.fits("chair", HomeArea.DOOR, 0))
+	check("but a rug goes under things", home.fits("round_rug", Vector2(-1.8, -0.8), 0))
+	var right := Vector2.RIGHT
+	for asked: Array in [["next to", "window"], ["left of", "window"], ["in front of", "dresser"], ["next to", "bed"],
+			["in the middle of", "room"], ["next to", "left wall"], ["behind", "stool"]]:
+		var spot := home.spot_for("chair", asked[0], asked[1], right)
+		check("a chair finds a place %s the %s" % asked, not spot.has("error")
+			and home.fits("chair", Vector2(spot.x, spot.z), spot.turn))
+	var by_window := home.spot_for("chair", "next to", "window", right)
+	check("next to the window is by the window", Vector2(by_window.x, by_window.z).distance_to(Vector2(0, -2.5)) < 1.3)
+	var under := home.spot_for("round_rug", "under", "bed", right)
+	check("a rug goes under the bed", not under.has("error") and Vector2(under.x, under.z).distance_to(Vector2(-2.5, -0.8)) < 1.0)
+	check("a chair does not", home.spot_for("chair", "under", "bed", right).has("error"))
+	check("an unknown place is said", home.spot_for("chair", "next to", "piano", right).has("error"))
+
+	# By hand: the mouse's part, done by the calls it makes.
+	var press := func(code: Key) -> void:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = true
+		Input.parse_input_event(event)
+		for i in 3:
+			await process_frame
+	await press.call(KEY_F)
+	check("F starts arranging", world.arrange != null and not world._taskbar.visible)
+	check("what is stored is shown", world.arrange.find_child("choice_chair", true, false) != null)
+	world.pick_stored("chair")
+	world.move_held(Vector2(-2.5, -0.8))
+	check("a taken spot is refused", not world.put_down() and not world.holding.is_empty())
+	world.move_held(Vector2(0, 0.5))
+	await press.call(KEY_R)
+	check("R turns the piece in hand", world.holding.turn == 45)
+	check("a free spot takes it", world.put_down() and world.holding.is_empty() and world.inventory.how_many("chair") == 3
+		and home.pieces()[-1].id == "chair" and area.seats.size() == 4)
+	world.pick_up(home.pieces().size() - 1)
+	world.move_held(Vector2(1.0, 0.5))
+	await press.call(KEY_ESCAPE)
+	check("Esc lets go where it was", world.arrange != null and world.holding.is_empty() and home.pieces()[-1].x == 0.0)
+	world.pick_up(home.pieces().size() - 1)
+	await press.call(KEY_X)
+	check("X puts it away", world.inventory.how_many("chair") == 4 and home.pieces().size() == 11 and area.seats.size() == 3)
+	await press.call(KEY_ESCAPE)
+	check("Esc again is done", world.arrange == null and world._taskbar.visible)
+
+	# The mouse itself: a click picks up, another puts down, and a drag only turns the view.
+	await press.call(KEY_F)
+	for i in 90:  # the view rises
+		await process_frame
+	var button := func(at: Vector2, down: bool) -> void:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = at
+		event.global_position = at
+		root.push_input(event, true)
+		await process_frame
+	var stool: Vector2 = world._camera.unproject_position(Vector3(1.7, 0.4, 0.35))
+	var clear: Vector2 = world._camera.unproject_position(Vector3(1.2, 0.0, 1.3))
+	await button.call(stool, true)
+	await button.call(stool, false)
+	check("a click picks a piece up", not world.holding.is_empty() and world.holding.id == "stool")
+	await button.call(clear, true)
+	await button.call(clear, false)
+	var moved: Dictionary = home.pieces().filter(func(p: Dictionary) -> bool: return p.id == "stool")[0]
+	check("another puts it down", world.holding.is_empty() and Vector2(moved.x, moved.z).distance_to(Vector2(1.2, 1.3)) < 0.35)
+	await button.call(clear + Vector2(80, 0), true)
+	await button.call(clear + Vector2(200, 0), false)
+	check("a drag picks up nothing", world.holding.is_empty())
+	await press.call(KEY_F)
+
+	# By voice: ringing Juno.
+	var fake := FakeEngclaw.new()
+	root.add_child(fake)
+	world.api.open(fake.start(), fake.token)
+	var settle := func(until: Callable) -> void:
+		for i in 300:
+			if until.call():
+				return
+			await process_frame
+	var say := func(words: String) -> void:
+		fake.heard = words
+		var talk: Conversation = world.dialog.conversation
+		await settle.call(func() -> bool: return talk.state != Conversation.State.THINKING)
+		var before := talk.messages.size()
+		talk.press()
+		await create_timer(0.1).timeout
+		talk.release()
+		await settle.call(func() -> bool: return talk.messages.size() >= before + 4)
+	await press.call(KEY_F)
+	world.call_juno()
+	check("Juno answers the phone", world.dialog != null and world.arrange.calling)
+	await say.call("Put the chair next to the window, please.")
+	check("a piece is placed by voice", home.pieces().size() == 12 and home.pieces()[-1].id == "chair"
+		and world.inventory.how_many("chair") == 3 and Vector2(home.pieces()[-1].x, home.pieces()[-1].z).distance_to(Vector2(0, -2.5)) < 1.3)
+	var was := Vector2(home.pieces()[-1].x, home.pieces()[-1].z)
+	await say.call("Move the chair in front of the dresser.")
+	check("and moved", home.pieces().size() == 12 and Vector2(home.pieces()[-1].x, home.pieces()[-1].z) != was)
+	await say.call("Put away the chair.")
+	check("and put away", home.pieces().size() == 11 and world.inventory.how_many("chair") == 4)
+
+	# Buying over the phone.
+	world.inventory.acorns = 1000
+	var sofas: int = world.inventory.how_many("sofa")
+	world.inventory.add("cotton", 10)
+	world.inventory.add("gourd", 10)
+	await say.call("I want to buy a sofa.")
+	await settle.call(func() -> bool: return world.card != null)
+	check("buying on the phone asks first", world.card != null and world.inventory.how_many("sofa") == sofas)
+	world.card.answer(true)
+	await settle.call(func() -> bool: return world.inventory.how_many("sofa") == sofas + 1)
+	check("a yes buys it over the phone", world.inventory.how_many("sofa") == sofas + 1 and world.inventory.acorns == 500)
+	await settle.call(func() -> bool: return world.dialog.conversation.state != Conversation.State.THINKING)
+	await say.call("Show me the catalogue.")
+	check("and shows her catalogue", world.book is FurnitureBook)
+	world._end_talk()
+	check("hanging up shuts it", world.book == null)
+	check("hanging up leaves arranging on", world.dialog == null and world.arrange != null and not world.arrange.calling)
+	world.go_to("yard")
+	check("leaving the room ends arranging", world.arrange == null)
+
+	# Buying at the furniture shop.
+	world.go_to("furniture")
+	await process_frame
+	var juno: Dictionary = world.area.people[0]
+	world.talk_to(juno)
+	await say.call("Show me the catalogue.")
+	check("Juno opens the catalogue", world.book is FurnitureBook)
+	var book: FurnitureBook = world.book
+	book.pick("table")
+	world.inventory.add("gourd", 20)
+	book.choose()
+	await settle.call(func() -> bool: return world.card != null)
+	check("buying asks first", world.card != null and world.inventory.how_many("table") == 0)
+	var coins: int = world.inventory.acorns
+	world.card.answer(true)
+	await settle.call(func() -> bool: return world.inventory.how_many("table") == 1)
+	check("a yes buys it from the book", world.inventory.how_many("table") == 1 and world.inventory.acorns == coins - 200)
+	world._end_talk()
+	check("the book shuts with the talk", world.book == null and world.dialog == null)
+	world.queue_free()
+	fake.queue_free()
+	await process_frame
+
+
+## The yard's own things, which are pieces too: trees, paving and the plots to plant in.
+func _outdoor() -> void:
+	var buyer := Inventory.open("")
+	buyer.acorns = 100
+	check("a square of paving costs acorns only", buyer.buy_furniture("cobbles") and buyer.acorns == 80)
+	check("and says so", Furniture.request_materials("a plot", buyer).needs == "no materials")
+	check("the yard's own things are all sold", Furniture.data().rooms.yard.all(
+		func(p: Array) -> bool: return Furniture.sold(p[0])))
+	check("any tree answers to tree", Furniture.find("the tree", ["rock", "pine"]) == "pine")
+	check("but its own name wins", Furniture.find("rose bush", ["bush", "rose_bush"]) == "rose_bush"
+		and Furniture.find("plot", ["raised_bed", "plot"]) == "plot")
+	check("Juno lists one kind at a time", Furniture.list(buyer, "ground").furniture.size() == 7
+		and Furniture.list(buyer).furniture.size() == Furniture.data().sold.size())
+
+	var path := "user://test-outdoor.json"
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string('{"version": 1, "acorns": 7, "items": {}, "rooms": {"home": [], "yard": []}}')
+	file.close()
+	var old := Inventory.open(path)
+	check("a yard saved before it had trees gets them", old.rooms.yard.any(
+		func(p: Dictionary) -> bool: return p.id == "oak"))
+	var count: int = old.rooms.yard.size()
+	old.put_away("yard", 0)
+	check("once", Inventory.open(path).rooms.yard.size() == count - 1)
+	DirAccess.remove_absolute(path)
+
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	root.add_child(world)
+	await process_frame
+	world.go_to("yard")
+	await process_frame
+	var yard: Furnishings = world.area.furnishings
+	var free := Vector2(-4.875, -1.875)  # open lawn
+	var edged := func(what: String) -> Array:
+		return yard._edging.filter(func(node: Node3D) -> bool: return node.name.begins_with(what))
+	var kerbs: Array = edged.call("kerb")
+	check("the path has kerb stones down its long sides, none across its end", kerbs.size() == 20
+		and kerbs.all(func(node: Node3D) -> bool: return absf(node.position.x) > 0.75))
+	check("grass grows round the field of six plots, not between them", edged.call("tuft").size() == 10)
+	check("a tile keeps to the grid", Furnishings.snap("plot", Vector2(-5.1, -1.6)) == free
+		and Furnishings.snap("oak", Vector2(-5.1, -1.6)) == Vector2(-5.1, -1.6))
+	check("and there is lawn to lay one on", yard.fits("plot", free, 0))
+	check("not on another tile", not yard.fits("cobbles", Vector2(0.375, 3.375), 0))
+	check("nor inside the house", not yard.fits("plot", Vector2(0.375, -2.625), 0))
+	check("a tree may stand on paving", yard.fits("bush", Vector2(1.125, 1.125), 0) or yard.fits("bush", Vector2(0.375, 4.875), 0))
+
+	world.inventory.add("plot", 3)
+	var press := func(key: Key) -> void:
+		var event := InputEventKey.new()
+		event.physical_keycode = key
+		event.keycode = key
+		event.pressed = true
+		root.push_input(event)
+		await process_frame
+	await press.call(KEY_F)
+	world.pick_stored("plot")
+	world.move_held(free + Vector2(0.2, -0.2))
+	check("the held plot sits in its square", world.held_at == free)
+	await press.call(KEY_R)
+	check("and turns a quarter", world.holding.turn == 90)
+	check("it goes down", world.put_down())
+	check("with the next one already in hand", not world.holding.is_empty() and world.holding.id == "plot"
+		and world.inventory.how_many("plot") == 2)
+	world.move_held(free + Vector2(0.75, 0))
+	check("which goes beside it", world.put_down())
+	world.drop_held()
+	check("and nothing stands on a plot", not yard.fits("bush", free, 0) and not yard.fits("rock", free, 0))
+
+	var spot := yard.spot_for("plot", "next to", "plot", Vector2.RIGHT)
+	check("by voice a plot goes on the grid too", spot.has("x")
+		and Furnishings.snap("plot", Vector2(spot.x, spot.z)).is_equal_approx(Vector2(spot.x, spot.z)))
+
+	# A tree between the camera and the player is cut from the picture, but not while arranging.
+	var tree: Dictionary = world.area.buildings.filter(func(b: Dictionary) -> bool: return b.has("piece"))[0]
+	var inside: Vector3 = tree.frame * (tree.boxes[0] as AABB).get_center()
+	world.area.clear_view(inside + Vector3(0, -2, 0), inside)
+	check("all is shown while arranging", tree.meshes.all(func(m: MeshInstance3D) -> bool: return m.visible))
+	await press.call(KEY_F)
+	tree = world.area.buildings.filter(func(b: Dictionary) -> bool: return b.has("piece"))[0]
+	world.area.clear_view(inside + Vector3(0, -2, 0), inside)
+	check("and out of the way otherwise", tree.meshes.size() > 0
+		and tree.meshes.all(func(m: MeshInstance3D) -> bool: return not m.visible))
+
+	var book := FurnitureBook.new(world.inventory, func(_id: String) -> bool: return false)
+	root.add_child(book)
+	book.show_tab("ground")
+	check("the catalogue has a tab for paving and plots", book.find_child("choice_plot", true, false) != null
+		and book.find_child("choice_chair", true, false) == null)
+	book.pick("oak")
+	check("and turns to a piece's own tab", book.tab == "plants" and book.find_child("choice_oak", true, false) != null)
+	book.queue_free()
+	world.queue_free()
+	await process_frame

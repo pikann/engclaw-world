@@ -5,7 +5,7 @@ A small 3D town where you practise English by speaking with the people in it. Bu
 [Engclaw](https://github.com/pikann/engclaw), which owns the microphone, the speech models and the AI.
 
 Early development: you can walk around the town square and into all its shops, and talk with all 21 named
-townsfolk. Each has their own manner and voice. So far only Mia, Theo and Lulu sell anything.
+townsfolk. Each has their own manner and voice. So far only Mia, Theo, Lulu and Juno sell anything.
 
 ## Run
 
@@ -24,7 +24,8 @@ A new player wakes up in their attic room. The front door leads to the yard, and
 town square. **H** brings you home again.
 
 Order from Mia by voice and confirm the card to buy. A new player has 50 acorns, with no way to earn
-more yet. Acorns, the bag and the player's look are saved in `save.json` in Godot's user folder.
+more yet. Acorns, the bag, the player's look and where the furniture stands are saved in `save.json` in
+Godot's user folder.
 
 **Theo** at the barber's changes skin tone, hair, hair colour, beard, eyes, eyebrows and mouth, and **Lulu** at the
 boutique sells outfits, things to hold, such as a balloon or a teddy bear, and things for the face,
@@ -34,6 +35,22 @@ see a choice on yourself, then keep it. Each part of an outfit or a thing takes 
 what you own can be recoloured for free. A visit to Theo costs 50 acorns; a new player has a welcome
 voucher for one haircut and one hoodie. Outfits and things you own are in the bag, under Outfits and
 Things.
+
+**Juno** at the furniture store sells things for the house and the yard, for acorns and materials:
+chairs, sofas and lamps, trees, bushes and flowers, rocks, benches, street lamps and mailboxes, paving
+and farm plots. Ask what there is, what something needs, or to see the catalogue. Materials will be
+grown in the yard; until then a player starts with a pile of them. A new player's 50 acorns buy only
+the cheapest things, such as a square of paving or a plot; `--sample-bag` gives 5000 to try it with.
+
+At home and in the yard, **F** (or Arrange) lets you furnish the place. Everything that stands there to
+begin with can be moved too, down to the trees and the paving; only the house, the fence and the gate
+stay. Click a piece to pick it up, or one in storage, and click again to put it down; **R** or a right
+click turns it, **X** puts it away, dragging turns the view, **WASD** pans and **Esc** lets go or
+finishes. Square paving and plots keep to a grid, so squares side by side make a path or a field; nothing can
+stand on a plot, which is for planting (not open yet).
+
+To do it by voice, ring Juno with **J**, hold **V** and say where things go, such as "put the sofa under
+the window". You can buy from her on the phone too.
 
 Walk up to anyone and press **E** to talk. Hold **V** to speak; **R** replays, **C** hides captions, **F** shows
 how you said it and **Esc** leaves. Real replies need an Engclaw that serves `/v1/chat`, which is not
@@ -88,10 +105,11 @@ godot --headless --path . --export-release Linux build/EngclawWorld.x86_64
 | `data/parts.json` | How the character parts are built, and those only the townsfolk wear |
 | `data/crowd.json` | How the guests and stand-ins look |
 | `data/rules.json` | What every character is told by the AI: the rules, the player's level, the opening |
+| `data/furniture.json` | What Juno sells and what each piece costs, and how the house and yard start out |
 | `src/api` | The Local API client and the fake server |
 | `src/npc` | Conversations |
-| `src/ui` | The talk screen, the task bar, the bag and the shops' style book |
-| `src/game` | What the player owns, the save, the shop and the wardrobe |
+| `src/ui` | The talk screen, the task bar, the bag, the style book, the catalogue and the arranging panel |
+| `src/game` | What the player owns, the save, the shop, the wardrobe and the furniture |
 | `src/world` | The player, the camera and the areas you can walk in |
 | `src/dev` | Developer screens, not part of the game |
 | `assets` | Models, textures, fonts and sounds; each one listed in `ASSET_LICENSES.md` |

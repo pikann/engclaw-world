@@ -1,0 +1,369 @@
+{
+	"bed": {
+		"size": [
+			1.44,
+			2.57
+		],
+		"centre": [
+			0.0,
+			-0.005
+		],
+		"height": 0.86,
+		"flat": false,
+		"seats": [
+			[
+				0.5,
+				0.65,
+				1.571,
+				0.43
+			],
+			[
+				0.5,
+				-0.15,
+				1.571,
+				0.43
+			]
+		],
+		"lamps": []
+	},
+	"nightstand": {
+		"size": [
+			0.52,
+			0.5
+		],
+		"centre": [
+			0.0,
+			-0.0
+		],
+		"height": 1.0,
+		"flat": false,
+		"seats": [],
+		"lamps": [
+			[
+				0,
+				1.2,
+				0.15,
+				"ffc27a",
+				0.7,
+				1.6
+			]
+		]
+	},
+	"dresser": {
+		"size": [
+			1.55,
+			0.695
+		],
+		"centre": [
+			0.0,
+			0.007
+		],
+		"height": 1.227,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"books": {
+		"size": [
+			0.42,
+			0.34
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.311,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"stool": {
+		"size": [
+			0.44,
+			0.433
+		],
+		"centre": [
+			0.0,
+			-0.0
+		],
+		"height": 0.46,
+		"flat": false,
+		"seats": [
+			[
+				0.0,
+				0.0,
+				0.0,
+				0.45
+			]
+		],
+		"lamps": []
+	},
+	"rug": {
+		"size": [
+			2.3,
+			2.3
+		],
+		"centre": [
+			0.0,
+			-0.0
+		],
+		"height": 0.026,
+		"flat": true,
+		"seats": [],
+		"lamps": []
+	},
+	"plant": {
+		"size": [
+			0.42,
+			0.42
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 0.683,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"doormat": {
+		"size": [
+			1.2,
+			0.6
+		],
+		"centre": [
+			0.0,
+			-0.0
+		],
+		"height": 0.023,
+		"flat": true,
+		"seats": [],
+		"lamps": []
+	},
+	"chair": {
+		"size": [
+			0.46,
+			0.471
+		],
+		"centre": [
+			0.0,
+			-0.005
+		],
+		"height": 0.86,
+		"flat": false,
+		"seats": [
+			[
+				0.0,
+				0.02,
+				0.0,
+				0.39
+			]
+		],
+		"lamps": []
+	},
+	"table": {
+		"size": [
+			0.88,
+			0.88
+		],
+		"centre": [
+			0.0,
+			-0.0
+		],
+		"height": 0.575,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"sofa": {
+		"size": [
+			1.75,
+			0.77
+		],
+		"centre": [
+			0.0,
+			-0.025
+		],
+		"height": 0.821,
+		"flat": false,
+		"seats": [
+			[
+				-0.33,
+				0.04,
+				0.0,
+				0.39
+			],
+			[
+				0.33,
+				0.04,
+				0.0,
+				0.39
+			]
+		],
+		"lamps": []
+	},
+	"armchair": {
+		"size": [
+			1.03,
+			0.77
+		],
+		"centre": [
+			0.0,
+			-0.025
+		],
+		"height": 0.821,
+		"flat": false,
+		"seats": [
+			[
+				0.0,
+				0.04,
+				0.0,
+				0.39
+			]
+		],
+		"lamps": []
+	},
+	"bookshelf": {
+		"size": [
+			1.13,
+			0.42
+		],
+		"centre": [
+			0.0,
+			-0.0
+		],
+		"height": 1.485,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"floor_lamp": {
+		"size": [
+			0.42,
+			0.42
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 1.48,
+		"flat": false,
+		"seats": [],
+		"lamps": [
+			[
+				0,
+				1.3,
+				0,
+				"ffc98a",
+				0.4,
+				1.3
+			]
+		]
+	},
+	"round_rug": {
+		"size": [
+			1.9,
+			1.9
+		],
+		"centre": [
+			0.0,
+			-0.0
+		],
+		"height": 0.028,
+		"flat": true,
+		"seats": [],
+		"lamps": []
+	},
+	"tall_plant": {
+		"size": [
+			0.46,
+			0.46
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 1.439,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"garden_bench": {
+		"size": [
+			1.51,
+			0.555
+		],
+		"centre": [
+			0.0,
+			-0.007
+		],
+		"height": 0.911,
+		"flat": false,
+		"seats": [
+			[
+				-0.36,
+				0.02,
+				0.0,
+				0.39
+			],
+			[
+				0.36,
+				0.02,
+				0.0,
+				0.39
+			]
+		],
+		"lamps": []
+	},
+	"parasol_table": {
+		"size": [
+			0.86,
+			0.86
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 1.73,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"planter": {
+		"size": [
+			1.19,
+			0.43
+		],
+		"centre": [
+			0.0,
+			-0.0
+		],
+		"height": 0.607,
+		"flat": false,
+		"seats": [],
+		"lamps": []
+	},
+	"lantern": {
+		"size": [
+			0.34,
+			0.34
+		],
+		"centre": [
+			0.0,
+			0.0
+		],
+		"height": 1.93,
+		"flat": false,
+		"seats": [],
+		"lamps": [
+			[
+				0,
+				1.62,
+				0,
+				"ffb35c",
+				0.0,
+				1.6
+			]
+		]
+	}
+}

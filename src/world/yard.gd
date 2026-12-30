@@ -27,7 +27,7 @@ func _ready() -> void:
 	look_height = 1.4
 	doors = [{"at": DOOR, "to": "home", "spawn": Vector2(0.3, 1.5), "facing": PI, "label": "go inside"},
 		{"at": GATE, "to": "town", "spawn": Vector2(0, 8.0), "facing": PI, "label": "go to the square"}]
-	var daylight := Daylight.new()
+	daylight = Daylight.new()
 	for at: Array in layout.lamps:
 		daylight.add_lamp(Vector3(at[0], at[1], at[2]), Color("ffb35c"), 3.8, 0.0, 1.4)
 	add_child(daylight)

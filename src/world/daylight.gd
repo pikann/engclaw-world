@@ -21,6 +21,7 @@ var _sun := DirectionalLight3D.new()
 var _fill := DirectionalLight3D.new()
 var _strengths: Array[Vector2] = []  # of each lamp: by day, by evening
 var _held := -1.0  # the hour the clock is held at, or -1 while it runs
+var _hour := 12.0  # the hour on show
 
 
 ## How far into the evening an hour is: 0 from 7 to 17, 1 from 19 to 5, and between them at dawn and dusk.
@@ -66,6 +67,20 @@ func add_lamp(at: Vector3, color: Color, reach: float, by_day: float, by_evening
 	_strengths.append(Vector2(by_day, by_evening))
 
 
+## Takes down the lamps after the first `count`.
+func keep_lamps(count: int) -> void:
+	while lamps.size() > count:
+		var lamp: OmniLight3D = lamps.pop_back()
+		_strengths.pop_back()
+		remove_child(lamp)
+		lamp.queue_free()
+
+
+## Lights lamps added since the hour was last shown.
+func shine() -> void:
+	show_hour(_hour)
+
+
 func _ready() -> void:
 	show_hour(_held if _held >= 0.0 else now())
 
@@ -76,6 +91,7 @@ func _process(_delta: float) -> void:
 
 
 func show_hour(hour: float) -> void:
+	_hour = hour
 	var t := evening(hour)
 	_environment.background_color = _day.sky.lerp(_evening.sky, t)
 	_environment.ambient_light_color = _day.ambient.lerp(_evening.ambient, t)

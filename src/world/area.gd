@@ -11,6 +11,8 @@ var rects: Array = []    # [x0, x1, z0, z1]
 var room: Array = [0, 0, 0, 0]
 var rim := PackedVector2Array()  # the edge of ground that is not a rectangle, if the area has one
 var seats: Array = []    # [x, z, facing, height]
+var daylight: Daylight   # set by the areas that furniture can stand in
+var furnishings: Furnishings  # the player's furniture, at home and in the yard
 var taken := {}          # seat index -> true
 ## {"at": Vector2, "to": area name, "spawn": Vector2, "facing": float, "label": String}
 var doors: Array[Dictionary] = []
@@ -21,8 +23,10 @@ var yaw_limits := Vector2(-PI, PI)
 var start_view := Vector3(0.42, 0.6, 9.0)  # the camera's turn, tilt and distance on arriving
 var look_height := 0.6  # how far above the player's feet the camera aims on arriving
 ## {"frame": Transform3D, "boxes": Array of AABB in that frame, "meshes": Array of MeshInstance3D (all but the base),
-## "edges": whether it is also cut down for standing at the side of the picture, "cut": bool}
+## "edges": whether it is also cut down for standing at the side of the picture, "cut": bool, and "piece"
+## for one the player can move}
 var buildings: Array[Dictionary] = []
+var keep_pieces := false  # while arranging, the pieces are all shown
 var _floors: Array = []  # [Rect2 on the ground, Transform3D of the mesh, its inverse, TriangleMesh]
 
 
@@ -89,7 +93,7 @@ func clear_view(from: Vector3, to: Vector3) -> void:
 		var player := own * from
 		var camera := own * to
 		var sides: Array = edges.map(func(edge: Vector3) -> Vector3: return own * edge) if building.edges else []
-		var hides: bool = building.boxes.any(func(box: AABB) -> bool:
+		var hides: bool = not (keep_pieces and building.has("piece")) and building.boxes.any(func(box: AABB) -> bool:
 			return box.has_point(camera) or box.intersects_segment(player, camera) != null \
 				or sides.any(func(edge: Vector3) -> bool: return box.intersects_segment(camera, edge) != null))
 		if hides != building.cut:

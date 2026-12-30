@@ -1,4 +1,5 @@
 ## The player's first home: a small attic room. The model and its collision shapes were made together.
+## Its furniture is not part of it: the player arranges that (see Furnishings).
 class_name HomeArea
 extends Area
 
@@ -24,9 +25,9 @@ func _ready() -> void:
 	yaw_limits = Vector2(-0.45, 0.6)  # the back wall stays behind, the bed's wall to the side
 	start_view = Vector3(0.12, 0.56, 10.6)
 	doors = [{"at": DOOR, "to": "yard", "spawn": YardArea.AT_DOOR, "facing": 0.0, "label": "go outside"}]
-	var daylight := Daylight.new(DAY, EVENING)
-	# the bedside lamp and the string lights; [where, colour, by day, by evening]
-	for spot: Array in [[Vector3(-1.45, 1.2, -1.8), "ffc27a", 0.7, 1.6], [Vector3(-1.4, 2.2, -1.2), "ffc98a", 0.4, 1.0],
+	daylight = Daylight.new(DAY, EVENING)
+	# the string lights; [where, colour, by day, by evening]
+	for spot: Array in [[Vector3(-1.4, 2.2, -1.2), "ffc98a", 0.4, 1.0],
 			[Vector3(1.4, 2.2, -1.2), "ffc98a", 0.4, 1.0], [Vector3(0.3, 2.0, 1.2), "ffd29a", 0.2, 1.0]]:
 		daylight.add_lamp(spot[0], Color(spot[1]), 3.0, spot[2], spot[3])
 	darken_windows_at_night(daylight, room_model)

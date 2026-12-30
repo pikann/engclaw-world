@@ -21,7 +21,15 @@ var bag: BagScreen  # set while the bag is open
 var map: MapScreen  # set while the map is open
 var card: ConfirmCard  # set while the player is asked to buy something
 var wardrobe: Wardrobe  # set while the player is choosing a new look
-var book: LookBook      # its pictures, once they are asked for
+var book: CanvasLayer   # the shop's pictures, once they are asked for: a LookBook or a FurnitureBook
+var arrange: ArrangeScreen  # set while the player is arranging their furniture
+var holding := {}        # the piece in hand while arranging: {"id", "index" (-1 from storage), "turn"}
+var held_at := Vector2.ZERO  # where on the floor it is held
+var _ghost: Node3D       # its see-through double
+var _grab := Vector2.ZERO    # from the pointer to the middle of the held piece
+var _pan := Vector2.ZERO     # how far the view has been moved while arranging
+var _pressed_at := Vector2.INF  # where the mouse button went down, to tell a click from a drag
+var _arrange_button: Button
 var _shop := ""          # whose wardrobe it is
 var _before := {}       # where the player and the camera were before
 var _listener := {}     # who is being talked with, and which way they faced before
@@ -86,6 +94,13 @@ func _ready() -> void:
 	_purse.add_child(coins)
 	_purse.position = Vector2(20, 20)
 	layer.add_child(_purse)
+	_arrange_button = Style.button([Style.label("Arrange", 16), Style.key("F")], Style.CREAM, 24, Vector3(16, 5, 5), 3)
+	_arrange_button.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_arrange_button.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_arrange_button.offset_right = -20
+	_arrange_button.offset_top = 20
+	_arrange_button.pressed.connect(start_arranging)
+	layer.add_child(_arrange_button)
 	inventory.changed.connect(func() -> void:
 		coins.get_node("amount").text = str(inventory.acorns)
 		_dress())
@@ -96,6 +111,7 @@ func _ready() -> void:
 
 ## Switches area, putting the player at `at` (or the area's own start).
 func go_to(name: String, at: Variant = null, facing := PI) -> void:
+	stop_arranging()
 	_end_talk()
 	close_bag()
 	close_map()
@@ -105,8 +121,11 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	area_name = name
 	area = _areas[name].new() if _areas.has(name) else ShopArea.new(name)
 	add_child(area)
+	if name in Furnishings.ROOMS:
+		area.furnishings = Furnishings.new(area, name, inventory)
+		area.add_child(area.furnishings)
 	seat = -1
-	var spot: Vector2 = area.spawn if at == null else at
+	var spot: Vector2 = area.pushed_out(area.spawn if at == null else at)
 	player.position = _on_floor(spot)
 	player.rotation.y = facing
 	player.play("Idle", 0.0)
@@ -191,6 +210,7 @@ func talk_to(person: Dictionary) -> void:
 		_yaw = wrapf(character.rotation.y + 0.65, -PI, PI)
 		_pitch = 0.25
 		_distance = 5.5
+	_shop = npc.shop
 	_give_tools(npc)
 	dialog = Dialog.new(Conversation.new(api, npc))
 	dialog.closed.connect(_end_talk)
@@ -222,6 +242,12 @@ func _give_tools(npc: Npc) -> void:
 			return wardrobe.try_on(arguments),
 		"sell_clothes": func(arguments: Dictionary) -> Dictionary:
 			return await wardrobe.sell_clothes(arguments, ask_to_wear),
+		"list_furniture": func(arguments: Dictionary) -> Dictionary:
+			return Furniture.list(inventory, str(arguments.get("kind", ""))),
+		"request_materials": func(arguments: Dictionary) -> Dictionary:
+			return Furniture.request_materials(str(arguments.get("item", "")), inventory),
+		"sell_furniture": func(arguments: Dictionary) -> Dictionary:
+			return await Furniture.sell(str(arguments.get("item", "")), inventory, ask_to_buy_furniture),
 	}
 	for tool: Dictionary in npc.tools:
 		if can.has(tool.name):  # one the game has not got yet is answered as such
@@ -233,7 +259,6 @@ func _give_tools(npc: Npc) -> void:
 func _open_wardrobe(npc: Npc) -> void:
 	wardrobe = Wardrobe.new(inventory)
 	wardrobe.changed.connect(_dress)
-	_shop = npc.shop
 	npc.context = func() -> String:
 		return wardrobe.scene(npc.shop == "clothing", book.tab if book else "") if wardrobe else ""
 
@@ -241,7 +266,16 @@ func _open_wardrobe(npc: Npc) -> void:
 ## Opens the shop's book of choices and has the player step out to try them. Only the character opens
 ## it, when the player asks them.
 func _open_book() -> void:
-	if wardrobe == null or book:
+	if book or dialog == null:
+		return
+	if _shop == "furniture":
+		book = FurnitureBook.new(inventory, ask_to_buy_furniture)
+		book.closed.connect(_close_book)
+		book.visible = not dialog.is_showing_feedback()
+		add_child(book)
+		dialog.set_book(_close_book)
+		return
+	if wardrobe == null:
 		return
 	book = LookBook.new(wardrobe, _shop == "clothing", ask_to_wear)
 	book.closed.connect(_close_book)
@@ -261,9 +295,9 @@ func _open_book() -> void:
 
 
 func _close_wardrobe() -> void:
+	_close_book()
 	if wardrobe == null:
 		return
-	_close_book()
 	wardrobe = null
 	_dress()  # what was not paid for comes off
 
@@ -272,11 +306,14 @@ func _close_wardrobe() -> void:
 func _close_book() -> void:
 	if book == null:
 		return
-	wardrobe.revert()
+	if wardrobe:
+		wardrobe.revert()
 	dialog.set_book(Callable())
 	remove_child(book)
 	book.queue_free()
 	book = null
+	if wardrobe == null:  # the catalogue leaves the player where they are
+		return
 	player.position = _before.position
 	player.rotation.y = _before.facing
 	_yaw = _before.yaw
@@ -296,6 +333,16 @@ func _end_talk() -> void:
 	if dialog == null:
 		return
 	dialog.conversation.leave()
+	if _listener.is_empty():  # a call: there is nobody standing there
+		if card:
+			card.answer(false)
+		_close_book()
+		remove_child(dialog)
+		dialog.queue_free()
+		dialog = null
+		if arrange:
+			arrange.calling = false
+		return
 	_listener.character.rotation.y = _listener.facing
 	if area_name == "town":  # the camera came in for this talk
 		_yaw = _listener.yaw
@@ -307,6 +354,7 @@ func _end_talk() -> void:
 	remove_child(dialog)
 	dialog.queue_free()
 	dialog = null
+	_listener = {}
 	_taskbar.visible = true
 
 
@@ -414,9 +462,274 @@ func _ask(picture: String, title: String, about: String, price: int, yes_word: S
 	return yes
 
 
+## The confirm card for a piece of furniture, paid in acorns and materials.
+func ask_to_buy_furniture(id: String) -> bool:
+	var item: Dictionary = Inventory.catalogue()[id]
+	var name: String = item.name.to_lower()
+	var article := "an" if name.left(1) in ["a", "e", "i", "o", "u"] else "a"
+	return await _ask(id, "Buy %s %s?" % [article, name],
+		"%s It also takes %s." % [item.about, Furniture.words(Furniture.materials_of(id))],
+		Furniture.price_of(id), "Buy", name)
+
+
+## Arranging the furniture at home or in the yard: the view rises, and pieces are picked up and put
+## down with the mouse, or by ringing Juno.
+func start_arranging() -> void:
+	if arrange or dialog or bag or map or area.furnishings == null:
+		return
+	if seat >= 0:
+		_stand_up()
+	player.play("Idle")
+	player.visible = false  # out of the way of the furniture
+	_hint.offset_left = 270  # clear of the panel
+	_hint.offset_right = 0
+	_before = {"yaw": _yaw, "pitch": _pitch, "distance": _distance}
+	_pitch = 0.9
+	_distance = 10.0 if area_name == "home" else 14.0
+	_pan = Vector2.ZERO
+	area.keep_pieces = true
+	arrange = ArrangeScreen.new(area.furnishings)
+	arrange.picked.connect(pick_stored)
+	arrange.turn_pressed.connect(turn_held)
+	arrange.put_away_pressed.connect(put_held_away)
+	arrange.call_pressed.connect(call_juno)
+	arrange.done.connect(func() -> void:
+		if holding.is_empty():
+			stop_arranging.call_deferred()
+		else:
+			drop_held())  # Esc first lets go of what is in hand
+	add_child(arrange)
+	_taskbar.visible = false
+
+
+func stop_arranging() -> void:
+	if arrange == null:
+		return
+	_end_talk()
+	drop_held()
+	area.keep_pieces = false
+	remove_child(arrange)
+	arrange.queue_free()
+	arrange = null
+	_yaw = _before.yaw
+	_pitch = _before.pitch
+	_distance = _before.distance
+	_taskbar.visible = true
+	player.visible = true
+	_hint.offset_left = 0
+	_hint.offset_right = -510
+	_clear_player()
+
+
+## Moves the player out of whatever has been put down on them.
+func _clear_player() -> void:
+	player.position = _on_floor(area.pushed_out(Vector2(player.position.x, player.position.z)))
+
+
+## Takes a stored piece in hand.
+func pick_stored(id: String) -> void:
+	drop_held()
+	if arrange == null or inventory.how_many(id) == 0:
+		return
+	_grab = Vector2.ZERO
+	_hold({"id": id, "index": -1, "turn": 0}, Vector2(_look_at.x, _look_at.z))
+
+
+## Takes a standing piece in hand; `pointer` is where on the floor it was taken hold of.
+func pick_up(index: int, pointer := Vector2.INF) -> void:
+	drop_held()
+	if arrange == null:
+		return
+	var piece: Dictionary = area.furnishings.pieces()[index]
+	var at := Vector2(piece.x, piece.z)
+	_grab = Vector2.ZERO if pointer == Vector2.INF else at - pointer
+	area.furnishings.held = index
+	area.furnishings.refresh()
+	_hold({"id": piece.id, "index": index, "turn": piece.turn}, at)
+
+
+func _hold(what: Dictionary, at: Vector2) -> void:
+	holding = what
+	_ghost = Furnishings.model(what.id)
+	add_child(_ghost)
+	arrange.holding = what.id
+	move_held(at)
+
+
+## Carries the held piece to a place on the floor, and shows whether it can go there.
+func move_held(at: Vector2) -> void:
+	if holding.is_empty():
+		return
+	held_at = Furnishings.snap(holding.id, at.snappedf(0.05))
+	_ghost.position = Vector3(held_at.x, area.floor_height(held_at) + 0.04, held_at.y)
+	_ghost.rotation.y = deg_to_rad(holding.turn)
+	var tint := StandardMaterial3D.new()
+	tint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	tint.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tint.albedo_color = Color(0.3, 0.9, 0.4, 0.35) if area.furnishings.fits(holding.id, held_at, holding.turn,
+		holding.index) else Color(0.95, 0.25, 0.25, 0.5)
+	for mesh: MeshInstance3D in [_ghost] + _ghost.find_children("*", "MeshInstance3D", true, false):
+		mesh.material_overlay = tint
+
+
+func turn_held() -> void:
+	if holding.is_empty():
+		return
+	holding.turn = posmod(holding.turn + (90 if Furniture.is_tile(holding.id) else 45), 360)
+	move_held(held_at)
+
+
+## Puts the held piece down where it is. False, keeping it in hand, when it cannot go there.
+func put_down() -> bool:
+	if holding.is_empty() or not area.furnishings.fits(holding.id, held_at, holding.turn, holding.index):
+		return false
+	var what := holding
+	var at := held_at
+	_let_go()
+	if what.index < 0:
+		inventory.place(area_name, what.id, at.x, at.y, what.turn)
+	else:
+		inventory.move(area_name, what.index, at.x, at.y, what.turn)
+	area.furnishings.refresh()
+	_clear_player()
+	if what.index < 0 and Furniture.is_tile(what.id) and inventory.how_many(what.id) > 0:
+		pick_stored(what.id)  # a path or a field is laid a square at a time
+		move_held(at)
+	return true
+
+
+## Lets go of the held piece, leaving it where it was.
+func drop_held() -> void:
+	if holding.is_empty():
+		return
+	_let_go()
+	area.furnishings.refresh()
+
+
+func put_held_away() -> void:
+	if holding.is_empty():
+		return
+	var index: int = holding.index
+	_let_go()
+	if index >= 0:
+		inventory.put_away(area_name, index)
+	area.furnishings.refresh()
+
+
+func _let_go() -> void:
+	holding = {}
+	area.furnishings.held = -1
+	remove_child(_ghost)
+	_ghost.queue_free()
+	_ghost = null
+	if arrange:
+		arrange.holding = ""
+
+
+## A click on the floor while arranging: picks up what is there, or puts down what is in hand.
+func click_floor(screen: Vector2) -> void:
+	var from := _camera.project_ray_origin(screen)
+	var way := _camera.project_ray_normal(screen)
+	var point: Variant = Plane(Vector3.UP, 0.0).intersects_ray(from, way)
+	if not holding.is_empty():
+		if point != null:
+			move_held(Vector2(point.x, point.z) + _grab)
+		put_down()
+		return
+	var index: int = area.furnishings.piece_hit(from, way)
+	if index >= 0:
+		pick_up(index, Vector2.INF if point == null else Vector2(point.x, point.z))
+
+
+## Rings Juno, who moves things as the player says.
+func call_juno() -> void:
+	if arrange == null or dialog:
+		return
+	drop_held()
+	var npc := Npc.load_file("res://data/npcs/juno.json").on_the_phone()
+	_shop = "furniture"  # she sells over the phone too
+	_give_tools(npc)
+	npc.handlers.merge({
+		"place_item": func(arguments: Dictionary) -> Dictionary: return _say_where(arguments, true),
+		"move_item": func(arguments: Dictionary) -> Dictionary: return _say_where(arguments, false),
+		"turn_item": _say_turn,
+		"put_away": _say_put_away,
+	})
+	npc.context = func() -> String: return area.furnishings.describe() if area.furnishings else ""
+	_listener = {}
+	dialog = Dialog.new(Conversation.new(api, npc))
+	dialog.closed.connect(_end_talk)
+	dialog.feedback_shown.connect(func(shown: bool) -> void:
+		if book:
+			book.visible = not shown)
+	add_child(dialog)
+	arrange.calling = true
+
+
+## The piece Juno is asked to move: {"id", "index" (-1 for one in storage)}, or {"error"}. With
+## `from_storage`, a stored one is taken before a standing one.
+func _named(said: String, from_storage: bool) -> Dictionary:
+	var furnishings := area.furnishings
+	var standing := Furniture.find(said, furnishings.pieces().map(func(p: Dictionary) -> String: return p.id))
+	var stored := Furniture.find(said, inventory.ids("furniture"))
+	var at := Vector2(player.position.x, player.position.z)
+	if stored != "" and (from_storage or standing == ""):
+		return {"id": stored, "index": -1}
+	if standing != "":
+		return {"id": standing, "index": furnishings.nearest(standing, at)}
+	return {"error": "there is no %s here or in storage" % said}
+
+
+## The `place_item` and `move_item` tools.
+func _say_where(arguments: Dictionary, from_storage: bool) -> Dictionary:
+	drop_held()
+	var what := _named(str(arguments.get("item", "")), from_storage)
+	if what.has("error"):
+		return {"done": false, "reason": what.error}
+	var furnishings := area.furnishings
+	var spot := furnishings.spot_for(what.id, str(arguments.get("relation", "next to")),
+		str(arguments.get("target", "middle")), Vector2(cos(_yaw), -sin(_yaw)), what.index)
+	if spot.has("error"):
+		return {"done": false, "reason": spot.error, "places": spot.get("places", [])}
+	var index: int = what.index
+	if index < 0:
+		inventory.place(area_name, what.id, spot.x, spot.z, spot.turn)
+		index = furnishings.pieces().size() - 1
+	else:
+		inventory.move(area_name, index, spot.x, spot.z, spot.turn)
+	furnishings.refresh()
+	_clear_player()
+	return {"done": true, "item": Furniture.name_of(what.id), "now": furnishings.where(index)}
+
+
+func _say_turn(arguments: Dictionary) -> Dictionary:
+	drop_held()
+	var what := _named(str(arguments.get("item", "")), false)
+	if what.has("error") or what.index < 0:
+		return {"done": false, "reason": "it is not standing here"}
+	var piece: Dictionary = area.furnishings.pieces()[what.index]
+	var turn: float = piece.turn + {"left": 90, "right": -90}.get(str(arguments.get("direction", "")), 180)
+	if not area.furnishings.fits(what.id, Vector2(piece.x, piece.z), turn, what.index):
+		return {"done": false, "reason": "there is no room to turn it there"}
+	inventory.move(area_name, what.index, piece.x, piece.z, turn)
+	area.furnishings.refresh()
+	_clear_player()
+	return {"done": true, "item": Furniture.name_of(what.id)}
+
+
+func _say_put_away(arguments: Dictionary) -> Dictionary:
+	drop_held()
+	var what := _named(str(arguments.get("item", "")), false)
+	if what.has("error") or what.index < 0:
+		return {"done": false, "reason": "it is not standing here"}
+	inventory.put_away(area_name, what.index)
+	area.furnishings.refresh()
+	return {"done": true, "item": Furniture.name_of(what.id), "now": "in storage"}
+
+
 ## The E key: talk, stand up, use a door, or sit down.
 func use() -> void:
-	if dialog or bag or map:
+	if dialog or bag or map or arrange:
 		return
 	if not nearby_npc().is_empty():
 		talk_to(nearby_npc())
@@ -451,14 +764,21 @@ func _key(code: Key) -> bool:
 func _process(delta: float) -> void:
 	var x := float(_key(KEY_D) or _key(KEY_RIGHT)) - float(_key(KEY_A) or _key(KEY_LEFT))
 	var z := float(_key(KEY_S) or _key(KEY_DOWN)) - float(_key(KEY_W) or _key(KEY_UP))
-	if dialog == null and bag == null and map == null:  # the player stands still while a screen is open
+	if arrange:  # the same keys move the view instead
+		_pan += Vector2(x, z).rotated(-_yaw) * 5.0 * delta
+		_pan = _pan.clamp(Vector2(-9, -9), Vector2(9, 9)) if area_name == "yard" else _pan.clamp(Vector2(-3, -2.5), Vector2(3, 2.5))
+	elif dialog == null and bag == null and map == null:  # the player stands still while a screen is open
 		walk(Vector2(x, z).rotated(-_yaw), _key(KEY_SHIFT), delta)  # relative to the camera
 	_ring.position = player.position + Vector3(0, 0.015, 0)
-	_ring.visible = seat < 0
+	_ring.visible = seat < 0 and arrange == null
+	_arrange_button.visible = area.furnishings != null and arrange == null and dialog == null and bag == null \
+		and map == null
 	var door := nearby_door()
 	var person := nearby_npc()
 	_hint.visible = dialog == null and bag == null and map == null
-	if not person.is_empty():
+	if arrange:
+		_hint.text = "R: turn   X: put away   Esc: let go" if not holding.is_empty() else "Click: pick up   F: done"
+	elif not person.is_empty():
 		_hint.text = "E: talk to " + person.name
 	elif seat >= 0:
 		_hint.text = "E: stand up"
@@ -474,7 +794,10 @@ func _process(delta: float) -> void:
 		_look_at.y += _aim_height() - height  # the aim moves with the zoom, not behind it
 	# At a fitting the player stands left of the middle, beside the book.
 	var goal := player.position + (Vector3(cos(_yaw) * 0.45, 0.2, -sin(_yaw) * 0.45) if book else Vector3(0, _aim_height(), 0))
-	if dialog and book == null and area_name == "town":  # on whoever is speaking, above the talk screen
+	if arrange:  # on the middle of the room, or round the player in the yard
+		var middle := Vector2.ZERO if area_name == "home" else Vector2(player.position.x, player.position.z)
+		goal = Vector3(middle.x + _pan.x, 0.3, middle.y + _pan.y)
+	elif dialog and book == null and area_name == "town":  # on whoever is speaking, above the talk screen
 		goal = _listener.character.position + Vector3(0, 0.15, 0)
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
 	var back := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
@@ -493,9 +816,28 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_E:
 			use()
+		elif event.physical_keycode == KEY_F:
+			if arrange:
+				stop_arranging()
+			else:
+				start_arranging()
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
 		_yaw = clampf(wrapf(_yaw - event.relative.x * 0.005, -PI, PI), area.yaw_limits.x, area.yaw_limits.y)
 		_pitch = clampf(_pitch + event.relative.y * 0.004, 0.25, 1.2)
+	elif event is InputEventMouseMotion and arrange and not holding.is_empty():
+		var point: Variant = Plane(Vector3.UP, 0.0).intersects_ray(_camera.project_ray_origin(event.position),
+			_camera.project_ray_normal(event.position))
+		if point != null:
+			move_held(Vector2(point.x, point.z) + _grab)
+	elif event is InputEventMouseButton and arrange and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_pressed_at = event.position
+		else:
+			if event.position.distance_to(_pressed_at) < 8.0:  # not a drag that turned the view
+				click_floor(event.position)
+			_pressed_at = Vector2.INF
+	elif event is InputEventMouseButton and arrange and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		turn_held()
 	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_distance = maxf(4.0, _distance - 0.6)
