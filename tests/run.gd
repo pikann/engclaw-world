@@ -48,6 +48,10 @@ func _run() -> void:
 
 	var result := await api.score(started.id, "Could I have a coffee, please?")
 	check("score", result.ok and result.score == 82)
+	var heard_sound := await api.score(started.id, "think", "θ")
+	check("the lesson sound is judged", heard_sound.ok and heard_sound.sound.hits == 2 and not result.has("sound"))
+	var sounded := await api.phonemize("hi there")
+	check("the sounds of a line", sounded.ok and sounded.words.size() == 2 and sounded.words[0].phones == ["h", "aɪ"])
 	check("unknown recording", (await api.score("00000000-0000-4000-8000-999999999999", "hi")).error == "NO_TAKE")
 
 	var spoken := await api.speak("Here you are.")
@@ -76,6 +80,11 @@ func _run() -> void:
 	await _looks()
 	await _furniture()
 	await _outdoor()
+	_sound_lessons()
+	_mouths()
+	await _farming()
+	await _growing()
+	await _feeding_back()
 
 	print("%d checks, %d failed" % [_checks, _failed])
 	quit(1 if _failed else 0)
@@ -428,7 +437,7 @@ func _talking() -> void:
 
 	await press.call(KEY_I)
 	check("I opens the bag", world.bag != null and bar.held == "bag")
-	check("a new bag holds the materials given at the start", world.bag.find_child("item_gourd", true, false) != null)
+	check("a new bag holds the materials given at the start", world.bag.find_child("item_pumpkin", true, false) != null)
 	world.bag.show_tab("loot")
 	check("a tab with nothing in it says so", world.bag.find_child("empty", true, false) != null)
 	world.use()
@@ -436,12 +445,15 @@ func _talking() -> void:
 	await press.call(KEY_I)
 	check("I closes it again", world.bag == null and bar.held == "")
 	world.inventory.add("cappuccino", 2)
-	world.inventory.add("cotton", 3)
+	world.inventory.add("melon", 3)
 	await press.call(KEY_I)
 	var screen: BagScreen = world.bag
-	check("the first item is picked", screen.picked == "gourd")
+	check("the first item is picked", screen.picked == "pumpkin")
+	var shown: Array = screen.find_child("item_pumpkin", true, false).find_children("*", "TextureRect", true, false)
+	check("a harvest shows its own plant", shown.any(func(x: TextureRect) -> bool:
+		return x.texture.resource_path == "res://assets/ui/harvest/pumpkin.png"))
 	screen.show_tab("farm")
-	check("a tab shows only its kind", screen.picked == "gourd" and screen.find_child("item_cappuccino", true, false) == null)
+	check("a tab shows only its kind", screen.picked == "pumpkin" and screen.find_child("item_cappuccino", true, false) == null)
 	check("material has no action", screen.find_child("action", true, false) == null)
 	screen.show_tab("")
 	var tap := func(node: Control) -> void:
@@ -454,8 +466,8 @@ func _talking() -> void:
 			Input.parse_input_event(click)
 			for i in 3:
 				await process_frame
-	await tap.call(screen.find_child("item_cotton", true, false))
-	check("clicking an item picks it", screen.picked == "cotton")
+	await tap.call(screen.find_child("item_melon", true, false))
+	check("clicking an item picks it", screen.picked == "melon")
 	await tap.call(screen.find_child("item_cappuccino", true, false))
 	await press.call(KEY_ENTER)
 	check("Enter drinks one", world.inventory.how_many("cappuccino") == 1)
@@ -1340,12 +1352,23 @@ func _furniture() -> void:
 	var mine := Inventory.open("")
 	var outside: int = Furniture.data().rooms.yard.size()
 	check("a new player has a furnished room and yard", mine.rooms.home.size() == 11 and mine.rooms.yard.size() == outside and outside > 50)
-	check("and materials to start with", mine.how_many("gourd") == 12 and mine.how_many("flower") == 6)
+	check("and materials to start with", mine.how_many("pumpkin") == 4 and mine.how_many("lily") == 2)
+	var items: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
+	check("each sound has a plant of its own", Inventory.catalogue().melon.name == "Melon"
+		and not Inventory.catalogue().thistle.has("ipa") and Inventory.catalogue().size() == items.size() + 39 * 2)
+	var wanted := {}
+	for id: String in Furniture.data().sold:
+		for material: String in Furniture.materials_of(id):
+			wanted[Farm.grown_from(material)] = true
+	check("furniture asks for harvests only, and every sound is wanted", not wanted.has("")
+		and wanted.size() == SoundRun.data().sounds.size())
 	check("acorns and materials are both needed", not mine.buy_furniture("chair") and mine.how_many("chair") == 0)
 	mine.acorns = 1000
 	check("a piece is paid in both", mine.buy_furniture("sofa") and mine.acorns == 500 and mine.how_many("sofa") == 1
-		and mine.how_many("cotton") == 4 and mine.how_many("gourd") == 10)
-	check("and not without the materials", not mine.buy_furniture("sofa") or mine.how_many("cotton") == 0)
+		and mine.how_many("melon") == 2 and mine.how_many("mango") == 2 and mine.how_many("tomato") == 2)
+	mine.acorns = 2000
+	check("and not without the materials", mine.buy_furniture("sofa") and not mine.buy_furniture("sofa")
+		and mine.how_many("sofa") == 2 and mine.acorns == 1500)
 	var yes := func(_id: String) -> bool: return true
 	var no := func(_id: String) -> bool: return false
 	var buyer := Inventory.open("")
@@ -1353,15 +1376,15 @@ func _furniture() -> void:
 	check("too few acorns are told", not sale.sold and sale.has("price"))
 	buyer.acorns = 2000
 	sale = await Furniture.sell("the chair", buyer, no)
-	check("saying no to furniture costs nothing", not sale.sold and buyer.acorns == 2000 and buyer.how_many("gourd") == 12)
+	check("saying no to furniture costs nothing", not sale.sold and buyer.acorns == 2000 and buyer.how_many("pumpkin") == 4)
 	sale = await Furniture.sell("chair", buyer, yes)
-	check("a yes buys a piece", sale.sold and buyer.how_many("chair") == 1 and buyer.how_many("gourd") == 10)
+	check("a yes buys a piece", sale.sold and buyer.how_many("chair") == 1 and buyer.how_many("pumpkin") == 2)
 	sale = await Furniture.sell("a piano", buyer, yes)
 	check("only what is sold is sold", not sale.sold and sale.has("sold_here"))
 	check("a piece is found as it is said", Furniture.find("the round rug", ["rug", "round_rug"]) == "round_rug"
 		and Furniture.find("two chairs", ["chair"]) == "chair" and Furniture.find("armchair", ["chair"]) == "")
 	var wants: Dictionary = Furniture.request_materials("bookshelf", Inventory.new())
-	check("Juno says what a piece still needs", wants.still_missing == "4 hardwood gourds")
+	check("Juno says what a piece still needs", wants.still_missing == "4 carrots")
 
 	var path := "user://test-furniture.json"
 	DirAccess.remove_absolute(path)
@@ -1369,13 +1392,23 @@ func _furniture() -> void:
 	file.store_string('{"version": 1, "acorns": 7, "items": {}}')
 	file.close()
 	var old := Inventory.open(path)
-	check("a save from before furniture gets it once", old.rooms.home.size() == 11 and old.how_many("gourd") == 12)
+	check("a save from before furniture gets it once", old.rooms.home.size() == 11 and old.how_many("pumpkin") == 4)
+	var was_saved := FileAccess.open(path, FileAccess.WRITE)
+	was_saved.store_string('{"version": 1, "acorns": 7, "items": {"cotton": 5}, "rooms": {}}')
+	was_saved.close()
+	check("cotton from before sounds were kept becomes melons", Inventory.open(path).how_many("melon") == 5)
+	was_saved = FileAccess.open(path, FileAccess.WRITE)
+	was_saved.store_string('{"version": 1, "acorns": 7, "items": {"reeds_th": 2, "flower_fleece": 1, "flower_bed": 1}, "rooms": {}}')
+	was_saved.close()
+	var renamed := Inventory.open(path)
+	check("a sound's material becomes its plant, and furniture stays", renamed.how_many("thistle") == 2
+		and renamed.how_many("leek") == 1 and renamed.how_many("flower_bed") == 1)
 	old.put_away("home", 0)
 	check("a piece put away is stored", old.rooms.home.size() == 10 and old.how_many("bed") == 1)
 	check("and can be put out", old.place("yard", "bed", 0.0, 4.0, 90) and old.how_many("bed") == 0)
 	var again := Inventory.open(path)
 	check("the rooms are kept after a restart", again.rooms.home.size() == 10 and again.rooms.yard.size() == outside + 1
-		and again.rooms.yard[-1] == {"id": "bed", "x": 0.0, "z": 4.0, "turn": 90} and again.how_many("gourd") == 12)
+		and again.rooms.yard[-1] == {"id": "bed", "x": 0.0, "z": 4.0, "turn": 90} and again.how_many("pumpkin") == 4)
 	check("nothing stored cannot be placed", not again.place("home", "piano", 0, 0, 0) and not again.place("home", "sofa", 0, 0, 0))
 	DirAccess.remove_absolute(path)
 
@@ -1502,8 +1535,8 @@ func _furniture() -> void:
 	# Buying over the phone.
 	world.inventory.acorns = 1000
 	var sofas: int = world.inventory.how_many("sofa")
-	world.inventory.add("cotton", 10)
-	world.inventory.add("gourd", 10)
+	for material: String in Furniture.materials_of("sofa"):
+		world.inventory.add(material, 10)
 	await say.call("I want to buy a sofa.")
 	await settle.call(func() -> bool: return world.card != null)
 	check("buying on the phone asks first", world.card != null and world.inventory.how_many("sofa") == sofas)
@@ -1527,11 +1560,26 @@ func _furniture() -> void:
 	await say.call("Show me the catalogue.")
 	check("Juno opens the catalogue", world.book is FurnitureBook)
 	var book: FurnitureBook = world.book
+	book.pick("parasol_table")
+	var lacking: Node = book.find_child("need_soybean", true, false)
+	check("what a piece takes stands beside its price", lacking != null
+		and lacking.find_child("count", true, false).text == "0/2"
+		and lacking.get_child(0).texture.resource_path == "res://assets/ui/harvest/soybean.png"
+		and lacking.get_parent().get_child(0).find_child("amount", true, false).text == "400"
+		and book.find_child("do", true, false).disabled)
+	var hint: Node = lacking._make_custom_tooltip(lacking.tooltip_text)
+	check("hovered, a material says what it is and how to get it",
+		hint.get_children().map(func(x: Label) -> String: return x.text)
+		== ["Soybean", "Grow it from the “oy” seed, sold by Barnaby.", "You have 0. This takes 2."])
+	hint.free()
 	book.pick("table")
-	world.inventory.add("gourd", 20)
+	world.inventory.add("blueberry", 20)
 	book.choose()
 	await settle.call(func() -> bool: return world.card != null)
 	check("buying asks first", world.card != null and world.inventory.how_many("table") == 0)
+	var asked_for: Node = world.card.find_child("need_blueberry", true, false)
+	check("and shows what it takes beside the price", asked_for != null
+		and asked_for.find_child("count", true, false).text == "%d/4" % world.inventory.how_many("blueberry"))
 	var coins: int = world.inventory.acorns
 	world.card.answer(true)
 	await settle.call(func() -> bool: return world.inventory.how_many("table") == 1)
@@ -1636,4 +1684,456 @@ func _outdoor() -> void:
 	check("and turns to a piece's own tab", book.tab == "plants" and book.find_child("choice_oak", true, false) != null)
 	book.queue_free()
 	world.queue_free()
+	await process_frame
+
+
+## The lesson rules answer as Engclaw's do: the cases are what its own code said.
+func _sound_lessons() -> void:
+	var cases: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/data/sound_cases.json"))
+	var sounds: Array = SoundRun.data().sounds
+	check("39 sounds", sounds.size() == 39)
+	check("five families", ["pop", "hum", "hiss", "vowel", "glide"].all(func(f: String) -> bool:
+		return sounds.any(func(s: Dictionary) -> bool: return s.family == f)))
+	check("lines are judged as in Engclaw", cases.verdicts.all(func(c: Array) -> bool:
+		return SoundRun.judge(c[0], c[1], {"total": c[2], "hits": c[3]}) == c[4]))
+	check("stars are given as in Engclaw", cases.stars.all(func(c: Array) -> bool:
+		return SoundRun.stars_for(int(c[0]), int(c[1]), int(c[2])) == int(c[3])))
+
+	var run := SoundRun.new(cases.lesson.sound)
+	var wrong := []
+	for i in cases.lesson.script.size():
+		var step: Dictionary = cases.lesson.script[i]
+		match step.event.type:
+			"start": run.start()
+			"answer": run.answer(int(run.rounds[run.answers.size()].answer))
+			"to-say": run.to_say()
+			"attempt": run.attempt(step.event.verdict, step.event.score)
+			"advance": run.advance()
+			"later": run.later()
+		var want: Dictionary = step.state
+		if not (run.stage == want.stage and run.queue == want.queue and run.misses == int(want.misses)
+				and run.attempts == int(want.attempts) and run.scores.size() == int(want.passed)
+				and run.can_skip() == want.can_skip):
+			wrong.append(i)
+	check("a lesson runs step by step as in Engclaw: %s" % str(wrong), wrong.is_empty())
+	var result := run.result()
+	check("and ends the same", result.stars == int(cases.lesson.result.stars)
+		and is_equal_approx(result.avg_score, cases.lesson.result.avg_score))
+
+	for sound: Dictionary in sounds:
+		var one := SoundRun.new(sound.id)
+		if one.rounds.size() != 5 or not one.rounds.all(func(r: Dictionary) -> bool:
+				return sound.pairs.any(func(p: Array) -> bool: return p[0] in r.words and p[1] in r.words)):
+			check("listening rounds of " + sound.id, false)
+
+
+## The mouth and tongue move as in Engclaw.
+func _mouths() -> void:
+	var cases: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/data/sound_cases.json"))
+	var wrong := []
+	for i in cases.movements.size():
+		var case: Dictionary = cases.movements[i]
+		var o: Dictionary = case.options
+		var frames := Articulation.movement(case.phones, o.get("delayMs", -1.0), o.get("durationMs", -1.0),
+			o.get("holdPhones", []), o.get("playId", 0) > 0)
+		var same: bool = frames.size() == case.frames.size()
+		for n in mini(frames.size(), case.frames.size()):
+			var f: Dictionary = frames[n]
+			var want: Array = case.frames[n]
+			same = same and f.phone == want[0] and f.viseme == want[1] and is_equal_approx(f.ms, want[2]) \
+				and is_equal_approx(f.pose.ty, want[3]) and is_equal_approx(f.pose.jaw, want[4])
+		if not same:
+			wrong.append(i)
+	check("the mouth moves as in Engclaw: %s" % str(wrong), wrong.is_empty())
+	var span := Articulation.voiced_span(PackedFloat32Array(cases.span.samples), cases.span.rate)
+	check("silence round a voice is left out", is_equal_approx(span.delay_ms, cases.span.delay_ms)
+		and is_equal_approx(span.duration_ms, cases.span.duration_ms))
+	check("transcriptions are read as in Engclaw", cases.spelled.all(func(c: Array) -> bool:
+		return Articulation.ipa_phones(c[0]) == c[1]))
+	var data: Dictionary = SoundRun.data()
+	check("every line of every lesson has its sounds", data.sounds.all(func(s: Dictionary) -> bool:
+		return (s.words + [s.sentence]).all(func(line: String) -> bool:
+			return data.lines.has(line) and data.lines[line].all(func(w: Dictionary) -> bool: return not w.sounds.is_empty()))))
+	check("and each lesson's own sound can be drawn", data.sounds.all(func(s: Dictionary) -> bool:
+		return not Articulation.ipa_phones(s.phone).is_empty()))
+
+
+## Seeds, plots, the harvest and what survives a restart.
+func _farming() -> void:
+	var catalogue := Inventory.catalogue()
+	var seeds: Array = catalogue.keys().filter(Farm.is_seed)
+	check("a seed for every sound", seeds.size() == 39)
+	check("every plant is modelled and pictured at each growth", SoundRun.data().sounds.all(func(x: Dictionary) -> bool:
+		return ResourceLoader.exists(Inventory.picture(Farm.harvest_of(x.id))) and range(1, 6).all(func(n: int) -> bool:
+			var model := Farm.crop_model(x.id, n)
+			var made := model != null
+			if made:
+				model.free()
+			return made and ResourceLoader.exists(Farm.crop_picture(x.id, n)))))
+	check("every lesson sound has a tip and a material", SoundRun.data().sounds.all(func(x: Dictionary) -> bool:
+		return Farm.tip(x.phone) != "" and catalogue.has(Farm.harvest_of(x.id))))
+	check("a sound is found however it is asked for", ["th", "θ", "think", "a “th” seed"].all(
+		func(said: String) -> bool: return SeedTrade.find_sound(said) == "th")
+		and SeedTrade.find_sound("sh") == "sh" and SeedTrade.find_sound("banana") == "comma" and SeedTrade.find_sound("piano") == "")
+
+	var path := "user://test-farm.json"
+	DirAccess.remove_absolute(path)
+	var inv := Inventory.open(path)
+	var yard: Array = inv.rooms.yard
+	var plot := -1
+	for i in yard.size():
+		if Farm.can_hold(yard[i].id):
+			plot = i
+			break
+	check("the yard has a plot", plot >= 0)
+	check("nothing is planted without a seed", not inv.plant("yard", plot, "seed_th"))
+	inv.add("seed_th", 2)
+	check("a seed goes in a plot, and out of the bag", inv.plant("yard", plot, "seed_th")
+		and inv.how_many("seed_th") == 1 and yard[plot].crop.sound == "th")
+	check("one plant to a plot", not inv.plant("yard", plot, "seed_th"))
+	check("a planted plot is not put away", not inv.put_away("yard", plot) and yard[plot].has("crop"))
+	inv.move("yard", plot, yard[plot].x + 0.1, yard[plot].z, 90)
+	check("but it can be moved", yard[plot].has("crop"))
+	check("nothing to harvest at first", inv.harvest("yard", plot).is_empty())
+
+	var run := SoundRun.new("th")
+	run.start()
+	for i in run.rounds.size():
+		run.answer(int(run.rounds[i].answer))
+	run.to_say()
+	run.attempt("passed", 90)
+	inv.tend("yard", plot, run)
+	inv.set_show_mouth(false)
+	var again := Inventory.open(path)
+	var back := SoundRun.from_dict("th", again.rooms.yard[plot].crop.run)
+	check("the plant is where it was after a restart", back.stage == "say" and back.said() == 1
+		and back.line() == run.line() and back.growth() == run.growth() and not again.show_mouth)
+	while run.stage != "done":
+		if run.line_done():
+			run.advance()
+		else:
+			run.attempt("passed", 90)
+	inv.tend("yard", plot, run)
+	var got := inv.harvest("yard", plot)
+	check("the sentence brings the harvest", got.stars == 3 and got.count == 4 and got.material == "thistle"
+		and inv.how_many("thistle") == 4 and inv.how_many("strawberry") == 4 and not inv.rooms.yard[plot].has("crop"))
+	check("and the sound is mastered", Inventory.open(path).mastered == {"th": 3})
+	var shorter := SoundRun.new("th", RandomNumberGenerator.new(), true)
+	shorter.start()
+	check("a mastered seed skips listening, with two words", shorter.stage == "say" and shorter.words == 2)
+	var money := inv.acorns
+	check("the harvest can be sold", inv.sell("thistle", 3) and inv.acorns == money + 30 and inv.how_many("thistle") == 1)
+	check("but not more than there is", not inv.sell("thistle", 10) and not inv.sell("seed_th"))
+
+	# never stuck: a free seed when there is no other way to plant
+	var poor := Inventory.open("")
+	poor.acorns = 5
+	check("a new player with too few acorns gets a free seed", SeedTrade.price(poor) == 0)
+	poor.add("seed_p")
+	check("not while they hold one", SeedTrade.price(poor) == 30)
+	poor.plant("yard", plot, "seed_p")
+	check("nor while one is growing", SeedTrade.price(poor) == 30)
+
+	var asked := []
+	var yes := func(id: String, price: int) -> bool:
+		asked.append([id, price])
+		return true
+	var buyer := Inventory.open("")
+	var sold := await SeedTrade.sell_seed("the think seed", buyer, yes)
+	check("Barnaby sells a seed once the player says yes", sold.sold and buyer.acorns == 20
+		and buyer.how_many("seed_th") == 1 and asked == [["seed_th", 30]])
+	var short := await SeedTrade.sell_seed("sh", buyer, yes)
+	check("too few acorns are told, without asking", not short.sold and asked.size() == 1)
+	var no := func(_material: String, _count: int, _price: int) -> bool: return false
+	var which := await SeedTrade.buy_harvest("vegetables", 2, buyer, no)
+	check("when it is not clear which plant, Barnaby asks", not which.bought and which.player_has.size() >= 3
+		and "4 pumpkins" in which.player_has)
+	var kept := await SeedTrade.buy_harvest("pumpkins", 2, buyer, no)
+	check("nothing is sold unless they say so", not kept.bought and kept.reason == "the player decided not to sell"
+		and buyer.how_many("pumpkin") == 4)
+	var bought := await SeedTrade.buy_harvest("my lilies", 0, buyer,
+		func(_material: String, _count: int, _price: int) -> bool: return true)
+	check("Barnaby buys all of one plant", bought.bought and bought.count == 2 and buyer.acorns == 40)
+	check("a plant is found by its name or its sound", SeedTrade.find_harvest("my th thistles") == "th"
+		and SeedTrade.find_harvest("watermelons") == "w" and SeedTrade.find_harvest("a melon") == "m"
+		and SeedTrade.find_harvest("the treasure flowers") == "zh" and SeedTrade.find_harvest("sh") == "sh")
+	check("one of a thing is said as one", Farm.amount("thistle", 1) == "1 thistle" and Farm.amount("leek", 2) == "2 leeks")
+	check("Moss knows what is growing", Lessons.check_crop(poor).crops.size() == 1
+		and Lessons.explain_plot(poor).empty_plots == Lessons.check_crop(poor).empty_plots)
+	for file: String in ["barnaby", "moss"]:
+		var npc := Npc.load_file("res://data/npcs/%s.json" % file)
+		for tool: Dictionary in npc.tools:
+			check("%s's %s is something the game can do" % [file, tool.name], tool.name in
+				["show_book", "list_seeds", "sell_seed", "buy_harvest", "explain_plot", "check_crop"])
+
+
+## The whole loop in the game: plant, listen, say, harvest, and the seed counter.
+func _growing() -> void:
+	var fake := FakeEngclaw.new()
+	root.add_child(fake)
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""  # the tests never touch the player's save
+	world.first_area = "yard"
+	root.add_child(world)
+	world.api.open(fake.start(), fake.token)
+	var inv: Inventory = world.inventory
+	var settle := func(done: Callable) -> void:
+		for i in 600:
+			if done.call():
+				return
+			await process_frame
+	var key := func(code: Key, pressed := true) -> void:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		for i in 3:
+			await process_frame
+	await process_frame
+	var pieces: Array = world.area.furnishings.pieces()
+	var plot := -1
+	for i in pieces.size():
+		if pieces[i].id == "plot":
+			plot = i
+			break
+	var at := Vector2(pieces[plot].x, pieces[plot].z)
+	world.player.position = world._on_floor(at + Vector2(0, -0.6))
+	await process_frame
+	check("E at an empty plot offers to plant", world.nearby_plot() == plot and world._hint.text == "E: plant a seed")
+	await key.call(KEY_E)
+	check("with no seed, it says where to get one", world.planting != null
+		and world.planting.find_child("plant", true, false) == null)
+	await key.call(KEY_ESCAPE)
+	check("Esc shuts it", world.planting == null)
+
+	inv.add("seed_th", 2)
+	await key.call(KEY_E)
+	await key.call(KEY_ENTER)
+	var lesson: LessonScreen = world.lesson
+	check("planting opens the lesson", lesson != null and lesson.run.stage == "meet" and inv.how_many("seed_th") == 1
+		and world.area.furnishings._nodes[plot].get_node_or_null("crop") != null)
+	check("the sound is met with the mouth shown", lesson.panel.visible)
+	await key.call(KEY_ENTER)
+	check("then comes listening", lesson.run.stage == "listen")
+	# the card's background reaches round everything on it, and it stays in the middle
+	var framed := func() -> bool:
+		var card: Control = world.lesson._card
+		return card.size.is_equal_approx(card.get_combined_minimum_size()) \
+			and card.get_global_rect().get_center().distance_to(card.get_viewport_rect().get_center()) < 2.0
+	var loose := []
+	for i in 5:
+		for frame in 3:
+			await process_frame
+		if not framed.call():
+			loose.append(i + 1)
+		var want: int = lesson.run.rounds[i].answer
+		await key.call(KEY_1 if want == 0 else KEY_2)
+		await settle.call(func() -> bool: return world.lesson.picked < 0)
+	check("the card holds every listening question: not %s" % str(loose), loose.is_empty())
+	check("five words heard, then saying them", lesson.run.stage == "say" and not lesson.run.line_done())
+
+	var say := func() -> void:
+		var open: LessonScreen = world.lesson
+		await open.press()
+		for i in 3:
+			await process_frame
+		await open.release()
+		await settle.call(func() -> bool: return open.busy == "")
+	fake.miss_sound = true
+	fake.score = 46
+	fake.heard = "Sink."
+	fake.mistakes = [{"position": 0, "word": "think", "expected": "θ", "heard": "s"}]
+	await say.call()
+	for frame in 3:
+		await process_frame
+	check("and the card holds a missed word with its mouth", framed.call())
+	var advice: Label = lesson.find_child("advice", true, false)
+	check("a missed sound is explained, with the mouth", lesson.last.verdict == "sound" and advice.text == "“th” sounded like “s”."
+		and lesson.panel.visible and not lesson.run.line_done())
+	var heard: Label = lesson.find_child("heard", true, false)
+	check("what was heard is shown", heard != null and heard.text == "I heard: “sink”")
+	var sounds: Control = lesson._top.find_child("compared", true, false)
+	check("and the sounds it was, beside the sounds to make", sounds.get_meta("say").contains("θ")
+		and sounds.get_meta("heard") == sounds.get_meta("say").replace("θ", "s"))
+	lesson._player.stream = null
+	await key.call(KEY_P)
+	await settle.call(func() -> bool: return world.lesson._player.stream != null)
+	check("P plays the player's own recording", lesson._player.stream != null and lesson.take != ""
+		and lesson.find_child("mine", true, false) != null)
+	await key.call(KEY_T)
+	check("T puts the mouth away, and that is kept", not lesson.panel.visible and not inv.show_mouth)
+	await key.call(KEY_T)
+	await say.call()
+	var waiting := lesson.run.line()
+	check("after two misses the word can wait", lesson.run.can_skip() and lesson.find_child("later", true, false) != null)
+	await key.call(KEY_L)
+	check("and another comes", lesson.run.line() != waiting)
+	await key.call(KEY_ESCAPE)
+	check("Esc leaves the lesson", world.lesson == null)
+	await key.call(KEY_E)
+	lesson = world.lesson
+	check("and E takes it up where it was", lesson != null and lesson.run.stage == "say" and lesson.run.line() != waiting)
+
+	fake.miss_sound = false
+	fake.score = 90
+	fake.mistakes = []
+	check("a new line starts with no recording", lesson.take == "" and lesson._top.find_child("mine", true, false) == null)
+	await key.call(KEY_V)
+	await settle.call(func() -> bool: return world.lesson._recording != "")
+	await key.call(KEY_V, false)
+	await settle.call(func() -> bool: return world.lesson.busy == "")
+	check("holding V records and judges", lesson.last.get("verdict") == "passed")
+	for i in 20:
+		if lesson.run.stage == "done":
+			break
+		if lesson.run.line_done():
+			await key.call(KEY_ENTER)
+		else:
+			await say.call()
+	check("the sentence brings the harvest", lesson.harvested.get("count") == 4 and inv.how_many("thistle") == 4
+		and world.area.furnishings._nodes[plot].get_node_or_null("crop") == null)
+	for frame in 3:
+		await process_frame
+	check("and the card fits the harvest", framed.call())
+	await key.call(KEY_ENTER)
+	lesson = world.lesson
+	await key.call(KEY_ENTER)
+	check("planting again is shorter: no listening, two words", lesson != null and lesson.run.stage == "say"
+		and lesson.run.words == 2 and inv.how_many("seed_th") == 0)
+	await key.call(KEY_ESCAPE)
+
+	fake.fail_with = "MODEL_MISSING"
+	await key.call(KEY_E)
+	lesson = world.lesson
+	await say.call()
+	check("an Engclaw without its models says so", lesson.error == Conversation.explain("MODEL_MISSING"))
+	fake.fail_with = ""
+	await key.call(KEY_ESCAPE)
+
+	world.start_arranging()
+	await process_frame
+	world.holding = {"id": "plot", "index": plot, "turn": 0.0}
+	world._ghost = Node3D.new()
+	world.add_child(world._ghost)
+	world.put_held_away()
+	check("arranging says why a planted plot stays", inv.rooms.yard[plot].has("crop")
+		and world.arrange.said == "Harvest the plant first.")
+	world.stop_arranging()
+
+	world.go_to("seeds")
+	await process_frame
+	var merchant: Vector2 = world.area.people[0].at
+	var spot: Vector2 = world.area.pushed_out(merchant + Vector2(0, 1.2))
+	world.player.position = world._on_floor(spot)
+	world.use()
+	var talk: Conversation = world.dialog.conversation
+	await settle.call(func() -> bool: return talk.state == Conversation.State.SPEAKING)
+	var tell := func(words: String) -> void:
+		talk.messages.append({"role": "user", "content": words})
+		talk._answer(talk._turn)  # not awaited: it may wait for the card
+	await tell.call("Can you show me the seeds?")
+	await settle.call(func() -> bool: return world.book != null)
+	check("asking opens the seed counter", world.book is SeedBook)
+	world.book.show_family("hiss")
+	var button: Node = world.book.find_child("choice_th", true, false)
+	check("a seed is shown by its plant and a word with its sound", button != null
+		and button.find_child("plant", true, false).texture.resource_path == "res://assets/ui/harvest/thistle.png"
+		and button.find_children("*", "Label", true, false)[0].text == "think")
+	world.book.pick("s")
+	inv.acorns = 100
+	world.book.find_child("do", true, false).pressed.emit()
+	await settle.call(func() -> bool: return world.card != null)
+	world.card.answer(true)
+	await settle.call(func() -> bool: return inv.how_many("seed_s") == 1)
+	check("a clicked seed is bought after a yes", inv.acorns == 70 and inv.how_many("seed_s") == 1)
+	await settle.call(func() -> bool: return talk.state != Conversation.State.THINKING)
+	world.book.show_tab(true)
+	check("the harvest he buys is listed by plant", world.book.find_child("sell_thistle", true, false) != null
+		and world.book.find_child("sell_strawberry", true, false) != null)
+	await settle.call(func() -> bool: return talk.state != Conversation.State.THINKING)
+	await tell.call("I want to sell my vegetables.")
+	var asks := func() -> bool:
+		return talk.messages[-1].role == "assistant" and str(talk.messages[-1].content).begins_with("Which one?")
+	await settle.call(asks)
+	check("asked for something unclear, he asks which", world.card == null and inv.how_many("thistle") == 4)
+	await settle.call(func() -> bool: return talk.state != Conversation.State.THINKING)
+	await tell.call("I want to sell my thistles.")
+	await settle.call(func() -> bool: return world.card != null)
+	world.card.answer(true)
+	await settle.call(func() -> bool: return inv.how_many("thistle") == 0)
+	check("and the harvest sold by saying so", inv.how_many("thistle") == 0 and inv.how_many("strawberry") == 4
+		and inv.acorns == 110)
+	root.remove_child(world)
+	world.queue_free()
+	root.remove_child(fake)
+	fake.queue_free()
+	await process_frame
+
+
+## The feedback on what was said to a character: the words to fix, how to make them, and both voices.
+func _feeding_back() -> void:
+	var fake := FakeEngclaw.new()
+	root.add_child(fake)
+	var api := LocalApi.new()
+	root.add_child(api)
+	api.open(fake.start(), fake.token)
+	fake.heard = "I would like something warm."
+	fake.wrong_words = ["something"]
+	fake.mistakes = [{"position": 3, "word": "something", "expected": "θ", "heard": "t"}]
+	fake.sounds_of = {"something": ["s", "ʌ", "m", "θ", "ɪ", "ŋ"], "warm": ["w", "ɔː", "m"]}
+	var dialog := Dialog.new(Conversation.new(api, Npc.load_file("res://data/npcs/mia.json")))
+	dialog.inventory = Inventory.open("")
+	root.add_child(dialog)
+	var talk := dialog.conversation
+	var settle := func(done: Callable) -> void:
+		for i in 600:
+			if done.call():
+				return
+			await process_frame
+	await settle.call(func() -> bool: return talk.state == Conversation.State.SPEAKING)
+	await talk.press()
+	await talk.release()
+	await settle.call(func() -> bool: return talk.state == Conversation.State.SPEAKING)
+	dialog.open_feedback()
+	await settle.call(func() -> bool: return dialog._panel.visible and not dialog._panel.words.is_empty())
+	var tip: Label = dialog._panel.find_child("tip", true, false)
+	check("feedback opens the mouth on the word to fix", dialog._panel.words[0].word == "something"
+		and tip.text == "“something”: the “th” in the middle sounded like “t”.")
+	check("and holds the sound", dialog._panel.shown() == ["θ"] and dialog._panel.missed == "θ")
+	var compare := func() -> Control: return dialog._feedback.find_child("compare", true, false).get_node_or_null("compared")
+	check("the sounds heard are set beside the sounds of the word", compare.call() != null
+		and compare.call().get_meta("heard") == "/sʌmtɪŋ/" and compare.call().get_meta("say") == "/sʌmθɪŋ/")
+	dialog.pick_word(4)
+	await process_frame
+	check("another word can be looked at", dialog._panel.words[0].word == "warm." and dialog._panel.missed == ""
+		and dialog._panel.shown().size() == 3)
+	var clip := await talk.play_mine()
+	check("the player can hear their own recording", clip != null)
+	dialog.hear()
+	await settle.call(func() -> bool: return dialog._panel.is_moving())
+	check("hearing it moves the mouth", dialog._panel.is_moving())
+	dialog.toggle_mouth()
+	check("hidden is remembered", not dialog._panel.visible and not dialog.inventory.show_mouth
+		and dialog._mouth_button.visible)
+	dialog.close_feedback()
+	dialog.open_feedback()
+	await settle.call(func() -> bool: return dialog._mouth_button.visible)
+	await settle.call(func() -> bool: return compare.call() != null)
+	check("and it stays away until asked for, but what was heard is still shown", not dialog._panel.visible
+		and compare.call() != null)
+	dialog.toggle_mouth()
+	await settle.call(func() -> bool: return not dialog._panel.words.is_empty())
+	check("then it comes back", dialog._panel.visible and dialog._panel.words[0].word == "something")
+	dialog.close_feedback()
+	talk.heard = "I would like something warm, and then something cold. ".repeat(12).strip_edges()
+	dialog.open_feedback()
+	await settle.call(func() -> bool: return dialog._panel.visible and not dialog._panel.words.is_empty())
+	for frame in 4:
+		await process_frame
+	var tall: float = dialog._feedback.get_child(0).size.y
+	check("a long sentence keeps the card on the screen: %d" % tall, tall + 24 <= 800)
+	dialog.leave()
+	dialog.queue_free()
+	fake.queue_free()
+	api.queue_free()
 	await process_frame

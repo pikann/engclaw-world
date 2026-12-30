@@ -13,6 +13,7 @@ const WIDTH := 246.0
 
 var furnishings: Furnishings
 var holding := "": set = _hold  # the piece in hand, or ""
+var said := ""  # something to tell the player, until they pick something up
 var calling := false: set = _call  # Juno is on the phone
 var _grid := GridContainer.new()
 var _empty := Style.label("Nothing in storage.\nJuno sells furniture on\nthe town square.", 13, Style.SOFT)
@@ -85,6 +86,11 @@ func _call(on: bool) -> void:
 		_draw()
 
 
+func say(words: String) -> void:
+	said = words
+	_draw()
+
+
 func _draw() -> void:
 	for child in _grid.get_children():
 		_grid.remove_child(child)
@@ -99,7 +105,10 @@ func _draw() -> void:
 		tile.pressed.connect(func() -> void: picked.emit.call_deferred(id))  # this tile is replaced
 		_grid.add_child(tile)
 	_empty.visible = stored.is_empty()
-	_note.text = "Click to put it down." if holding != "" else "Click a piece to move it.\nDrag to look, WASD to pan."
+	if holding != "":
+		said = ""
+	_note.text = said if said != "" else "Click to put it down." if holding != "" \
+		else "Click a piece to move it.\nDrag to look, WASD to pan."
 	for button: Button in [_turn, _away]:
 		button.disabled = holding == ""
 		button.modulate.a = 0.5 if button.disabled else 1.0

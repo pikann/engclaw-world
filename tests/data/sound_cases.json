@@ -1,0 +1,2305 @@
+{
+	"verdicts": [
+		[
+			"word",
+			20,
+			0,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			1,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			1,
+			1,
+			"unclear"
+		],
+		[
+			"word",
+			20,
+			2,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			2,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			2,
+			2,
+			"unclear"
+		],
+		[
+			"word",
+			20,
+			3,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			3,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			3,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			3,
+			3,
+			"unclear"
+		],
+		[
+			"word",
+			20,
+			4,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			4,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			4,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			4,
+			3,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			4,
+			4,
+			"unclear"
+		],
+		[
+			"word",
+			20,
+			5,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			5,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			5,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			5,
+			3,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			5,
+			4,
+			"sound"
+		],
+		[
+			"word",
+			20,
+			5,
+			5,
+			"unclear"
+		],
+		[
+			"word",
+			49,
+			0,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			1,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			1,
+			1,
+			"unclear"
+		],
+		[
+			"word",
+			49,
+			2,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			2,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			2,
+			2,
+			"unclear"
+		],
+		[
+			"word",
+			49,
+			3,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			3,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			3,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			3,
+			3,
+			"unclear"
+		],
+		[
+			"word",
+			49,
+			4,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			4,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			4,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			4,
+			3,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			4,
+			4,
+			"unclear"
+		],
+		[
+			"word",
+			49,
+			5,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			5,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			5,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			5,
+			3,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			5,
+			4,
+			"sound"
+		],
+		[
+			"word",
+			49,
+			5,
+			5,
+			"unclear"
+		],
+		[
+			"word",
+			50,
+			0,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			1,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			1,
+			1,
+			"passed"
+		],
+		[
+			"word",
+			50,
+			2,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			2,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			2,
+			2,
+			"passed"
+		],
+		[
+			"word",
+			50,
+			3,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			3,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			3,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			3,
+			3,
+			"passed"
+		],
+		[
+			"word",
+			50,
+			4,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			4,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			4,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			4,
+			3,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			4,
+			4,
+			"passed"
+		],
+		[
+			"word",
+			50,
+			5,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			5,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			5,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			5,
+			3,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			5,
+			4,
+			"sound"
+		],
+		[
+			"word",
+			50,
+			5,
+			5,
+			"passed"
+		],
+		[
+			"word",
+			90,
+			0,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			1,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			1,
+			1,
+			"passed"
+		],
+		[
+			"word",
+			90,
+			2,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			2,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			2,
+			2,
+			"passed"
+		],
+		[
+			"word",
+			90,
+			3,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			3,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			3,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			3,
+			3,
+			"passed"
+		],
+		[
+			"word",
+			90,
+			4,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			4,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			4,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			4,
+			3,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			4,
+			4,
+			"passed"
+		],
+		[
+			"word",
+			90,
+			5,
+			0,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			5,
+			1,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			5,
+			2,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			5,
+			3,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			5,
+			4,
+			"sound"
+		],
+		[
+			"word",
+			90,
+			5,
+			5,
+			"passed"
+		],
+		[
+			"sentence",
+			20,
+			0,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			1,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			1,
+			1,
+			"unclear"
+		],
+		[
+			"sentence",
+			20,
+			2,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			2,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			2,
+			2,
+			"unclear"
+		],
+		[
+			"sentence",
+			20,
+			3,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			3,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			3,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			3,
+			3,
+			"unclear"
+		],
+		[
+			"sentence",
+			20,
+			4,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			4,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			4,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			4,
+			3,
+			"unclear"
+		],
+		[
+			"sentence",
+			20,
+			4,
+			4,
+			"unclear"
+		],
+		[
+			"sentence",
+			20,
+			5,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			5,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			5,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			5,
+			3,
+			"sound"
+		],
+		[
+			"sentence",
+			20,
+			5,
+			4,
+			"unclear"
+		],
+		[
+			"sentence",
+			20,
+			5,
+			5,
+			"unclear"
+		],
+		[
+			"sentence",
+			49,
+			0,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			1,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			1,
+			1,
+			"unclear"
+		],
+		[
+			"sentence",
+			49,
+			2,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			2,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			2,
+			2,
+			"unclear"
+		],
+		[
+			"sentence",
+			49,
+			3,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			3,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			3,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			3,
+			3,
+			"unclear"
+		],
+		[
+			"sentence",
+			49,
+			4,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			4,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			4,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			4,
+			3,
+			"unclear"
+		],
+		[
+			"sentence",
+			49,
+			4,
+			4,
+			"unclear"
+		],
+		[
+			"sentence",
+			49,
+			5,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			5,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			5,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			5,
+			3,
+			"sound"
+		],
+		[
+			"sentence",
+			49,
+			5,
+			4,
+			"unclear"
+		],
+		[
+			"sentence",
+			49,
+			5,
+			5,
+			"unclear"
+		],
+		[
+			"sentence",
+			50,
+			0,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			1,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			1,
+			1,
+			"passed"
+		],
+		[
+			"sentence",
+			50,
+			2,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			2,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			2,
+			2,
+			"passed"
+		],
+		[
+			"sentence",
+			50,
+			3,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			3,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			3,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			3,
+			3,
+			"passed"
+		],
+		[
+			"sentence",
+			50,
+			4,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			4,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			4,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			4,
+			3,
+			"passed"
+		],
+		[
+			"sentence",
+			50,
+			4,
+			4,
+			"passed"
+		],
+		[
+			"sentence",
+			50,
+			5,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			5,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			5,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			5,
+			3,
+			"sound"
+		],
+		[
+			"sentence",
+			50,
+			5,
+			4,
+			"passed"
+		],
+		[
+			"sentence",
+			50,
+			5,
+			5,
+			"passed"
+		],
+		[
+			"sentence",
+			90,
+			0,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			1,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			1,
+			1,
+			"passed"
+		],
+		[
+			"sentence",
+			90,
+			2,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			2,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			2,
+			2,
+			"passed"
+		],
+		[
+			"sentence",
+			90,
+			3,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			3,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			3,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			3,
+			3,
+			"passed"
+		],
+		[
+			"sentence",
+			90,
+			4,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			4,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			4,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			4,
+			3,
+			"passed"
+		],
+		[
+			"sentence",
+			90,
+			4,
+			4,
+			"passed"
+		],
+		[
+			"sentence",
+			90,
+			5,
+			0,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			5,
+			1,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			5,
+			2,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			5,
+			3,
+			"sound"
+		],
+		[
+			"sentence",
+			90,
+			5,
+			4,
+			"passed"
+		],
+		[
+			"sentence",
+			90,
+			5,
+			5,
+			"passed"
+		]
+	],
+	"stars": [
+		[
+			0,
+			6,
+			6,
+			1
+		],
+		[
+			0,
+			7,
+			6,
+			1
+		],
+		[
+			0,
+			8,
+			6,
+			1
+		],
+		[
+			0,
+			9,
+			6,
+			1
+		],
+		[
+			0,
+			10,
+			6,
+			1
+		],
+		[
+			0,
+			11,
+			6,
+			1
+		],
+		[
+			0,
+			12,
+			6,
+			1
+		],
+		[
+			0,
+			13,
+			6,
+			1
+		],
+		[
+			0,
+			14,
+			6,
+			1
+		],
+		[
+			1,
+			6,
+			6,
+			1
+		],
+		[
+			1,
+			7,
+			6,
+			1
+		],
+		[
+			1,
+			8,
+			6,
+			1
+		],
+		[
+			1,
+			9,
+			6,
+			1
+		],
+		[
+			1,
+			10,
+			6,
+			1
+		],
+		[
+			1,
+			11,
+			6,
+			1
+		],
+		[
+			1,
+			12,
+			6,
+			1
+		],
+		[
+			1,
+			13,
+			6,
+			1
+		],
+		[
+			1,
+			14,
+			6,
+			1
+		],
+		[
+			2,
+			6,
+			6,
+			1
+		],
+		[
+			2,
+			7,
+			6,
+			1
+		],
+		[
+			2,
+			8,
+			6,
+			1
+		],
+		[
+			2,
+			9,
+			6,
+			1
+		],
+		[
+			2,
+			10,
+			6,
+			1
+		],
+		[
+			2,
+			11,
+			6,
+			1
+		],
+		[
+			2,
+			12,
+			6,
+			1
+		],
+		[
+			2,
+			13,
+			6,
+			1
+		],
+		[
+			2,
+			14,
+			6,
+			1
+		],
+		[
+			3,
+			6,
+			6,
+			2
+		],
+		[
+			3,
+			7,
+			6,
+			2
+		],
+		[
+			3,
+			8,
+			6,
+			2
+		],
+		[
+			3,
+			9,
+			6,
+			2
+		],
+		[
+			3,
+			10,
+			6,
+			2
+		],
+		[
+			3,
+			11,
+			6,
+			2
+		],
+		[
+			3,
+			12,
+			6,
+			2
+		],
+		[
+			3,
+			13,
+			6,
+			1
+		],
+		[
+			3,
+			14,
+			6,
+			1
+		],
+		[
+			4,
+			6,
+			6,
+			3
+		],
+		[
+			4,
+			7,
+			6,
+			3
+		],
+		[
+			4,
+			8,
+			6,
+			3
+		],
+		[
+			4,
+			9,
+			6,
+			2
+		],
+		[
+			4,
+			10,
+			6,
+			2
+		],
+		[
+			4,
+			11,
+			6,
+			2
+		],
+		[
+			4,
+			12,
+			6,
+			2
+		],
+		[
+			4,
+			13,
+			6,
+			1
+		],
+		[
+			4,
+			14,
+			6,
+			1
+		],
+		[
+			5,
+			6,
+			6,
+			3
+		],
+		[
+			5,
+			7,
+			6,
+			3
+		],
+		[
+			5,
+			8,
+			6,
+			3
+		],
+		[
+			5,
+			9,
+			6,
+			2
+		],
+		[
+			5,
+			10,
+			6,
+			2
+		],
+		[
+			5,
+			11,
+			6,
+			2
+		],
+		[
+			5,
+			12,
+			6,
+			2
+		],
+		[
+			5,
+			13,
+			6,
+			1
+		],
+		[
+			5,
+			14,
+			6,
+			1
+		]
+	],
+	"movements": [
+		{
+			"phones": [
+				"θ",
+				"æ",
+				"ŋ",
+				"k"
+			],
+			"options": {},
+			"frames": [
+				[
+					"θ",
+					"TH",
+					150,
+					77,
+					0.25
+				],
+				[
+					"æ",
+					"AE",
+					200,
+					104,
+					0.85
+				],
+				[
+					"ŋ",
+					"NG",
+					150,
+					100,
+					0.2
+				],
+				[
+					"k",
+					"K",
+					150,
+					100,
+					0.2
+				],
+				[
+					"",
+					"rest",
+					0,
+					100,
+					0.2
+				]
+			]
+		},
+		{
+			"phones": [
+				"θ",
+				"aɪ",
+				"ɑɹ"
+			],
+			"options": {
+				"delayMs": 80,
+				"durationMs": 900
+			},
+			"frames": [
+				[
+					"",
+					"rest",
+					80,
+					100,
+					0.2
+				],
+				[
+					"θ",
+					"TH",
+					162.65060240963857,
+					77,
+					0.25
+				],
+				[
+					"a",
+					"AY",
+					151.80722891566265,
+					104,
+					0.85
+				],
+				[
+					"ɪ",
+					"AY",
+					151.80722891566265,
+					92,
+					0.25
+				],
+				[
+					"ɑ",
+					"AA",
+					271.0843373493976,
+					108,
+					0.95
+				],
+				[
+					"ɹ",
+					"R",
+					162.65060240963857,
+					72,
+					0.2
+				],
+				[
+					"",
+					"rest",
+					0,
+					100,
+					0.2
+				]
+			]
+		},
+		{
+			"phones": [
+				"θ"
+			],
+			"options": {
+				"playId": 1,
+				"holdPhones": [
+					"θ"
+				]
+			},
+			"frames": [
+				[
+					"",
+					"rest",
+					350,
+					100,
+					0.2
+				],
+				[
+					"θ",
+					"TH",
+					900,
+					77,
+					0.25
+				],
+				[
+					"",
+					"rest",
+					400,
+					100,
+					0.2
+				],
+				[
+					"θ",
+					"TH",
+					0,
+					77,
+					0.25
+				]
+			]
+		},
+		{
+			"phones": [
+				"s",
+				"ɪ"
+			],
+			"options": {
+				"playId": 2,
+				"delayMs": 40,
+				"durationMs": 700,
+				"holdPhones": [
+					"θ"
+				]
+			},
+			"frames": [
+				[
+					"",
+					"rest",
+					150,
+					100,
+					0.2
+				],
+				[
+					"s",
+					"S",
+					295,
+					62,
+					0.1
+				],
+				[
+					"ɪ",
+					"IH",
+					295,
+					92,
+					0.25
+				],
+				[
+					"",
+					"rest",
+					400,
+					100,
+					0.2
+				],
+				[
+					"θ",
+					"TH",
+					0,
+					77,
+					0.25
+				]
+			]
+		},
+		{
+			"phones": [
+				"eɪ"
+			],
+			"options": {
+				"playId": 0,
+				"holdPhones": [
+					"eɪ"
+				]
+			},
+			"frames": [
+				[
+					"e",
+					"EY",
+					125,
+					96,
+					0.4
+				],
+				[
+					"ɪ",
+					"EY",
+					125,
+					92,
+					0.25
+				],
+				[
+					"ɪ",
+					"EY",
+					0,
+					92,
+					0.25
+				]
+			]
+		}
+	],
+	"span": {
+		"samples": [
+			0,
+			0.01,
+			0,
+			0.5,
+			-0.8,
+			0.2,
+			0.02,
+			0
+		],
+		"rate": 8,
+		"delay_ms": 375,
+		"duration_ms": 375
+	},
+	"spelled": [
+		[
+			"/ˈθæŋk/",
+			[
+				"θ",
+				"æ",
+				"ŋ",
+				"k"
+			]
+		],
+		[
+			"aɪəɹ",
+			[
+				"aɪ",
+				"ə",
+				"ɹ"
+			]
+		],
+		[
+			"ju.ˈtʃuːz",
+			[
+				"j",
+				"u",
+				"tʃ",
+				"u",
+				"z"
+			]
+		],
+		[
+			"d͡ʒoʊ",
+			[
+				"dʒ",
+				"oʊ"
+			]
+		]
+	],
+	"lesson": {
+		"sound": "p",
+		"script": [
+			{
+				"event": {
+					"type": "start"
+				},
+				"state": {
+					"stage": "listen",
+					"queue": [
+						"pen",
+						"apple",
+						"happy",
+						"stop",
+						"paper"
+					],
+					"misses": 0,
+					"attempts": 0,
+					"passed": 0,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "to-say"
+				},
+				"state": {
+					"stage": "listen",
+					"queue": [
+						"pen",
+						"apple",
+						"happy",
+						"stop",
+						"paper"
+					],
+					"misses": 0,
+					"attempts": 0,
+					"passed": 0,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "answer",
+					"choice": 0
+				},
+				"state": {
+					"stage": "listen",
+					"queue": [
+						"pen",
+						"apple",
+						"happy",
+						"stop",
+						"paper"
+					],
+					"misses": 0,
+					"attempts": 0,
+					"passed": 0,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "answer",
+					"choice": 0
+				},
+				"state": {
+					"stage": "listen",
+					"queue": [
+						"pen",
+						"apple",
+						"happy",
+						"stop",
+						"paper"
+					],
+					"misses": 0,
+					"attempts": 0,
+					"passed": 0,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "answer",
+					"choice": 0
+				},
+				"state": {
+					"stage": "listen",
+					"queue": [
+						"pen",
+						"apple",
+						"happy",
+						"stop",
+						"paper"
+					],
+					"misses": 0,
+					"attempts": 0,
+					"passed": 0,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "answer",
+					"choice": 0
+				},
+				"state": {
+					"stage": "listen",
+					"queue": [
+						"pen",
+						"apple",
+						"happy",
+						"stop",
+						"paper"
+					],
+					"misses": 0,
+					"attempts": 0,
+					"passed": 0,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "answer",
+					"choice": 0
+				},
+				"state": {
+					"stage": "listen",
+					"queue": [
+						"pen",
+						"apple",
+						"happy",
+						"stop",
+						"paper"
+					],
+					"misses": 0,
+					"attempts": 0,
+					"passed": 0,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "to-say"
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"pen",
+						"apple",
+						"happy",
+						"stop",
+						"paper"
+					],
+					"misses": 0,
+					"attempts": 0,
+					"passed": 0,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "later"
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"pen",
+						"apple",
+						"happy",
+						"stop",
+						"paper"
+					],
+					"misses": 0,
+					"attempts": 0,
+					"passed": 0,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "attempt",
+					"verdict": "sound",
+					"score": 30
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"pen",
+						"apple",
+						"happy",
+						"stop",
+						"paper"
+					],
+					"misses": 1,
+					"attempts": 1,
+					"passed": 0,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "attempt",
+					"verdict": "unclear",
+					"score": 40
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"pen",
+						"apple",
+						"happy",
+						"stop",
+						"paper"
+					],
+					"misses": 2,
+					"attempts": 2,
+					"passed": 0,
+					"can_skip": true
+				}
+			},
+			{
+				"event": {
+					"type": "later"
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"apple",
+						"happy",
+						"stop",
+						"paper",
+						"pen"
+					],
+					"misses": 0,
+					"attempts": 2,
+					"passed": 0,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "attempt",
+					"verdict": "passed",
+					"score": 70
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"apple",
+						"happy",
+						"stop",
+						"paper",
+						"pen"
+					],
+					"misses": 0,
+					"attempts": 3,
+					"passed": 1,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "attempt",
+					"verdict": "passed",
+					"score": 90
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"apple",
+						"happy",
+						"stop",
+						"paper",
+						"pen"
+					],
+					"misses": 0,
+					"attempts": 3,
+					"passed": 1,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "advance"
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"happy",
+						"stop",
+						"paper",
+						"pen"
+					],
+					"misses": 0,
+					"attempts": 3,
+					"passed": 1,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "attempt",
+					"verdict": "passed",
+					"score": 80
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"happy",
+						"stop",
+						"paper",
+						"pen"
+					],
+					"misses": 0,
+					"attempts": 4,
+					"passed": 2,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "advance"
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"stop",
+						"paper",
+						"pen"
+					],
+					"misses": 0,
+					"attempts": 4,
+					"passed": 2,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "attempt",
+					"verdict": "passed",
+					"score": 80
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"stop",
+						"paper",
+						"pen"
+					],
+					"misses": 0,
+					"attempts": 5,
+					"passed": 3,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "advance"
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"paper",
+						"pen"
+					],
+					"misses": 0,
+					"attempts": 5,
+					"passed": 3,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "attempt",
+					"verdict": "passed",
+					"score": 80
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"paper",
+						"pen"
+					],
+					"misses": 0,
+					"attempts": 6,
+					"passed": 4,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "advance"
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"pen"
+					],
+					"misses": 0,
+					"attempts": 6,
+					"passed": 4,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "attempt",
+					"verdict": "passed",
+					"score": 80
+				},
+				"state": {
+					"stage": "say",
+					"queue": [
+						"pen"
+					],
+					"misses": 0,
+					"attempts": 7,
+					"passed": 5,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "advance"
+				},
+				"state": {
+					"stage": "boss",
+					"queue": [],
+					"misses": 0,
+					"attempts": 7,
+					"passed": 5,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "attempt",
+					"verdict": "sound",
+					"score": 60
+				},
+				"state": {
+					"stage": "boss",
+					"queue": [],
+					"misses": 1,
+					"attempts": 8,
+					"passed": 5,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "later"
+				},
+				"state": {
+					"stage": "boss",
+					"queue": [],
+					"misses": 1,
+					"attempts": 8,
+					"passed": 5,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "attempt",
+					"verdict": "passed",
+					"score": 66
+				},
+				"state": {
+					"stage": "boss",
+					"queue": [],
+					"misses": 1,
+					"attempts": 9,
+					"passed": 6,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "advance"
+				},
+				"state": {
+					"stage": "done",
+					"queue": [],
+					"misses": 1,
+					"attempts": 9,
+					"passed": 6,
+					"can_skip": false
+				}
+			},
+			{
+				"event": {
+					"type": "attempt",
+					"verdict": "passed",
+					"score": 99
+				},
+				"state": {
+					"stage": "done",
+					"queue": [],
+					"misses": 1,
+					"attempts": 9,
+					"passed": 6,
+					"can_skip": false
+				}
+			}
+		],
+		"result": {
+			"stars": 2,
+			"avg_score": 76
+		}
+	}
+}

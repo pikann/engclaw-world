@@ -97,6 +97,10 @@ func refresh() -> void:
 		node.position = Vector3(at.x, area.floor_height(at), at.y)
 		node.rotation.y = turn
 		node.visible = i != held
+		var plant := Farm.on_plot(piece)
+		if plant:
+			plant.rotation.y = -turn  # its sign faces the same way on every plot
+			node.add_child(plant)
 		add_child(node)
 		_nodes.append(node)
 		if i == held:
@@ -449,3 +453,17 @@ func describe() -> String:
 		"the room inside their house" if room == "home" else "the yard outside their house",
 		"; ".join(here) if not here.is_empty() else "nothing",
 		", ".join(stored) if not stored.is_empty() else "nothing", ", ".join(_marks(room).keys())]
+
+
+## The plot nearest `to` within `reach`, or -1: a planted one, an empty one, or either.
+func plot_near(to: Vector2, reach: float, planted: Variant = null) -> int:
+	var best := -1
+	var list := pieces()
+	for i in list.size():
+		if not Farm.can_hold(list[i].id) or (planted != null and list[i].has("crop") != planted):
+			continue
+		var away := Vector2(list[i].x, list[i].z).distance_to(to)
+		if away < reach:
+			reach = away
+			best = i
+	return best

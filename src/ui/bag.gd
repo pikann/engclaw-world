@@ -195,7 +195,7 @@ func _slot(id: String, at: Vector2) -> Control:
 	cell.gui_input.connect(func(event: InputEvent) -> void:
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			pick.call_deferred(id))  # this slot is replaced, so not while it is handling the click
-	cell.add_child(_picture(ART + id + ".png", Vector2(12, 12), Vector2(64, 64)))
+	cell.add_child(_picture(Inventory.picture(id), Vector2(12, 12), Vector2(64, 64)))
 	if Inventory.catalogue()[id].kind in ["outfit", "thing"]:
 		return cell  # one of each: nothing to count
 	var count := PanelContainer.new()
@@ -234,10 +234,11 @@ func _draw_picked() -> void:
 	frame.custom_minimum_size = Vector2(128, 128)
 	frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	frame.add_child(_picture(ART + "frame.png", Vector2(-6, -6), Vector2(140, 140)))
-	frame.add_child(_picture(ART + picked + ".png", Vector2(16, 16), Vector2(96, 96)))
+	frame.add_child(_picture(Inventory.picture(picked), Vector2(16, 16), Vector2(96, 96)))
 	column.add_child(frame)
 	column.add_child(_line(item.name, 23, Style.INK))
-	column.add_child(_line(item.ipa, 14, Style.SOFT))
+	if item.has("ipa"):  # how the word for a thing sounds; a seed or harvest is known by its plant
+		column.add_child(_line(item.ipa, 14, Style.SOFT))
 	var hear := Style.button([Style.label("Hear it", 16), Style.key("R")], Color.WHITE)
 	hear.name = "hear"
 	hear.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

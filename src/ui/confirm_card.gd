@@ -12,6 +12,9 @@ var _acorns := 0
 var _yes := "Buy"
 var _done := false
 var aside := false  # to the right, so the player stays in sight
+var earning := false  # the player is selling: the price is what they get
+var materials: Array[Control] = []  # what it takes besides acorns, shown in a row with the price
+var free_note := "Your welcome voucher pays for it."  # shown when the price is nothing
 
 
 func _init(picture: Texture2D, title: String, about: String, price: int, acorns: int, yes := "Buy") -> void:
@@ -60,10 +63,17 @@ func _ready() -> void:
 	var cost := PanelContainer.new()
 	cost.add_theme_stylebox_override("panel", Style.box(Color.WHITE, 24, Vector3(16, 5, 5)))
 	cost.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	cost.add_child(Style.acorns(str(_price), 24))
+	var paid := HBoxContainer.new()
+	paid.add_theme_constant_override("separation", 12)
+	var coins := Style.acorns(str(_price), 24)
+	coins.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	paid.add_child(coins)
+	for mark in materials:
+		paid.add_child(mark)
+	cost.add_child(paid)
 	column.add_child(cost)
-	column.add_child(_line("Your welcome voucher pays for it." if _price == 0
-		else "You have %d. After buying: %d" % [_acorns, _acorns - _price], 15, Style.SOFT))
+	column.add_child(_line("You have %d. After selling: %d" % [_acorns, _acorns + _price] if earning
+		else free_note if _price == 0 else "You have %d. After buying: %d" % [_acorns, _acorns - _price], 15, Style.SOFT))
 
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER

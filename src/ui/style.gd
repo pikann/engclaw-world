@@ -42,6 +42,16 @@ static func shadowed(style: StyleBoxFlat) -> StyleBoxFlat:
 	return style
 
 
+## Gives every hover card in the game the game's look, once.
+static func dress_tooltips() -> void:
+	var theme := ThemeDB.get_default_theme()  # the screens hang on plain nodes, so no theme of ours reaches them
+	theme.set_stylebox("panel", "TooltipPanel", box(CREAM, 14, Vector3(10, 4, 4), 6))
+	theme.set_font("font", "TooltipLabel", font())
+	theme.set_font_size("font_size", "TooltipLabel", 15)
+	theme.set_color("font_color", "TooltipLabel", INK)
+	theme.set_color("font_shadow_color", "TooltipLabel", Color.TRANSPARENT)
+
+
 static func label(text: String, size := 18, color := INK) -> Label:
 	var node := Label.new()
 	node.text = text
@@ -67,6 +77,52 @@ static func acorns(amount: String, size := 18) -> HBoxContainer:
 	number.name = "amount"
 	row.add_child(number)
 	return row
+
+
+## What says, hovered, what it is: a name, how to come by it, and how things stand.
+class Hinted extends Control:
+	var title := ""
+	var about := ""
+	var note := ""
+	var warn := false  # the note is bad news
+
+	func _make_custom_tooltip(_for_text: String) -> Object:
+		var card := VBoxContainer.new()
+		card.add_theme_constant_override("separation", 0)
+		card.add_child(Style.label(title, 17))
+		card.add_child(Style.label(about, 13, Style.SOFT))
+		card.add_child(Style.label(note, 13, Style.RED if warn else Style.TEAL))
+		return card
+
+
+## A material wanted, to stand in a row with a price: its picture, and under it how many the player
+## has of how many it takes, in red when that is not enough.
+static func material(picture: Texture2D, have: int, need: int) -> Hinted:
+	var node := Hinted.new()
+	node.custom_minimum_size = Vector2(56, 74)
+	node.mouse_filter = Control.MOUSE_FILTER_PASS  # for the tooltip
+	var art := TextureRect.new()
+	art.texture = picture
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.size = Vector2(56, 56)
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	node.add_child(art)
+	var count := PanelContainer.new()
+	var short := have < need
+	var back := box(PINK if short else CREAM, 9, Vector3(3, -3, -3), 2)
+	back.set_border_width_all(2)
+	count.add_theme_stylebox_override("panel", back)
+	var number := label("%d/%d" % [have, need], 12, RED if short else INK)
+	number.name = "count"
+	count.add_child(number)
+	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var under := CenterContainer.new()
+	under.position = Vector2(0, 56)
+	under.size = Vector2(56, 18)
+	under.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	under.add_child(count)
+	node.add_child(under)
+	return node
 
 
 ## A key cap, such as the V in "Hold V to talk".

@@ -205,7 +205,7 @@ func _thing(id: String, size: Vector2) -> Control:
 		picture = dash
 	else:
 		var art := TextureRect.new()
-		art.texture = load("res://assets/ui/bag/%s.png" % id)
+		art.texture = load(Inventory.picture(id))
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		picture = art

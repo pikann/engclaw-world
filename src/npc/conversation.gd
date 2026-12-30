@@ -28,6 +28,7 @@ var _held := false
 var _turn := 0          # a newer turn, or leaving, makes older ones stop
 var _asked := 0         # tells a late voice that its question is already answered
 var _player := AudioStreamPlayer.new()
+var _aside := AudioStreamPlayer.new()  # the player's own sentence, said or played back
 var _pitch := 1.0       # how far the character's voice is raised or lowered
 
 
@@ -40,6 +41,7 @@ func _ready() -> void:
 	_pitch = float(npc.voice.get("pitch", 1.0))
 	_player.pitch_scale = _pitch
 	add_child(_player)
+	add_child(_aside)
 	_player.finished.connect(_on_voice_finished)
 	api.event.connect(_on_event)
 
@@ -64,6 +66,7 @@ func press() -> void:
 	_turn += 1  # talking interrupts whatever the character was doing
 	var turn := _turn
 	_player.stop()
+	_aside.stop()  # it must not be heard by the microphone
 	error = ""
 	_set_state(State.LISTENING)
 	var started := await api.start_take()
@@ -137,8 +140,9 @@ func _ask_score() -> void:
 ## The character asks about a purchase, aloud and in the caption, while the confirm card waits.
 ## The line is the game's own, so it is there at once and always names the right price. It is not
 ## part of the history: the model hears what came of it from the tool.
-func ask_about(item: String, price: int) -> void:
-	var lines := npc.asking_free if price == 0 and not npc.asking_free.is_empty() else npc.asking
+func ask_about(item: String, price: int, earning := false) -> void:
+	var lines := npc.offering if earning else npc.asking_free if price == 0 and not npc.asking_free.is_empty() \
+		else npc.asking
 	var line: String = lines.get(_language, lines.get("en", ""))
 	if line == "":
 		return
@@ -162,15 +166,26 @@ func stop_asking() -> void:
 
 
 ## Says a sentence, so the player can hear how it sounds: in their practice voice, the one they are
-## scored against, not the character's.
-func say(text: String) -> void:
-	var spoken := await api.speak(text)
-	if spoken.ok:
-		var player := AudioStreamPlayer.new()
-		add_child(player)
-		player.stream = spoken.stream
-		player.finished.connect(player.queue_free)
-		player.play()
+## scored against, not the character's. Gives the clip that started, or null.
+func say(text: String) -> AudioStream:
+	return _play_aside(await api.speak(text))
+
+
+## Plays the player's own recording of what they last said.
+func play_mine() -> AudioStream:
+	if take_id == "":
+		return null
+	return _play_aside(await api.take_audio(take_id))
+
+
+func _play_aside(result: Dictionary) -> AudioStream:
+	if not result.ok or state == State.LISTENING:
+		return null
+	_player.stop()
+	_on_voice_finished()
+	_aside.stream = result.stream
+	_aside.play()
+	return result.stream
 
 
 ## `text` in the character's own voice. The player raises or lowers it by the voice's pitch, which
@@ -282,5 +297,6 @@ static func explain(code: String) -> String:
 		"NOTHING_HEARD": "I didn't catch anything. Hold V and try again.",
 		"ALREADY_RECORDING": "Another recording is running in Engclaw.",
 		"UNREACHABLE": "The game is not connected to Engclaw.",
+		"OLD_ENGCLAW": "This Engclaw is too old for lessons. Update it.",
 		"NOT_FOUND": "This Engclaw is too old for conversations. Update it.",
 	}.get(code, "Something went wrong. Try again.")

@@ -17,6 +17,7 @@ var voice := {}     # {"id": a voice of Engclaw, "speed": 1 is its own pace, "pi
 					# "waver": how far the pitch trembles, for the old}
 var asking := {}  # language -> what they say while the player decides on {item} at {price}
 var asking_free := {}  # the same, for when a voucher pays
+var offering := {}     # the same, when they offer {price} for the player's {item}
 var shop := ""  # where they serve: "cafe", "barber" or "clothing"
 var tools: Array = []  # what they may ask the game to do, as JSON schemas
 var phone := {}     # {"role", "tools"}: who they are and what they can do when rung up, for those who can be
@@ -37,6 +38,7 @@ static func load_file(path: String) -> Npc:
 	npc.voice = data.get("voice", {})
 	npc.asking = data.get("asking", {})
 	npc.asking_free = data.get("asking_free", {})
+	npc.offering = data.get("offering", {})
 	npc.shop = data.get("shop", "")
 	npc.tools = data.get("tools", [])
 	npc.phone = data.get("phone", {})

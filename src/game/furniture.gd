@@ -58,17 +58,28 @@ static func materials_of(id: String) -> Dictionary:
 	return data().sold[id].materials
 
 
-## "4 cotton and 2 hardwood gourds"
+## "2 melons and 1 tomato"
 static func words(materials: Dictionary) -> String:
-	var parts: Array = materials.keys().map(func(id: String) -> String:
-		var count := int(materials[id])
-		var name := name_of(id)
-		if count > 1 and name in ["hardwood gourd", "dye flower"]:
-			name += "s"
-		return "%d %s" % [count, name])
+	var parts: Array = materials.keys().map(func(id: String) -> String: return Farm.amount(id, int(materials[id])))
 	if parts.size() < 2:
 		return "".join(parts)
 	return ", ".join(parts.slice(0, -1)) + " and " + parts[-1]
+
+
+## What a piece takes, as pictures to stand beside its price.
+static func material_marks(id: String, inventory: Inventory) -> Array[Control]:
+	var marks: Array[Control] = []
+	var needed := materials_of(id)
+	for material: String in needed:
+		var mark := Style.material(load(Inventory.picture(material)), inventory.how_many(material), int(needed[material]))
+		mark.name = "need_" + material
+		mark.title = Inventory.catalogue()[material].name
+		mark.about = "Grow it from the %s, sold by Barnaby." % Farm.seed_name(Farm.grown_from(material))
+		mark.note = "You have %d. This takes %d." % [inventory.how_many(material), int(needed[material])]
+		mark.warn = inventory.how_many(material) < int(needed[material])
+		mark.tooltip_text = mark.title  # there is no hover card without one
+		marks.append(mark)
+	return marks
 
 
 ## The materials still wanted for a piece: {material: how many more}.
@@ -117,7 +128,7 @@ static func _listing(id: String, inventory: Inventory) -> Dictionary:
 ## The `list_furniture` tool: everything, or one kind of it, a tab of the catalogue.
 static func list(inventory: Inventory, kind := "") -> Dictionary:
 	var materials := {}
-	for id: String in data().starting_materials:
+	for id: String in inventory.ids("farm").filter(Farm.is_harvest):
 		materials[name_of(id)] = inventory.how_many(id)
 	var ids: Array = data().sold.keys()
 	var of_kind := ids.filter(func(id: String) -> bool: return data().sold[id].tab == kind)
@@ -138,7 +149,7 @@ static func request_materials(said: String, inventory: Inventory) -> Dictionary:
 	var needs := words(materials_of(id))
 	return {"item": name_of(id), "needs": needs if needs != "" else "no materials", "player_has": have,
 		"still_missing": words(short) if not short.is_empty() else "nothing",
-		"note": "Materials are grown in the yard once planting opens; it is not open yet."}
+		"note": "Each material grows from the seed of its own sound: the player buys it from Barnaby, plants it in the yard outside their house and harvests it."}
 
 
 ## The `sell_furniture` tool. `confirm` is a Callable(id) -> bool that asks the player; acorns and

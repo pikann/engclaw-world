@@ -16,7 +16,6 @@ var _tiles := {}  # id -> Button
 var _tabs := {}   # id -> Button
 var _grid := GridContainer.new()
 var _name := Style.label("", 17)
-var _needs := Style.label("", 14, Style.SOFT)
 var _price := HBoxContainer.new()
 var _buy: Button
 
@@ -63,12 +62,11 @@ func _ready() -> void:
 	_grid.custom_minimum_size = Vector2(0, 3 * 74 + 2 * 8)  # three rows, whatever the tab
 	column.add_child(_grid)
 	column.add_child(_name)
-	_needs.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_needs.custom_minimum_size = Vector2(WIDTH - 40, 38)
-	column.add_child(_needs)
 	var foot := HBoxContainer.new()
 	column.add_child(foot)
 	_price.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_price.custom_minimum_size = Vector2(0, 74)  # the same with or without materials
+	_price.add_theme_constant_override("separation", 8)
 	foot.add_child(_price)
 	_buy = Style.button([Style.label("Buy", 15, Color.WHITE), Style.key("Enter")], Style.TEAL)
 	_buy.name = "do"
@@ -86,7 +84,7 @@ static func piece_tile(id: String, picture: Vector2) -> Button:
 	tile.custom_minimum_size = picture + Vector2(0, 22)
 	tile.tooltip_text = Inventory.catalogue()[id].name
 	var art := TextureRect.new()
-	art.texture = load("res://assets/ui/bag/%s.png" % id)
+	art.texture = load(Inventory.picture(id))
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	art.position = Vector2(4, 4)
@@ -160,21 +158,17 @@ func _draw() -> void:
 		light(_tiles[id], id == picked)
 	var stored := inventory.how_many(picked)
 	_name.text = str(Inventory.catalogue()[picked].name) + ("  ·  %d in storage" % stored if stored > 0 else "")
-	var needed := Furniture.materials_of(picked)
-	var have := {}
-	for material: String in needed:
-		have[material] = inventory.how_many(material)
 	var price := Furniture.price_of(picked)
 	var short := Furniture.missing(picked, inventory)
-	_needs.text = "Needs %s. You have %s." % [Furniture.words(needed), Furniture.words(have)] if not needed.is_empty() \
-		else "Needs no materials."
-	if price > inventory.acorns:
-		_needs.text += " You need %d more acorns." % (price - inventory.acorns)
-	elif not short.is_empty():
-		_needs.text += " You need %s more." % Furniture.words(short)
 	for child in _price.get_children():
 		_price.remove_child(child)
 		child.queue_free()
-	_price.add_child(Style.acorns(str(price), 20))
+	var coins := Style.acorns(str(price), 20)
+	coins.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if price > inventory.acorns:
+		(coins.get_node("amount") as Label).add_theme_color_override("font_color", Style.RED)
+	_price.add_child(coins)
+	for mark in Furniture.material_marks(picked, inventory):
+		_price.add_child(mark)
 	_buy.disabled = price > inventory.acorns or not short.is_empty()
 	_buy.modulate.a = 0.5 if _buy.disabled else 1.0

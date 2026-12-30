@@ -23,8 +23,8 @@ besides them, only the bag works so far; `godot --path . -- --sample-bag` fills 
 A new player wakes up in their attic room. The front door leads to the yard, and the gate to the
 town square. **H** brings you home again.
 
-Order from Mia by voice and confirm the card to buy. A new player has 50 acorns, with no way to earn
-more yet. Acorns, the bag, the player's look and where the furniture stands are saved in `save.json` in
+Order from Mia by voice and confirm the card to buy. A new player has 50 acorns, and earns more by
+selling what they grow. Acorns, the bag, the player's look and where the furniture stands are saved in `save.json` in
 Godot's user folder.
 
 **Theo** at the barber's changes skin tone, hair, hair colour, beard, eyes, eyebrows and mouth, and **Lulu** at the
@@ -38,8 +38,10 @@ Things.
 
 **Juno** at the furniture store sells things for the house and the yard, for acorns and materials:
 chairs, sofas and lamps, trees, bushes and flowers, rocks, benches, street lamps and mailboxes, paving
-and farm plots. Ask what there is, what something needs, or to see the catalogue. Materials will be
-grown in the yard; until then a player starts with a pile of them. A new player's 50 acorns buy only
+and farm plots. Ask what there is, what something needs, or to see the catalogue. Materials are
+grown in the yard, and a piece asks for particular ones: a sofa takes melons, mangoes and tomatoes,
+so furnishing a home takes practising the sounds. Every sound is wanted by something
+(`data/furniture.json`). A player also starts with some. A new player's 50 acorns buy only
 the cheapest things, such as a square of paving or a plot; `--sample-bag` gives 5000 to try it with.
 
 At home and in the yard, **F** (or Arrange) lets you furnish the place. Everything that stands there to
@@ -47,13 +49,23 @@ begin with can be moved too, down to the trees and the paving; only the house, t
 stay. Click a piece to pick it up, or one in storage, and click again to put it down; **R** or a right
 click turns it, **X** puts it away, dragging turns the view, **WASD** pans and **Esc** lets go or
 finishes. Square paving and plots keep to a grid, so squares side by side make a path or a field; nothing can
-stand on a plot, which is for planting (not open yet).
+stand on a plot, which is for planting, and a planted plot can be moved but not put away.
+
+**Planting.** **Barnaby** at the seed shop sells a seed for each of the 39 English sounds, and buys what you
+grow. Ask him, or click a seed and buy it. At home, press **E** at a plot in the yard to plant one, then grow
+it by speaking: hear a word and pick which of two it was, say each word, then a sentence with them in it.
+**Mouth & tongue** shows how each sound is made, and **T** puts it away. The plant grows as you go and waits
+as long as you like; harvest it for one to three stars and two to four of its plant. Each sound has a
+plant of its own: thistles for “th”, strawberries for “s”. A sound you have harvested
+once needs only two words and the sentence. **Grandpa Moss** in the town square explains it all. Judging a
+sound needs an Engclaw that can score one (ENGC-361), which is not released yet; the fake server can.
 
 To do it by voice, ring Juno with **J**, hold **V** and say where things go, such as "put the sofa under
 the window". You can buy from her on the phone too.
 
 Walk up to anyone and press **E** to talk. Hold **V** to speak; **R** replays, **C** hides captions, **F** shows
-how you said it and **Esc** leaves. Real replies need an Engclaw that serves `/v1/chat`, which is not
+how you said it: the words heard, the sounds that came out differently, the mouth and tongue for them, and
+your own recording with **P**, also in a lesson. **Esc** leaves. Real replies need an Engclaw that serves `/v1/chat`, which is not
 released yet; the fake server has a short script instead. Each character's own voice needs an Engclaw whose
 `/v1/speak` takes `voice` and `speed`; an older one reads everyone in your practice voice, and Mandarin is
 always read by the system's voice. Either way the game raises or lowers the pitch for children, the old and
@@ -101,15 +113,17 @@ godot --headless --path . --export-release Linux build/EngclawWorld.x86_64
 | Folder | What is in it |
 | --- | --- |
 | `data/npcs` | The townsfolk, one file each: their look, what they are doing, where they work or stand, who they are and how they talk, their voice and their tools |
+| `data/sounds.json`, `data/articulation.json` | The 39 sound lessons, and how the mouth and tongue move, written by `bun tools/build_sounds.ts` from Engclaw's |
 | `data/looks.json` | What the player can look like, and what each costs |
 | `data/parts.json` | How the character parts are built, and those only the townsfolk wear |
 | `data/crowd.json` | How the guests and stand-ins look |
 | `data/rules.json` | What every character is told by the AI: the rules, the player's level, the opening |
 | `data/furniture.json` | What Juno sells and what each piece costs, and how the house and yard start out |
+| `data/farm.json` | Seed and harvest prices, the plant of each sound, and how to make each sound |
 | `src/api` | The Local API client and the fake server |
 | `src/npc` | Conversations |
-| `src/ui` | The talk screen, the task bar, the bag, the style book, the catalogue and the arranging panel |
-| `src/game` | What the player owns, the save, the shop, the wardrobe and the furniture |
+| `src/ui` | The talk screen, the task bar, the bag, the style book, the catalogue, the arranging panel, the seed counter, the lesson and the mouth and tongue panel |
+| `src/game` | What the player owns, the save, the shop, the wardrobe, the furniture, the plants and their lessons |
 | `src/world` | The player, the camera and the areas you can walk in |
 | `src/dev` | Developer screens, not part of the game |
 | `assets` | Models, textures, fonts and sounds; each one listed in `ASSET_LICENSES.md` |

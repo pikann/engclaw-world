@@ -8,6 +8,11 @@ const WS_GUID := "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 ## What the player "says" in every recording.
 var heard := "Could I have a coffee, please?"
 var score := 82
+var miss_sound := false  # the lesson sound is not heard
+var missed_words := [0]   # the words it is missed in
+var mistakes := []        # the sounds that came out as others, in a score
+var wrong_words := []     # the words a score flags
+var sounds_of := {}       # word -> its phones, where "h", "aɪ" will not do
 ## Set to an error code, such as MODEL_MISSING, to make speech requests fail.
 var fail_with := ""
 ## What was last asked to be said: {"text", "voice", "speed"}.
@@ -99,9 +104,21 @@ func _route(tcp: StreamPeerTCP, method: String, path: String, body: Variant) -> 
 		if not _takes.has(parts[1]):
 			_reply(tcp, 404, {"error": "NO_TAKE", "message": "no such recording"})
 			return
-		_reply(tcp, 200, {"score": score, "heard": heard, "wordsWithErrors": []})
+		var result := {"score": score, "heard": heard, "wordsWithErrors": wrong_words, "mistakes": mistakes}
+		if body.has("sound"):
+			result["sound"] = {"total": 2, "hits": 0 if miss_sound else 2,
+				"heardInstead": "s" if miss_sound else null, "missedWords": missed_words if miss_sound else []}
+		_reply(tcp, 200, result)
+	elif method == "GET" and parts.size() == 3 and parts[2] == "audio":
+		if not _takes.has(parts[1]):
+			_reply(tcp, 404, {"error": "NO_TAKE", "message": "no such recording"})
+			return
+		_send_bytes(tcp, 200, "audio/wav", _beep())
 	elif method == "POST" and path == "/v1/chat":
 		_reply(tcp, 200, _chat(body.messages, body.get("tools", [])))
+	elif method == "POST" and path == "/v1/phonemize":
+		var words: Array = Array(str(body.text).split(" ", false))
+		_reply(tcp, 200, {"words": words.map(func(w: String) -> Dictionary: return {"word": w, "phones": sounds_of.get(w.to_lower().rstrip(".,!?"), ["h", "aɪ"])})})
 	elif method == "POST" and path == "/v1/speak":
 		last_spoken = body
 		_send_bytes(tcp, 200, "audio/wav", _beep())
@@ -115,6 +132,8 @@ func _chat(messages: Array, tools: Array) -> Dictionary:
 	var last: Dictionary = messages[-1]
 	var phone := tools.any(func(one: Dictionary) -> bool: return one.name == "place_item")
 	var furniture := tools.any(func(one: Dictionary) -> bool: return one.name == "sell_furniture")
+	if last.role == "tool" and last.result.has("open") and tools.any(func(one: Dictionary) -> bool: return one.name == "sell_seed"):
+		return {"text": "Ho ho! Fine seeds. Which sound would you like?"}
 	if last.role == "tool" and last.result.has("open"):
 		return {"text": "Here you are. I think something warm would suit you."}
 	if last.role == "tool" and phone and last.result.has("done"):
@@ -128,6 +147,14 @@ func _chat(messages: Array, tools: Array) -> Dictionary:
 		return {"text": "All done. You look wonderful!" if last.result.done else "No rush. Shall we try something else?"}
 	if last.role == "tool" and last.result.has("wearing_to_look"):
 		return {"text": "That suits you! Shall I wrap it up?"}
+	if last.role == "tool" and last.result.has("player_has") and last.result.has("bought"):
+		return {"text": "Which one? You have %s." % ", ".join(last.result.player_has)}
+	if last.role == "tool" and last.result.has("bought"):
+		return {"text": "Ho ho! A fine trade." if last.result.bought else "No trade today, then."}
+	if last.role == "tool" and last.result.has("steps"):
+		return {"text": "First, a seed from Barnaby."}
+	if last.role == "tool" and last.result.has("crops"):
+		return {"text": "You have %d growing." % last.result.crops.size()}
 	if last.role == "tool" and last.result.has("sold"):
 		return {"text": "Here is your %s. Enjoy!" % last.result.item if last.result.sold
 			else "No problem. Can I get you anything else?"}
@@ -145,6 +172,15 @@ func _chat(messages: Array, tools: Array) -> Dictionary:
 		return {"toolCall": {"id": "call-%d" % messages.size(), "name": tool, "arguments": arguments}}
 	if phone or furniture:
 		return _furniture_chat(said, call, phone)
+	var has := func(name: String) -> bool: return tools.any(func(one: Dictionary) -> bool: return one.name == name)
+	var bare := said.replace("?", "").replace(".", "").replace("!", "")
+	if has.call("sell_seed") and "buy" in bare and "seed" in bare:
+		return call.call("sell_seed", {"sound": bare.get_slice("seed", 0).get_slice("buy", 1).strip_edges()
+			.trim_prefix("a ").trim_prefix("the ")})
+	if has.call("buy_harvest") and "sell" in bare:
+		return call.call("buy_harvest", {"plant": bare.get_slice("sell", 1).replace(" my ", "").strip_edges()})
+	if has.call("explain_plot") and "plant" in bare:
+		return call.call("check_crop" if "my plant" in bare else "explain_plot", {})
 	if "cut it" in said or "keep it" in said:
 		return call.call("apply_haircut", {})
 	var wanted := {}

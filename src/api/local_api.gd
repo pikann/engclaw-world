@@ -56,9 +56,15 @@ func stop_take(id: String) -> Dictionary:
 	return await _json(HTTPClient.METHOD_DELETE, "/v1/takes/" + id)
 
 
-## Scores a finished recording against a text. Returns {"score", "heard", "wordsWithErrors"}.
-func score(id: String, text: String) -> Dictionary:
-	return await _json(HTTPClient.METHOD_POST, "/v1/takes/%s/score" % id, {"text": text})
+## Scores a finished recording against a text. Returns {"score", "heard", "wordsWithErrors"}, and
+## "mistakes": [{"position", "word", "expected", "heard"}] for the sounds that came out as others, and
+## with `sound`, a phone, also "sound": {"total", "hits", "heardInstead", "missedWords"}. An Engclaw
+## without ENGC-361 leaves both out.
+func score(id: String, text: String, sound := "") -> Dictionary:
+	var body := {"text": text}
+	if sound != "":
+		body["sound"] = sound
+	return await _json(HTTPClient.METHOD_POST, "/v1/takes/%s/score" % id, body)
 
 
 ## One turn with the AI provider: {"text"}, or {"toolCall": {"id", "name", "arguments"}} to run first.
@@ -69,6 +75,11 @@ func chat(system: String, messages: Array, tools: Array) -> Dictionary:
 	return await _json(HTTPClient.METHOD_POST, "/v1/chat", body)
 
 
+## The sounds of each word of a line: {"words": [{"word", "phones"}]}. Needs ENGC-361 in Engclaw.
+func phonemize(text: String) -> Dictionary:
+	return await _json(HTTPClient.METHOD_POST, "/v1/phonemize", {"text": text})
+
+
 ## Returns {"stream": AudioStreamWAV} with the text spoken, by `voice` (else the player's practice
 ## voice) at `speed` times its own pace. An Engclaw without ENGC-378 ignores both.
 func speak(text: String, voice := "", speed := 1.0) -> Dictionary:
@@ -77,7 +88,15 @@ func speak(text: String, voice := "", speed := 1.0) -> Dictionary:
 		body["voice"] = voice
 	if speed != 1.0:
 		body["speed"] = speed
-	var reply := await _send(HTTPClient.METHOD_POST, "/v1/speak", body)
+	return _audio(await _send(HTTPClient.METHOD_POST, "/v1/speak", body))
+
+
+## The player's own finished recording: {"stream": AudioStreamWAV}. Needs ENGC-361 in Engclaw.
+func take_audio(id: String) -> Dictionary:
+	return _audio(await _send(HTTPClient.METHOD_GET, "/v1/takes/%s/audio" % id))
+
+
+func _audio(reply: Dictionary) -> Dictionary:
 	if not reply.ok:
 		return reply
 	var stream := AudioStreamWAV.load_from_buffer(reply.body)

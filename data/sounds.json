@@ -1,0 +1,5236 @@
+{
+	"rules": {
+		"listen_rounds": 5,
+		"correct_score": 50,
+		"sentence_hit_ratio": 0.75,
+		"skip_after_misses": 2,
+		"stars": {
+			"three": {
+				"min_listen": 4,
+				"extra_attempts": 2
+			},
+			"two": {
+				"min_listen": 3,
+				"extra_attempts": 6
+			}
+		}
+	},
+	"sounds": [
+		{
+			"id": "p",
+			"family": "pop",
+			"phone": "p",
+			"ipa": "p",
+			"example": "pen",
+			"pairs": [
+				[
+					"pen",
+					"Ben"
+				],
+				[
+					"pat",
+					"bat"
+				],
+				[
+					"pea",
+					"bee"
+				],
+				[
+					"cap",
+					"cab"
+				]
+			],
+			"words": [
+				"pen",
+				"apple",
+				"happy",
+				"stop",
+				"paper"
+			],
+			"sentence": "Please put the pink pen in the paper cup."
+		},
+		{
+			"id": "b",
+			"family": "pop",
+			"phone": "b",
+			"ipa": "b",
+			"example": "bed",
+			"pairs": [
+				[
+					"bat",
+					"pat"
+				],
+				[
+					"bin",
+					"pin"
+				],
+				[
+					"bear",
+					"pear"
+				],
+				[
+					"back",
+					"pack"
+				]
+			],
+			"words": [
+				"big",
+				"baby",
+				"job",
+				"table",
+				"about"
+			],
+			"sentence": "Bob bought a big blue bag."
+		},
+		{
+			"id": "t",
+			"family": "pop",
+			"phone": "t",
+			"ipa": "t",
+			"example": "ten",
+			"pairs": [
+				[
+					"ten",
+					"den"
+				],
+				[
+					"tie",
+					"die"
+				],
+				[
+					"town",
+					"down"
+				],
+				[
+					"seat",
+					"seed"
+				]
+			],
+			"words": [
+				"ten",
+				"stop",
+				"cat",
+				"time",
+				"hotel"
+			],
+			"sentence": "Tom took two tickets to town."
+		},
+		{
+			"id": "d",
+			"family": "pop",
+			"phone": "d",
+			"ipa": "d",
+			"example": "dog",
+			"pairs": [
+				[
+					"door",
+					"tore"
+				],
+				[
+					"dime",
+					"time"
+				],
+				[
+					"bad",
+					"bat"
+				],
+				[
+					"dry",
+					"try"
+				]
+			],
+			"words": [
+				"dog",
+				"dinner",
+				"today",
+				"bread",
+				"window"
+			],
+			"sentence": "Dad did the dishes after dinner."
+		},
+		{
+			"id": "k",
+			"family": "pop",
+			"phone": "k",
+			"ipa": "k",
+			"example": "cat",
+			"pairs": [
+				[
+					"coat",
+					"goat"
+				],
+				[
+					"came",
+					"game"
+				],
+				[
+					"class",
+					"glass"
+				],
+				[
+					"back",
+					"bag"
+				]
+			],
+			"words": [
+				"cat",
+				"key",
+				"school",
+				"back",
+				"kitchen"
+			],
+			"sentence": "Kate can cook a quick cake."
+		},
+		{
+			"id": "g",
+			"family": "pop",
+			"phone": "ɡ",
+			"ipa": "ɡ",
+			"example": "go",
+			"pairs": [
+				[
+					"gold",
+					"cold"
+				],
+				[
+					"gap",
+					"cap"
+				],
+				[
+					"bag",
+					"back"
+				],
+				[
+					"goat",
+					"coat"
+				]
+			],
+			"words": [
+				"go",
+				"green",
+				"again",
+				"big",
+				"tiger"
+			],
+			"sentence": "The girl got a big green bag."
+		},
+		{
+			"id": "m",
+			"family": "hum",
+			"phone": "m",
+			"ipa": "m",
+			"example": "map",
+			"pairs": [
+				[
+					"map",
+					"nap"
+				],
+				[
+					"mine",
+					"nine"
+				],
+				[
+					"might",
+					"night"
+				],
+				[
+					"some",
+					"sun"
+				]
+			],
+			"words": [
+				"map",
+				"summer",
+				"home",
+				"money",
+				"time"
+			],
+			"sentence": "My mom made some warm milk."
+		},
+		{
+			"id": "n",
+			"family": "hum",
+			"phone": "n",
+			"ipa": "n",
+			"example": "net",
+			"pairs": [
+				[
+					"night",
+					"might"
+				],
+				[
+					"net",
+					"met"
+				],
+				[
+					"nice",
+					"mice"
+				],
+				[
+					"sun",
+					"some"
+				]
+			],
+			"words": [
+				"net",
+				"nine",
+				"dinner",
+				"sun",
+				"funny"
+			],
+			"sentence": "Nine new nurses came in at noon."
+		},
+		{
+			"id": "ng",
+			"family": "hum",
+			"phone": "ŋ",
+			"ipa": "ŋ",
+			"example": "sing",
+			"pairs": [
+				[
+					"sing",
+					"sin"
+				],
+				[
+					"thing",
+					"thin"
+				],
+				[
+					"wing",
+					"win"
+				],
+				[
+					"rang",
+					"ran"
+				]
+			],
+			"words": [
+				"sing",
+				"long",
+				"ring",
+				"morning",
+				"singer"
+			],
+			"sentence": "The young singer is singing a long song."
+		},
+		{
+			"id": "h",
+			"family": "hum",
+			"phone": "h",
+			"ipa": "h",
+			"example": "hat",
+			"pairs": [
+				[
+					"hat",
+					"at"
+				],
+				[
+					"heat",
+					"eat"
+				],
+				[
+					"hair",
+					"air"
+				],
+				[
+					"hold",
+					"old"
+				]
+			],
+			"words": [
+				"hat",
+				"house",
+				"ahead",
+				"happy",
+				"behind"
+			],
+			"sentence": "Harry has a house on a high hill."
+		},
+		{
+			"id": "w",
+			"family": "hum",
+			"phone": "w",
+			"ipa": "w",
+			"example": "wet",
+			"pairs": [
+				[
+					"wet",
+					"vet"
+				],
+				[
+					"west",
+					"vest"
+				],
+				[
+					"wine",
+					"vine"
+				],
+				[
+					"wail",
+					"veil"
+				]
+			],
+			"words": [
+				"wet",
+				"window",
+				"away",
+				"queen",
+				"sweet"
+			],
+			"sentence": "We will wash the windows on Wednesday."
+		},
+		{
+			"id": "y",
+			"family": "hum",
+			"phone": "j",
+			"ipa": "j",
+			"example": "yes",
+			"pairs": [
+				[
+					"yet",
+					"jet"
+				],
+				[
+					"yolk",
+					"joke"
+				],
+				[
+					"year",
+					"ear"
+				],
+				[
+					"yam",
+					"jam"
+				]
+			],
+			"words": [
+				"yes",
+				"yellow",
+				"you",
+				"music",
+				"young"
+			],
+			"sentence": "Did you use your yellow cup yesterday?"
+		},
+		{
+			"id": "l",
+			"family": "hum",
+			"phone": "l",
+			"ipa": "l",
+			"example": "leaf",
+			"pairs": [
+				[
+					"light",
+					"right"
+				],
+				[
+					"lock",
+					"rock"
+				],
+				[
+					"glass",
+					"grass"
+				],
+				[
+					"collect",
+					"correct"
+				]
+			],
+			"words": [
+				"leaf",
+				"light",
+				"yellow",
+				"family",
+				"hello"
+			],
+			"sentence": "Lucy likes the little yellow lamp."
+		},
+		{
+			"id": "r",
+			"family": "hum",
+			"phone": "ɹ",
+			"ipa": "ɹ",
+			"example": "red",
+			"pairs": [
+				[
+					"right",
+					"light"
+				],
+				[
+					"read",
+					"lead"
+				],
+				[
+					"rice",
+					"lice"
+				],
+				[
+					"fry",
+					"fly"
+				]
+			],
+			"words": [
+				"red",
+				"run",
+				"sorry",
+				"green",
+				"tree"
+			],
+			"sentence": "Rita ran around the green tree."
+		},
+		{
+			"id": "f",
+			"family": "hiss",
+			"phone": "f",
+			"ipa": "f",
+			"example": "fan",
+			"pairs": [
+				[
+					"fan",
+					"van"
+				],
+				[
+					"fine",
+					"vine"
+				],
+				[
+					"leaf",
+					"leave"
+				],
+				[
+					"fast",
+					"vast"
+				]
+			],
+			"words": [
+				"fan",
+				"coffee",
+				"leaf",
+				"phone",
+				"after"
+			],
+			"sentence": "Five friends found a funny frog."
+		},
+		{
+			"id": "v",
+			"family": "hiss",
+			"phone": "v",
+			"ipa": "v",
+			"example": "van",
+			"pairs": [
+				[
+					"van",
+					"fan"
+				],
+				[
+					"very",
+					"berry"
+				],
+				[
+					"vest",
+					"best"
+				],
+				[
+					"save",
+					"safe"
+				]
+			],
+			"words": [
+				"van",
+				"very",
+				"seven",
+				"love",
+				"river"
+			],
+			"sentence": "Victor drove a van to the village."
+		},
+		{
+			"id": "s",
+			"family": "hiss",
+			"phone": "s",
+			"ipa": "s",
+			"example": "see",
+			"pairs": [
+				[
+					"sip",
+					"zip"
+				],
+				[
+					"sue",
+					"zoo"
+				],
+				[
+					"price",
+					"prize"
+				],
+				[
+					"sea",
+					"she"
+				]
+			],
+			"words": [
+				"see",
+				"sister",
+				"bus",
+				"city",
+				"class"
+			],
+			"sentence": "Sam sat outside in the summer sun."
+		},
+		{
+			"id": "z",
+			"family": "hiss",
+			"phone": "z",
+			"ipa": "z",
+			"example": "zoo",
+			"pairs": [
+				[
+					"zoo",
+					"sue"
+				],
+				[
+					"zip",
+					"sip"
+				],
+				[
+					"eyes",
+					"ice"
+				],
+				[
+					"buzz",
+					"bus"
+				]
+			],
+			"words": [
+				"zoo",
+				"busy",
+				"nose",
+				"easy",
+				"lazy"
+			],
+			"sentence": "The lazy zebras are dozing at the zoo."
+		},
+		{
+			"id": "sh",
+			"family": "hiss",
+			"phone": "ʃ",
+			"ipa": "ʃ",
+			"example": "ship",
+			"pairs": [
+				[
+					"she",
+					"see"
+				],
+				[
+					"ship",
+					"sip"
+				],
+				[
+					"shoe",
+					"chew"
+				],
+				[
+					"wash",
+					"watch"
+				]
+			],
+			"words": [
+				"ship",
+				"shoe",
+				"fish",
+				"nation",
+				"wash"
+			],
+			"sentence": "She should wash the shirts in the shop."
+		},
+		{
+			"id": "zh",
+			"family": "hiss",
+			"phone": "ʒ",
+			"ipa": "ʒ",
+			"example": "measure",
+			"pairs": [
+				[
+					"beige",
+					"base"
+				],
+				[
+					"version",
+					"virgin"
+				],
+				[
+					"leisure",
+					"ledger"
+				]
+			],
+			"words": [
+				"measure",
+				"vision",
+				"usual",
+				"treasure",
+				"beige"
+			],
+			"sentence": "Watching television is usually a casual pleasure."
+		},
+		{
+			"id": "ch",
+			"family": "hiss",
+			"phone": "tʃ",
+			"ipa": "tʃ",
+			"example": "chair",
+			"pairs": [
+				[
+					"chair",
+					"share"
+				],
+				[
+					"cheap",
+					"sheep"
+				],
+				[
+					"watch",
+					"wash"
+				],
+				[
+					"chin",
+					"gin"
+				]
+			],
+			"words": [
+				"chair",
+				"cheese",
+				"teacher",
+				"watch",
+				"lunch"
+			],
+			"sentence": "The children chose cheese for lunch."
+		},
+		{
+			"id": "j",
+			"family": "hiss",
+			"phone": "dʒ",
+			"ipa": "dʒ",
+			"example": "judge",
+			"pairs": [
+				[
+					"gin",
+					"chin"
+				],
+				[
+					"jeep",
+					"cheap"
+				],
+				[
+					"joke",
+					"choke"
+				],
+				[
+					"badge",
+					"batch"
+				]
+			],
+			"words": [
+				"judge",
+				"jam",
+				"orange",
+				"bridge",
+				"magic"
+			],
+			"sentence": "George just enjoys orange juice."
+		},
+		{
+			"id": "th",
+			"family": "hiss",
+			"phone": "θ",
+			"ipa": "θ",
+			"example": "think",
+			"pairs": [
+				[
+					"think",
+					"sink"
+				],
+				[
+					"thank",
+					"tank"
+				],
+				[
+					"three",
+					"tree"
+				],
+				[
+					"mouth",
+					"mouse"
+				]
+			],
+			"words": [
+				"think",
+				"three",
+				"bath",
+				"nothing",
+				"mouth"
+			],
+			"sentence": "I think three things are worth a thought."
+		},
+		{
+			"id": "dh",
+			"family": "hiss",
+			"phone": "ð",
+			"ipa": "ð",
+			"example": "this",
+			"pairs": [
+				[
+					"they",
+					"day"
+				],
+				[
+					"then",
+					"den"
+				],
+				[
+					"those",
+					"doze"
+				],
+				[
+					"breathe",
+					"breed"
+				]
+			],
+			"words": [
+				"this",
+				"mother",
+				"they",
+				"breathe",
+				"weather"
+			],
+			"sentence": "Their mother and father are over there."
+		},
+		{
+			"id": "fleece",
+			"family": "vowel",
+			"phone": "i",
+			"ipa": "i",
+			"example": "see",
+			"pairs": [
+				[
+					"sheep",
+					"ship"
+				],
+				[
+					"seat",
+					"sit"
+				],
+				[
+					"feel",
+					"fill"
+				],
+				[
+					"leave",
+					"live"
+				]
+			],
+			"words": [
+				"see",
+				"green",
+				"sheep",
+				"team",
+				"key"
+			],
+			"sentence": "Please see the three green trees."
+		},
+		{
+			"id": "kit",
+			"family": "vowel",
+			"phone": "ɪ",
+			"ipa": "ɪ",
+			"example": "sit",
+			"pairs": [
+				[
+					"ship",
+					"sheep"
+				],
+				[
+					"sit",
+					"seat"
+				],
+				[
+					"fill",
+					"feel"
+				],
+				[
+					"hit",
+					"heat"
+				]
+			],
+			"words": [
+				"sit",
+				"ship",
+				"fish",
+				"big",
+				"window"
+			],
+			"sentence": "This little pig is sitting still."
+		},
+		{
+			"id": "dress",
+			"family": "vowel",
+			"phone": "ɛ",
+			"ipa": "ɛ",
+			"example": "bed",
+			"pairs": [
+				[
+					"bed",
+					"bad"
+				],
+				[
+					"men",
+					"man"
+				],
+				[
+					"pen",
+					"pan"
+				],
+				[
+					"pet",
+					"pat"
+				]
+			],
+			"words": [
+				"bed",
+				"red",
+				"ten",
+				"head",
+				"friend"
+			],
+			"sentence": "Ten friends slept in seven red beds."
+		},
+		{
+			"id": "trap",
+			"family": "vowel",
+			"phone": "æ",
+			"ipa": "æ",
+			"example": "cat",
+			"pairs": [
+				[
+					"bad",
+					"bed"
+				],
+				[
+					"man",
+					"men"
+				],
+				[
+					"cat",
+					"cut"
+				],
+				[
+					"hat",
+					"hut"
+				]
+			],
+			"words": [
+				"cat",
+				"hat",
+				"apple",
+				"black",
+				"family"
+			],
+			"sentence": "That black cat sat on my hat."
+		},
+		{
+			"id": "lot",
+			"family": "vowel",
+			"phone": "ɑ",
+			"ipa": "ɑ",
+			"example": "hot",
+			"pairs": [
+				[
+					"hot",
+					"hut"
+				],
+				[
+					"lock",
+					"luck"
+				],
+				[
+					"cop",
+					"cap"
+				],
+				[
+					"not",
+					"nut"
+				]
+			],
+			"words": [
+				"hot",
+				"father",
+				"stop",
+				"box",
+				"clock"
+			],
+			"sentence": "Bob stopped the clock in the box."
+		},
+		{
+			"id": "strut",
+			"family": "vowel",
+			"phone": "ʌ",
+			"ipa": "ʌ",
+			"example": "cup",
+			"pairs": [
+				[
+					"cup",
+					"cap"
+				],
+				[
+					"luck",
+					"lock"
+				],
+				[
+					"hut",
+					"hot"
+				],
+				[
+					"bug",
+					"bag"
+				]
+			],
+			"words": [
+				"cup",
+				"sun",
+				"love",
+				"mother",
+				"money"
+			],
+			"sentence": "My brother loves the summer sun."
+		},
+		{
+			"id": "comma",
+			"family": "vowel",
+			"phone": "ə",
+			"ipa": "ə",
+			"example": "about",
+			"pairs": [
+				[
+					"support",
+					"sport"
+				],
+				[
+					"police",
+					"please"
+				],
+				[
+					"alive",
+					"olive"
+				]
+			],
+			"words": [
+				"about",
+				"sofa",
+				"banana",
+				"ago",
+				"lemon"
+			],
+			"sentence": "The banana is on the sofa again."
+		},
+		{
+			"id": "foot",
+			"family": "vowel",
+			"phone": "ʊ",
+			"ipa": "ʊ",
+			"example": "book",
+			"pairs": [
+				[
+					"full",
+					"fool"
+				],
+				[
+					"pull",
+					"pool"
+				],
+				[
+					"look",
+					"Luke"
+				],
+				[
+					"soot",
+					"suit"
+				]
+			],
+			"words": [
+				"book",
+				"good",
+				"foot",
+				"look",
+				"sugar"
+			],
+			"sentence": "The cook took a good look at the book."
+		},
+		{
+			"id": "goose",
+			"family": "vowel",
+			"phone": "u",
+			"ipa": "u",
+			"example": "food",
+			"pairs": [
+				[
+					"fool",
+					"full"
+				],
+				[
+					"pool",
+					"pull"
+				],
+				[
+					"suit",
+					"soot"
+				],
+				[
+					"Luke",
+					"look"
+				]
+			],
+			"words": [
+				"food",
+				"blue",
+				"shoe",
+				"moon",
+				"school"
+			],
+			"sentence": "We threw the blue shoes in the school pool."
+		},
+		{
+			"id": "nurse",
+			"family": "vowel",
+			"phone": "ɚ",
+			"ipa": "ɚ",
+			"example": "teacher",
+			"pairs": [
+				[
+					"bird",
+					"bud"
+				],
+				[
+					"hurt",
+					"hut"
+				],
+				[
+					"turn",
+					"ton"
+				],
+				[
+					"firm",
+					"farm"
+				]
+			],
+			"words": [
+				"bird",
+				"teacher",
+				"girl",
+				"work",
+				"nurse"
+			],
+			"sentence": "The nurse heard the bird early on Thursday."
+		},
+		{
+			"id": "face",
+			"family": "glide",
+			"phone": "eɪ",
+			"ipa": "eɪ",
+			"example": "day",
+			"pairs": [
+				[
+					"late",
+					"let"
+				],
+				[
+					"pain",
+					"pen"
+				],
+				[
+					"taste",
+					"test"
+				],
+				[
+					"rake",
+					"rack"
+				]
+			],
+			"words": [
+				"day",
+				"rain",
+				"name",
+				"cake",
+				"eight"
+			],
+			"sentence": "They may stay and play a game today."
+		},
+		{
+			"id": "price",
+			"family": "glide",
+			"phone": "aɪ",
+			"ipa": "aɪ",
+			"example": "my",
+			"pairs": [
+				[
+					"buy",
+					"bay"
+				],
+				[
+					"like",
+					"lake"
+				],
+				[
+					"time",
+					"tame"
+				],
+				[
+					"side",
+					"sad"
+				]
+			],
+			"words": [
+				"my",
+				"time",
+				"five",
+				"light",
+				"sky"
+			],
+			"sentence": "I like to ride my bike at night."
+		},
+		{
+			"id": "goat",
+			"family": "glide",
+			"phone": "oʊ",
+			"ipa": "oʊ",
+			"example": "go",
+			"pairs": [
+				[
+					"coat",
+					"cot"
+				],
+				[
+					"boat",
+					"bought"
+				],
+				[
+					"note",
+					"not"
+				],
+				[
+					"hope",
+					"hop"
+				]
+			],
+			"words": [
+				"go",
+				"home",
+				"boat",
+				"snow",
+				"phone"
+			],
+			"sentence": "Joe drove home slowly in the snow."
+		},
+		{
+			"id": "mouth",
+			"family": "glide",
+			"phone": "aʊ",
+			"ipa": "aʊ",
+			"example": "now",
+			"pairs": [
+				[
+					"cow",
+					"car"
+				],
+				[
+					"town",
+					"tone"
+				],
+				[
+					"loud",
+					"load"
+				],
+				[
+					"now",
+					"no"
+				]
+			],
+			"words": [
+				"now",
+				"house",
+				"cow",
+				"down",
+				"mouth"
+			],
+			"sentence": "The brown cow found a way out of town."
+		},
+		{
+			"id": "choice",
+			"family": "glide",
+			"phone": "ɔɪ",
+			"ipa": "ɔɪ",
+			"example": "boy",
+			"pairs": [
+				[
+					"boy",
+					"buy"
+				],
+				[
+					"toy",
+					"tie"
+				],
+				[
+					"oil",
+					"aisle"
+				],
+				[
+					"voice",
+					"vice"
+				]
+			],
+			"words": [
+				"boy",
+				"toy",
+				"coin",
+				"noise",
+				"enjoy"
+			],
+			"sentence": "The boy enjoys his noisy toys."
+		}
+	],
+	"lines": {
+		"pen": [
+			{
+				"word": "pen",
+				"sounds": [
+					"p",
+					"ɛ",
+					"n"
+				]
+			}
+		],
+		"apple": [
+			{
+				"word": "apple",
+				"sounds": [
+					"æ",
+					"p",
+					"ə",
+					"l"
+				]
+			}
+		],
+		"happy": [
+			{
+				"word": "happy",
+				"sounds": [
+					"h",
+					"æ",
+					"p",
+					"i"
+				]
+			}
+		],
+		"stop": [
+			{
+				"word": "stop",
+				"sounds": [
+					"s",
+					"t",
+					"ɑ",
+					"p"
+				]
+			}
+		],
+		"paper": [
+			{
+				"word": "paper",
+				"sounds": [
+					"p",
+					"eɪ",
+					"p",
+					"ɚ"
+				]
+			}
+		],
+		"Please put the pink pen in the paper cup.": [
+			{
+				"word": "please",
+				"sounds": [
+					"p",
+					"l",
+					"i",
+					"z"
+				]
+			},
+			{
+				"word": "put",
+				"sounds": [
+					"p",
+					"ʊ",
+					"t"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "pink",
+				"sounds": [
+					"p",
+					"ɪ",
+					"ŋ",
+					"k"
+				]
+			},
+			{
+				"word": "pen",
+				"sounds": [
+					"p",
+					"ɛ",
+					"n"
+				]
+			},
+			{
+				"word": "in",
+				"sounds": [
+					"ɪ",
+					"n"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "paper",
+				"sounds": [
+					"p",
+					"eɪ",
+					"p",
+					"ɚ"
+				]
+			},
+			{
+				"word": "cup",
+				"sounds": [
+					"k",
+					"ʌ",
+					"p"
+				]
+			}
+		],
+		"big": [
+			{
+				"word": "big",
+				"sounds": [
+					"b",
+					"ɪ",
+					"ɡ"
+				]
+			}
+		],
+		"baby": [
+			{
+				"word": "baby",
+				"sounds": [
+					"b",
+					"eɪ",
+					"b",
+					"i"
+				]
+			}
+		],
+		"job": [
+			{
+				"word": "job",
+				"sounds": [
+					"dʒ",
+					"ɑ",
+					"b"
+				]
+			}
+		],
+		"table": [
+			{
+				"word": "table",
+				"sounds": [
+					"t",
+					"eɪ",
+					"b",
+					"ə",
+					"l"
+				]
+			}
+		],
+		"about": [
+			{
+				"word": "about",
+				"sounds": [
+					"ə",
+					"b",
+					"aʊ",
+					"t"
+				]
+			}
+		],
+		"Bob bought a big blue bag.": [
+			{
+				"word": "bob",
+				"sounds": [
+					"b",
+					"ɑ",
+					"b"
+				]
+			},
+			{
+				"word": "bought",
+				"sounds": [
+					"b",
+					"ɑ",
+					"t"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "big",
+				"sounds": [
+					"b",
+					"ɪ",
+					"ɡ"
+				]
+			},
+			{
+				"word": "blue",
+				"sounds": [
+					"b",
+					"l",
+					"u"
+				]
+			},
+			{
+				"word": "bag",
+				"sounds": [
+					"b",
+					"æ",
+					"ɡ"
+				]
+			}
+		],
+		"ten": [
+			{
+				"word": "ten",
+				"sounds": [
+					"t",
+					"ɛ",
+					"n"
+				]
+			}
+		],
+		"cat": [
+			{
+				"word": "cat",
+				"sounds": [
+					"k",
+					"æ",
+					"t"
+				]
+			}
+		],
+		"time": [
+			{
+				"word": "time",
+				"sounds": [
+					"t",
+					"aɪ",
+					"m"
+				]
+			}
+		],
+		"hotel": [
+			{
+				"word": "hotel",
+				"sounds": [
+					"h",
+					"oʊ",
+					"t",
+					"ɛ",
+					"l"
+				]
+			}
+		],
+		"Tom took two tickets to town.": [
+			{
+				"word": "tom",
+				"sounds": [
+					"t",
+					"ɑ",
+					"m"
+				]
+			},
+			{
+				"word": "took",
+				"sounds": [
+					"t",
+					"ʊ",
+					"k"
+				]
+			},
+			{
+				"word": "two",
+				"sounds": [
+					"t",
+					"u"
+				]
+			},
+			{
+				"word": "tickets",
+				"sounds": [
+					"t",
+					"ɪ",
+					"k",
+					"ɪ",
+					"t",
+					"s"
+				]
+			},
+			{
+				"word": "to",
+				"sounds": [
+					"t",
+					"ə"
+				]
+			},
+			{
+				"word": "town",
+				"sounds": [
+					"t",
+					"aʊ",
+					"n"
+				]
+			}
+		],
+		"dog": [
+			{
+				"word": "dog",
+				"sounds": [
+					"d",
+					"ɑ",
+					"ɡ"
+				]
+			}
+		],
+		"dinner": [
+			{
+				"word": "dinner",
+				"sounds": [
+					"d",
+					"ɪ",
+					"n",
+					"ɚ"
+				]
+			}
+		],
+		"today": [
+			{
+				"word": "today",
+				"sounds": [
+					"t",
+					"ə",
+					"d",
+					"eɪ"
+				]
+			}
+		],
+		"bread": [
+			{
+				"word": "bread",
+				"sounds": [
+					"b",
+					"ɹ",
+					"ɛ",
+					"d"
+				]
+			}
+		],
+		"window": [
+			{
+				"word": "window",
+				"sounds": [
+					"w",
+					"ɪ",
+					"n",
+					"d",
+					"oʊ"
+				]
+			}
+		],
+		"Dad did the dishes after dinner.": [
+			{
+				"word": "dad",
+				"sounds": [
+					"d",
+					"æ",
+					"d"
+				]
+			},
+			{
+				"word": "did",
+				"sounds": [
+					"d",
+					"ɪ",
+					"d"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "dishes",
+				"sounds": [
+					"d",
+					"ɪ",
+					"ʃ",
+					"ɪ",
+					"z"
+				]
+			},
+			{
+				"word": "after",
+				"sounds": [
+					"æ",
+					"f",
+					"t",
+					"ɚ"
+				]
+			},
+			{
+				"word": "dinner",
+				"sounds": [
+					"d",
+					"ɪ",
+					"n",
+					"ɚ"
+				]
+			}
+		],
+		"key": [
+			{
+				"word": "key",
+				"sounds": [
+					"k",
+					"i"
+				]
+			}
+		],
+		"school": [
+			{
+				"word": "school",
+				"sounds": [
+					"s",
+					"k",
+					"u",
+					"l"
+				]
+			}
+		],
+		"back": [
+			{
+				"word": "back",
+				"sounds": [
+					"b",
+					"æ",
+					"k"
+				]
+			}
+		],
+		"kitchen": [
+			{
+				"word": "kitchen",
+				"sounds": [
+					"k",
+					"ɪ",
+					"tʃ",
+					"ə",
+					"n"
+				]
+			}
+		],
+		"Kate can cook a quick cake.": [
+			{
+				"word": "kate",
+				"sounds": [
+					"k",
+					"eɪ",
+					"t"
+				]
+			},
+			{
+				"word": "can",
+				"sounds": [
+					"k",
+					"æ",
+					"n"
+				]
+			},
+			{
+				"word": "cook",
+				"sounds": [
+					"k",
+					"ʊ",
+					"k"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "quick",
+				"sounds": [
+					"k",
+					"w",
+					"ɪ",
+					"k"
+				]
+			},
+			{
+				"word": "cake",
+				"sounds": [
+					"k",
+					"eɪ",
+					"k"
+				]
+			}
+		],
+		"go": [
+			{
+				"word": "go",
+				"sounds": [
+					"ɡ",
+					"oʊ"
+				]
+			}
+		],
+		"green": [
+			{
+				"word": "green",
+				"sounds": [
+					"ɡ",
+					"ɹ",
+					"i",
+					"n"
+				]
+			}
+		],
+		"again": [
+			{
+				"word": "again",
+				"sounds": [
+					"ə",
+					"ɡ",
+					"ɛ",
+					"n"
+				]
+			}
+		],
+		"tiger": [
+			{
+				"word": "tiger",
+				"sounds": [
+					"t",
+					"aɪ",
+					"ɡ",
+					"ɚ"
+				]
+			}
+		],
+		"The girl got a big green bag.": [
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "girl",
+				"sounds": [
+					"ɡ",
+					"ɚ",
+					"l"
+				]
+			},
+			{
+				"word": "got",
+				"sounds": [
+					"ɡ",
+					"ɑ",
+					"t"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "big",
+				"sounds": [
+					"b",
+					"ɪ",
+					"ɡ"
+				]
+			},
+			{
+				"word": "green",
+				"sounds": [
+					"ɡ",
+					"ɹ",
+					"i",
+					"n"
+				]
+			},
+			{
+				"word": "bag",
+				"sounds": [
+					"b",
+					"æ",
+					"ɡ"
+				]
+			}
+		],
+		"map": [
+			{
+				"word": "map",
+				"sounds": [
+					"m",
+					"æ",
+					"p"
+				]
+			}
+		],
+		"summer": [
+			{
+				"word": "summer",
+				"sounds": [
+					"s",
+					"ʌ",
+					"m",
+					"ɚ"
+				]
+			}
+		],
+		"home": [
+			{
+				"word": "home",
+				"sounds": [
+					"h",
+					"oʊ",
+					"m"
+				]
+			}
+		],
+		"money": [
+			{
+				"word": "money",
+				"sounds": [
+					"m",
+					"ʌ",
+					"n",
+					"i"
+				]
+			}
+		],
+		"My mom made some warm milk.": [
+			{
+				"word": "my",
+				"sounds": [
+					"m",
+					"aɪ"
+				]
+			},
+			{
+				"word": "mom",
+				"sounds": [
+					"m",
+					"ɑ",
+					"m"
+				]
+			},
+			{
+				"word": "made",
+				"sounds": [
+					"m",
+					"eɪ",
+					"d"
+				]
+			},
+			{
+				"word": "some",
+				"sounds": [
+					"s",
+					"ʌ",
+					"m"
+				]
+			},
+			{
+				"word": "warm",
+				"sounds": [
+					"w",
+					"o",
+					"ɹ",
+					"m"
+				]
+			},
+			{
+				"word": "milk",
+				"sounds": [
+					"m",
+					"ɪ",
+					"l",
+					"k"
+				]
+			}
+		],
+		"net": [
+			{
+				"word": "net",
+				"sounds": [
+					"n",
+					"ɛ",
+					"t"
+				]
+			}
+		],
+		"nine": [
+			{
+				"word": "nine",
+				"sounds": [
+					"n",
+					"aɪ",
+					"n"
+				]
+			}
+		],
+		"sun": [
+			{
+				"word": "sun",
+				"sounds": [
+					"s",
+					"ʌ",
+					"n"
+				]
+			}
+		],
+		"funny": [
+			{
+				"word": "funny",
+				"sounds": [
+					"f",
+					"ʌ",
+					"n",
+					"i"
+				]
+			}
+		],
+		"Nine new nurses came in at noon.": [
+			{
+				"word": "nine",
+				"sounds": [
+					"n",
+					"aɪ",
+					"n"
+				]
+			},
+			{
+				"word": "new",
+				"sounds": [
+					"n",
+					"u"
+				]
+			},
+			{
+				"word": "nurses",
+				"sounds": [
+					"n",
+					"ɚ",
+					"s",
+					"ɪ",
+					"z"
+				]
+			},
+			{
+				"word": "came",
+				"sounds": [
+					"k",
+					"eɪ",
+					"m"
+				]
+			},
+			{
+				"word": "in",
+				"sounds": [
+					"ɪ",
+					"n"
+				]
+			},
+			{
+				"word": "at",
+				"sounds": [
+					"æ",
+					"t"
+				]
+			},
+			{
+				"word": "noon",
+				"sounds": [
+					"n",
+					"u",
+					"n"
+				]
+			}
+		],
+		"sing": [
+			{
+				"word": "sing",
+				"sounds": [
+					"s",
+					"ɪ",
+					"ŋ"
+				]
+			}
+		],
+		"long": [
+			{
+				"word": "long",
+				"sounds": [
+					"l",
+					"ɑ",
+					"ŋ"
+				]
+			}
+		],
+		"ring": [
+			{
+				"word": "ring",
+				"sounds": [
+					"ɹ",
+					"ɪ",
+					"ŋ"
+				]
+			}
+		],
+		"morning": [
+			{
+				"word": "morning",
+				"sounds": [
+					"m",
+					"o",
+					"ɹ",
+					"n",
+					"ɪ",
+					"ŋ"
+				]
+			}
+		],
+		"singer": [
+			{
+				"word": "singer",
+				"sounds": [
+					"s",
+					"ɪ",
+					"ŋ",
+					"ɚ"
+				]
+			}
+		],
+		"The young singer is singing a long song.": [
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "young",
+				"sounds": [
+					"j",
+					"ʌ",
+					"ŋ"
+				]
+			},
+			{
+				"word": "singer",
+				"sounds": [
+					"s",
+					"ɪ",
+					"ŋ",
+					"ɚ"
+				]
+			},
+			{
+				"word": "is",
+				"sounds": [
+					"ɪ",
+					"z"
+				]
+			},
+			{
+				"word": "singing",
+				"sounds": [
+					"s",
+					"ɪ",
+					"ŋ",
+					"ɪ",
+					"ŋ"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "long",
+				"sounds": [
+					"l",
+					"ɑ",
+					"ŋ"
+				]
+			},
+			{
+				"word": "song",
+				"sounds": [
+					"s",
+					"ɑ",
+					"ŋ"
+				]
+			}
+		],
+		"hat": [
+			{
+				"word": "hat",
+				"sounds": [
+					"h",
+					"æ",
+					"t"
+				]
+			}
+		],
+		"house": [
+			{
+				"word": "house",
+				"sounds": [
+					"h",
+					"aʊ",
+					"s"
+				]
+			}
+		],
+		"ahead": [
+			{
+				"word": "ahead",
+				"sounds": [
+					"ə",
+					"h",
+					"ɛ",
+					"d"
+				]
+			}
+		],
+		"behind": [
+			{
+				"word": "behind",
+				"sounds": [
+					"b",
+					"ɪ",
+					"h",
+					"aɪ",
+					"n",
+					"d"
+				]
+			}
+		],
+		"Harry has a house on a high hill.": [
+			{
+				"word": "harry",
+				"sounds": [
+					"h",
+					"æ",
+					"ɹ",
+					"i"
+				]
+			},
+			{
+				"word": "has",
+				"sounds": [
+					"h",
+					"ə",
+					"z"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "house",
+				"sounds": [
+					"h",
+					"aʊ",
+					"s"
+				]
+			},
+			{
+				"word": "on",
+				"sounds": [
+					"ɑ",
+					"n"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "high",
+				"sounds": [
+					"h",
+					"aɪ"
+				]
+			},
+			{
+				"word": "hill",
+				"sounds": [
+					"h",
+					"ɪ",
+					"l"
+				]
+			}
+		],
+		"wet": [
+			{
+				"word": "wet",
+				"sounds": [
+					"w",
+					"ɛ",
+					"t"
+				]
+			}
+		],
+		"away": [
+			{
+				"word": "away",
+				"sounds": [
+					"ə",
+					"w",
+					"eɪ"
+				]
+			}
+		],
+		"queen": [
+			{
+				"word": "queen",
+				"sounds": [
+					"k",
+					"w",
+					"i",
+					"n"
+				]
+			}
+		],
+		"sweet": [
+			{
+				"word": "sweet",
+				"sounds": [
+					"s",
+					"w",
+					"i",
+					"t"
+				]
+			}
+		],
+		"We will wash the windows on Wednesday.": [
+			{
+				"word": "we",
+				"sounds": [
+					"w",
+					"i"
+				]
+			},
+			{
+				"word": "will",
+				"sounds": [
+					"w",
+					"ɪ",
+					"l"
+				]
+			},
+			{
+				"word": "wash",
+				"sounds": [
+					"w",
+					"ɑ",
+					"ʃ"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "windows",
+				"sounds": [
+					"w",
+					"ɪ",
+					"n",
+					"d",
+					"oʊ",
+					"z"
+				]
+			},
+			{
+				"word": "on",
+				"sounds": [
+					"ɑ",
+					"n"
+				]
+			},
+			{
+				"word": "wednesday",
+				"sounds": [
+					"w",
+					"ɛ",
+					"n",
+					"z",
+					"d",
+					"eɪ"
+				]
+			}
+		],
+		"yes": [
+			{
+				"word": "yes",
+				"sounds": [
+					"j",
+					"ɛ",
+					"s"
+				]
+			}
+		],
+		"yellow": [
+			{
+				"word": "yellow",
+				"sounds": [
+					"j",
+					"ɛ",
+					"l",
+					"oʊ"
+				]
+			}
+		],
+		"you": [
+			{
+				"word": "you",
+				"sounds": [
+					"j",
+					"u"
+				]
+			}
+		],
+		"music": [
+			{
+				"word": "music",
+				"sounds": [
+					"m",
+					"j",
+					"u",
+					"z",
+					"ɪ",
+					"k"
+				]
+			}
+		],
+		"young": [
+			{
+				"word": "young",
+				"sounds": [
+					"j",
+					"ʌ",
+					"ŋ"
+				]
+			}
+		],
+		"Did you use your yellow cup yesterday?": [
+			{
+				"word": "did",
+				"sounds": [
+					"d",
+					"ɪ",
+					"d"
+				]
+			},
+			{
+				"word": "you",
+				"sounds": [
+					"j",
+					"u"
+				]
+			},
+			{
+				"word": "use",
+				"sounds": [
+					"j",
+					"u",
+					"z"
+				]
+			},
+			{
+				"word": "your",
+				"sounds": [
+					"j",
+					"ʊ",
+					"ɹ"
+				]
+			},
+			{
+				"word": "yellow",
+				"sounds": [
+					"j",
+					"ɛ",
+					"l",
+					"oʊ"
+				]
+			},
+			{
+				"word": "cup",
+				"sounds": [
+					"k",
+					"ʌ",
+					"p"
+				]
+			},
+			{
+				"word": "yesterday",
+				"sounds": [
+					"j",
+					"ɛ",
+					"s",
+					"t",
+					"ɚ",
+					"d",
+					"eɪ"
+				]
+			}
+		],
+		"leaf": [
+			{
+				"word": "leaf",
+				"sounds": [
+					"l",
+					"i",
+					"f"
+				]
+			}
+		],
+		"light": [
+			{
+				"word": "light",
+				"sounds": [
+					"l",
+					"aɪ",
+					"t"
+				]
+			}
+		],
+		"family": [
+			{
+				"word": "family",
+				"sounds": [
+					"f",
+					"æ",
+					"m",
+					"ɪ",
+					"l",
+					"i"
+				]
+			}
+		],
+		"hello": [
+			{
+				"word": "hello",
+				"sounds": [
+					"h",
+					"ə",
+					"l",
+					"oʊ"
+				]
+			}
+		],
+		"Lucy likes the little yellow lamp.": [
+			{
+				"word": "lucy",
+				"sounds": [
+					"l",
+					"u",
+					"s",
+					"i"
+				]
+			},
+			{
+				"word": "likes",
+				"sounds": [
+					"l",
+					"aɪ",
+					"k",
+					"s"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "little",
+				"sounds": [
+					"l",
+					"ɪ",
+					"t",
+					"ə",
+					"l"
+				]
+			},
+			{
+				"word": "yellow",
+				"sounds": [
+					"j",
+					"ɛ",
+					"l",
+					"oʊ"
+				]
+			},
+			{
+				"word": "lamp",
+				"sounds": [
+					"l",
+					"æ",
+					"m",
+					"p"
+				]
+			}
+		],
+		"red": [
+			{
+				"word": "red",
+				"sounds": [
+					"ɹ",
+					"ɛ",
+					"d"
+				]
+			}
+		],
+		"run": [
+			{
+				"word": "run",
+				"sounds": [
+					"ɹ",
+					"ʌ",
+					"n"
+				]
+			}
+		],
+		"sorry": [
+			{
+				"word": "sorry",
+				"sounds": [
+					"s",
+					"ɑ",
+					"ɹ",
+					"i"
+				]
+			}
+		],
+		"tree": [
+			{
+				"word": "tree",
+				"sounds": [
+					"t",
+					"ɹ",
+					"i"
+				]
+			}
+		],
+		"Rita ran around the green tree.": [
+			{
+				"word": "rita",
+				"sounds": [
+					"ɹ",
+					"i",
+					"t",
+					"ɚ"
+				]
+			},
+			{
+				"word": "ran",
+				"sounds": [
+					"ɹ",
+					"æ",
+					"n"
+				]
+			},
+			{
+				"word": "around",
+				"sounds": [
+					"ɚ",
+					"aʊ",
+					"n",
+					"d"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "green",
+				"sounds": [
+					"ɡ",
+					"ɹ",
+					"i",
+					"n"
+				]
+			},
+			{
+				"word": "tree",
+				"sounds": [
+					"t",
+					"ɹ",
+					"i"
+				]
+			}
+		],
+		"fan": [
+			{
+				"word": "fan",
+				"sounds": [
+					"f",
+					"æ",
+					"n"
+				]
+			}
+		],
+		"coffee": [
+			{
+				"word": "coffee",
+				"sounds": [
+					"k",
+					"ɑ",
+					"f",
+					"i"
+				]
+			}
+		],
+		"phone": [
+			{
+				"word": "phone",
+				"sounds": [
+					"f",
+					"oʊ",
+					"n"
+				]
+			}
+		],
+		"after": [
+			{
+				"word": "after",
+				"sounds": [
+					"æ",
+					"f",
+					"t",
+					"ɚ"
+				]
+			}
+		],
+		"Five friends found a funny frog.": [
+			{
+				"word": "five",
+				"sounds": [
+					"f",
+					"aɪ",
+					"v"
+				]
+			},
+			{
+				"word": "friends",
+				"sounds": [
+					"f",
+					"ɹ",
+					"ɛ",
+					"n",
+					"d",
+					"z"
+				]
+			},
+			{
+				"word": "found",
+				"sounds": [
+					"f",
+					"aʊ",
+					"n",
+					"d"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "funny",
+				"sounds": [
+					"f",
+					"ʌ",
+					"n",
+					"i"
+				]
+			},
+			{
+				"word": "frog",
+				"sounds": [
+					"f",
+					"ɹ",
+					"ɑ",
+					"ɡ"
+				]
+			}
+		],
+		"van": [
+			{
+				"word": "van",
+				"sounds": [
+					"v",
+					"æ",
+					"n"
+				]
+			}
+		],
+		"very": [
+			{
+				"word": "very",
+				"sounds": [
+					"v",
+					"ɛ",
+					"ɹ",
+					"i"
+				]
+			}
+		],
+		"seven": [
+			{
+				"word": "seven",
+				"sounds": [
+					"s",
+					"ɛ",
+					"v",
+					"ə",
+					"n"
+				]
+			}
+		],
+		"love": [
+			{
+				"word": "love",
+				"sounds": [
+					"l",
+					"ʌ",
+					"v"
+				]
+			}
+		],
+		"river": [
+			{
+				"word": "river",
+				"sounds": [
+					"ɹ",
+					"ɪ",
+					"v",
+					"ɚ"
+				]
+			}
+		],
+		"Victor drove a van to the village.": [
+			{
+				"word": "victor",
+				"sounds": [
+					"v",
+					"ɪ",
+					"k",
+					"t",
+					"ɚ"
+				]
+			},
+			{
+				"word": "drove",
+				"sounds": [
+					"d",
+					"ɹ",
+					"oʊ",
+					"v"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "van",
+				"sounds": [
+					"v",
+					"æ",
+					"n"
+				]
+			},
+			{
+				"word": "to",
+				"sounds": [
+					"t",
+					"ə"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "village",
+				"sounds": [
+					"v",
+					"ɪ",
+					"l",
+					"ɪ",
+					"dʒ"
+				]
+			}
+		],
+		"see": [
+			{
+				"word": "see",
+				"sounds": [
+					"s",
+					"i"
+				]
+			}
+		],
+		"sister": [
+			{
+				"word": "sister",
+				"sounds": [
+					"s",
+					"ɪ",
+					"s",
+					"t",
+					"ɚ"
+				]
+			}
+		],
+		"bus": [
+			{
+				"word": "bus",
+				"sounds": [
+					"b",
+					"ʌ",
+					"s"
+				]
+			}
+		],
+		"city": [
+			{
+				"word": "city",
+				"sounds": [
+					"s",
+					"ɪ",
+					"t",
+					"i"
+				]
+			}
+		],
+		"class": [
+			{
+				"word": "class",
+				"sounds": [
+					"k",
+					"l",
+					"æ",
+					"s"
+				]
+			}
+		],
+		"Sam sat outside in the summer sun.": [
+			{
+				"word": "sam",
+				"sounds": [
+					"s",
+					"æ",
+					"m"
+				]
+			},
+			{
+				"word": "sat",
+				"sounds": [
+					"s",
+					"æ",
+					"t"
+				]
+			},
+			{
+				"word": "outside",
+				"sounds": [
+					"aʊ",
+					"t",
+					"s",
+					"aɪ",
+					"d"
+				]
+			},
+			{
+				"word": "in",
+				"sounds": [
+					"ɪ",
+					"n"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "summer",
+				"sounds": [
+					"s",
+					"ʌ",
+					"m",
+					"ɚ"
+				]
+			},
+			{
+				"word": "sun",
+				"sounds": [
+					"s",
+					"ʌ",
+					"n"
+				]
+			}
+		],
+		"zoo": [
+			{
+				"word": "zoo",
+				"sounds": [
+					"z",
+					"u"
+				]
+			}
+		],
+		"busy": [
+			{
+				"word": "busy",
+				"sounds": [
+					"b",
+					"ɪ",
+					"z",
+					"i"
+				]
+			}
+		],
+		"nose": [
+			{
+				"word": "nose",
+				"sounds": [
+					"n",
+					"oʊ",
+					"z"
+				]
+			}
+		],
+		"easy": [
+			{
+				"word": "easy",
+				"sounds": [
+					"i",
+					"z",
+					"i"
+				]
+			}
+		],
+		"lazy": [
+			{
+				"word": "lazy",
+				"sounds": [
+					"l",
+					"eɪ",
+					"z",
+					"i"
+				]
+			}
+		],
+		"The lazy zebras are dozing at the zoo.": [
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "lazy",
+				"sounds": [
+					"l",
+					"eɪ",
+					"z",
+					"i"
+				]
+			},
+			{
+				"word": "zebras",
+				"sounds": [
+					"z",
+					"i",
+					"b",
+					"ɹ",
+					"ə",
+					"z"
+				]
+			},
+			{
+				"word": "are",
+				"sounds": [
+					"ɑ",
+					"ɹ"
+				]
+			},
+			{
+				"word": "dozing",
+				"sounds": [
+					"d",
+					"oʊ",
+					"z",
+					"ɪ",
+					"ŋ"
+				]
+			},
+			{
+				"word": "at",
+				"sounds": [
+					"æ",
+					"t"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "zoo",
+				"sounds": [
+					"z",
+					"u"
+				]
+			}
+		],
+		"ship": [
+			{
+				"word": "ship",
+				"sounds": [
+					"ʃ",
+					"ɪ",
+					"p"
+				]
+			}
+		],
+		"shoe": [
+			{
+				"word": "shoe",
+				"sounds": [
+					"ʃ",
+					"u"
+				]
+			}
+		],
+		"fish": [
+			{
+				"word": "fish",
+				"sounds": [
+					"f",
+					"ɪ",
+					"ʃ"
+				]
+			}
+		],
+		"nation": [
+			{
+				"word": "nation",
+				"sounds": [
+					"n",
+					"eɪ",
+					"ʃ",
+					"ə",
+					"n"
+				]
+			}
+		],
+		"wash": [
+			{
+				"word": "wash",
+				"sounds": [
+					"w",
+					"ɑ",
+					"ʃ"
+				]
+			}
+		],
+		"She should wash the shirts in the shop.": [
+			{
+				"word": "she",
+				"sounds": [
+					"ʃ",
+					"i"
+				]
+			},
+			{
+				"word": "should",
+				"sounds": [
+					"ʃ",
+					"ʊ",
+					"d"
+				]
+			},
+			{
+				"word": "wash",
+				"sounds": [
+					"w",
+					"ɑ",
+					"ʃ"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "shirts",
+				"sounds": [
+					"ʃ",
+					"ɚ",
+					"t",
+					"s"
+				]
+			},
+			{
+				"word": "in",
+				"sounds": [
+					"ɪ",
+					"n"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "shop",
+				"sounds": [
+					"ʃ",
+					"ɑ",
+					"p"
+				]
+			}
+		],
+		"measure": [
+			{
+				"word": "measure",
+				"sounds": [
+					"m",
+					"ɛ",
+					"ʒ",
+					"ɚ"
+				]
+			}
+		],
+		"vision": [
+			{
+				"word": "vision",
+				"sounds": [
+					"v",
+					"ɪ",
+					"ʒ",
+					"ə",
+					"n"
+				]
+			}
+		],
+		"usual": [
+			{
+				"word": "usual",
+				"sounds": [
+					"j",
+					"u",
+					"ʒ",
+					"u",
+					"ə",
+					"l"
+				]
+			}
+		],
+		"treasure": [
+			{
+				"word": "treasure",
+				"sounds": [
+					"t",
+					"ɹ",
+					"ɛ",
+					"ʒ",
+					"ɚ"
+				]
+			}
+		],
+		"beige": [
+			{
+				"word": "beige",
+				"sounds": [
+					"b",
+					"eɪ",
+					"ʒ"
+				]
+			}
+		],
+		"Watching television is usually a casual pleasure.": [
+			{
+				"word": "watching",
+				"sounds": [
+					"w",
+					"ɑ",
+					"tʃ",
+					"ɪ",
+					"ŋ"
+				]
+			},
+			{
+				"word": "television",
+				"sounds": [
+					"t",
+					"ɛ",
+					"l",
+					"ɪ",
+					"v",
+					"ɪ",
+					"ʒ",
+					"ə",
+					"n"
+				]
+			},
+			{
+				"word": "is",
+				"sounds": [
+					"ɪ",
+					"z"
+				]
+			},
+			{
+				"word": "usually",
+				"sounds": [
+					"j",
+					"u",
+					"ʒ",
+					"u",
+					"ə",
+					"l",
+					"i"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "casual",
+				"sounds": [
+					"k",
+					"æ",
+					"ʒ",
+					"u",
+					"ə",
+					"l"
+				]
+			},
+			{
+				"word": "pleasure",
+				"sounds": [
+					"p",
+					"l",
+					"ɛ",
+					"ʒ",
+					"ɚ"
+				]
+			}
+		],
+		"chair": [
+			{
+				"word": "chair",
+				"sounds": [
+					"tʃ",
+					"ɛ",
+					"ɹ"
+				]
+			}
+		],
+		"cheese": [
+			{
+				"word": "cheese",
+				"sounds": [
+					"tʃ",
+					"i",
+					"z"
+				]
+			}
+		],
+		"teacher": [
+			{
+				"word": "teacher",
+				"sounds": [
+					"t",
+					"i",
+					"tʃ",
+					"ɚ"
+				]
+			}
+		],
+		"watch": [
+			{
+				"word": "watch",
+				"sounds": [
+					"w",
+					"ɑ",
+					"tʃ"
+				]
+			}
+		],
+		"lunch": [
+			{
+				"word": "lunch",
+				"sounds": [
+					"l",
+					"ʌ",
+					"n",
+					"tʃ"
+				]
+			}
+		],
+		"The children chose cheese for lunch.": [
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "children",
+				"sounds": [
+					"tʃ",
+					"ɪ",
+					"l",
+					"d",
+					"ɹ",
+					"ə",
+					"n"
+				]
+			},
+			{
+				"word": "chose",
+				"sounds": [
+					"tʃ",
+					"oʊ",
+					"z"
+				]
+			},
+			{
+				"word": "cheese",
+				"sounds": [
+					"tʃ",
+					"i",
+					"z"
+				]
+			},
+			{
+				"word": "for",
+				"sounds": [
+					"f",
+					"o",
+					"ɹ"
+				]
+			},
+			{
+				"word": "lunch",
+				"sounds": [
+					"l",
+					"ʌ",
+					"n",
+					"tʃ"
+				]
+			}
+		],
+		"judge": [
+			{
+				"word": "judge",
+				"sounds": [
+					"dʒ",
+					"ʌ",
+					"dʒ"
+				]
+			}
+		],
+		"jam": [
+			{
+				"word": "jam",
+				"sounds": [
+					"dʒ",
+					"æ",
+					"m"
+				]
+			}
+		],
+		"orange": [
+			{
+				"word": "orange",
+				"sounds": [
+					"ɑ",
+					"ɹ",
+					"ɪ",
+					"n",
+					"dʒ"
+				]
+			}
+		],
+		"bridge": [
+			{
+				"word": "bridge",
+				"sounds": [
+					"b",
+					"ɹ",
+					"ɪ",
+					"dʒ"
+				]
+			}
+		],
+		"magic": [
+			{
+				"word": "magic",
+				"sounds": [
+					"m",
+					"æ",
+					"dʒ",
+					"ɪ",
+					"k"
+				]
+			}
+		],
+		"George just enjoys orange juice.": [
+			{
+				"word": "george",
+				"sounds": [
+					"dʒ",
+					"o",
+					"ɹ",
+					"dʒ"
+				]
+			},
+			{
+				"word": "just",
+				"sounds": [
+					"dʒ",
+					"ʌ",
+					"s",
+					"t"
+				]
+			},
+			{
+				"word": "enjoys",
+				"sounds": [
+					"ɛ",
+					"n",
+					"dʒ",
+					"ɔɪ",
+					"z"
+				]
+			},
+			{
+				"word": "orange",
+				"sounds": [
+					"ɑ",
+					"ɹ",
+					"ɪ",
+					"n",
+					"dʒ"
+				]
+			},
+			{
+				"word": "juice",
+				"sounds": [
+					"dʒ",
+					"u",
+					"s"
+				]
+			}
+		],
+		"think": [
+			{
+				"word": "think",
+				"sounds": [
+					"θ",
+					"ɪ",
+					"ŋ",
+					"k"
+				]
+			}
+		],
+		"three": [
+			{
+				"word": "three",
+				"sounds": [
+					"θ",
+					"ɹ",
+					"i"
+				]
+			}
+		],
+		"bath": [
+			{
+				"word": "bath",
+				"sounds": [
+					"b",
+					"æ",
+					"θ"
+				]
+			}
+		],
+		"nothing": [
+			{
+				"word": "nothing",
+				"sounds": [
+					"n",
+					"ʌ",
+					"θ",
+					"ɪ",
+					"ŋ"
+				]
+			}
+		],
+		"mouth": [
+			{
+				"word": "mouth",
+				"sounds": [
+					"m",
+					"aʊ",
+					"θ"
+				]
+			}
+		],
+		"I think three things are worth a thought.": [
+			{
+				"word": "i",
+				"sounds": [
+					"aɪ"
+				]
+			},
+			{
+				"word": "think",
+				"sounds": [
+					"θ",
+					"ɪ",
+					"ŋ",
+					"k"
+				]
+			},
+			{
+				"word": "three",
+				"sounds": [
+					"θ",
+					"ɹ",
+					"i"
+				]
+			},
+			{
+				"word": "things",
+				"sounds": [
+					"θ",
+					"ɪ",
+					"ŋ",
+					"z"
+				]
+			},
+			{
+				"word": "are",
+				"sounds": [
+					"ɑ",
+					"ɹ"
+				]
+			},
+			{
+				"word": "worth",
+				"sounds": [
+					"w",
+					"ɚ",
+					"θ"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "thought",
+				"sounds": [
+					"θ",
+					"ɑ",
+					"t"
+				]
+			}
+		],
+		"this": [
+			{
+				"word": "this",
+				"sounds": [
+					"ð",
+					"ɪ",
+					"s"
+				]
+			}
+		],
+		"mother": [
+			{
+				"word": "mother",
+				"sounds": [
+					"m",
+					"ʌ",
+					"ð",
+					"ɚ"
+				]
+			}
+		],
+		"they": [
+			{
+				"word": "they",
+				"sounds": [
+					"ð",
+					"eɪ"
+				]
+			}
+		],
+		"breathe": [
+			{
+				"word": "breathe",
+				"sounds": [
+					"b",
+					"ɹ",
+					"i",
+					"ð"
+				]
+			}
+		],
+		"weather": [
+			{
+				"word": "weather",
+				"sounds": [
+					"w",
+					"ɛ",
+					"ð",
+					"ɚ"
+				]
+			}
+		],
+		"Their mother and father are over there.": [
+			{
+				"word": "their",
+				"sounds": [
+					"ð",
+					"ɛ",
+					"ɹ"
+				]
+			},
+			{
+				"word": "mother",
+				"sounds": [
+					"m",
+					"ʌ",
+					"ð",
+					"ɚ"
+				]
+			},
+			{
+				"word": "and",
+				"sounds": [
+					"æ",
+					"n",
+					"d"
+				]
+			},
+			{
+				"word": "father",
+				"sounds": [
+					"f",
+					"ɑ",
+					"ð",
+					"ɚ"
+				]
+			},
+			{
+				"word": "are",
+				"sounds": [
+					"ɑ",
+					"ɹ"
+				]
+			},
+			{
+				"word": "over",
+				"sounds": [
+					"oʊ",
+					"v",
+					"ɚ"
+				]
+			},
+			{
+				"word": "there",
+				"sounds": [
+					"ð",
+					"ɛ",
+					"ɹ"
+				]
+			}
+		],
+		"sheep": [
+			{
+				"word": "sheep",
+				"sounds": [
+					"ʃ",
+					"i",
+					"p"
+				]
+			}
+		],
+		"team": [
+			{
+				"word": "team",
+				"sounds": [
+					"t",
+					"i",
+					"m"
+				]
+			}
+		],
+		"Please see the three green trees.": [
+			{
+				"word": "please",
+				"sounds": [
+					"p",
+					"l",
+					"i",
+					"z"
+				]
+			},
+			{
+				"word": "see",
+				"sounds": [
+					"s",
+					"i"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "three",
+				"sounds": [
+					"θ",
+					"ɹ",
+					"i"
+				]
+			},
+			{
+				"word": "green",
+				"sounds": [
+					"ɡ",
+					"ɹ",
+					"i",
+					"n"
+				]
+			},
+			{
+				"word": "trees",
+				"sounds": [
+					"t",
+					"ɹ",
+					"i",
+					"z"
+				]
+			}
+		],
+		"sit": [
+			{
+				"word": "sit",
+				"sounds": [
+					"s",
+					"ɪ",
+					"t"
+				]
+			}
+		],
+		"This little pig is sitting still.": [
+			{
+				"word": "this",
+				"sounds": [
+					"ð",
+					"ɪ",
+					"s"
+				]
+			},
+			{
+				"word": "little",
+				"sounds": [
+					"l",
+					"ɪ",
+					"t",
+					"ə",
+					"l"
+				]
+			},
+			{
+				"word": "pig",
+				"sounds": [
+					"p",
+					"ɪ",
+					"ɡ"
+				]
+			},
+			{
+				"word": "is",
+				"sounds": [
+					"ɪ",
+					"z"
+				]
+			},
+			{
+				"word": "sitting",
+				"sounds": [
+					"s",
+					"ɪ",
+					"t",
+					"ɪ",
+					"ŋ"
+				]
+			},
+			{
+				"word": "still",
+				"sounds": [
+					"s",
+					"t",
+					"ɪ",
+					"l"
+				]
+			}
+		],
+		"bed": [
+			{
+				"word": "bed",
+				"sounds": [
+					"b",
+					"ɛ",
+					"d"
+				]
+			}
+		],
+		"head": [
+			{
+				"word": "head",
+				"sounds": [
+					"h",
+					"ɛ",
+					"d"
+				]
+			}
+		],
+		"friend": [
+			{
+				"word": "friend",
+				"sounds": [
+					"f",
+					"ɹ",
+					"ɛ",
+					"n",
+					"d"
+				]
+			}
+		],
+		"Ten friends slept in seven red beds.": [
+			{
+				"word": "ten",
+				"sounds": [
+					"t",
+					"ɛ",
+					"n"
+				]
+			},
+			{
+				"word": "friends",
+				"sounds": [
+					"f",
+					"ɹ",
+					"ɛ",
+					"n",
+					"d",
+					"z"
+				]
+			},
+			{
+				"word": "slept",
+				"sounds": [
+					"s",
+					"l",
+					"ɛ",
+					"p",
+					"t"
+				]
+			},
+			{
+				"word": "in",
+				"sounds": [
+					"ɪ",
+					"n"
+				]
+			},
+			{
+				"word": "seven",
+				"sounds": [
+					"s",
+					"ɛ",
+					"v",
+					"ə",
+					"n"
+				]
+			},
+			{
+				"word": "red",
+				"sounds": [
+					"ɹ",
+					"ɛ",
+					"d"
+				]
+			},
+			{
+				"word": "beds",
+				"sounds": [
+					"b",
+					"ɛ",
+					"d",
+					"z"
+				]
+			}
+		],
+		"black": [
+			{
+				"word": "black",
+				"sounds": [
+					"b",
+					"l",
+					"æ",
+					"k"
+				]
+			}
+		],
+		"That black cat sat on my hat.": [
+			{
+				"word": "that",
+				"sounds": [
+					"ð",
+					"æ",
+					"t"
+				]
+			},
+			{
+				"word": "black",
+				"sounds": [
+					"b",
+					"l",
+					"æ",
+					"k"
+				]
+			},
+			{
+				"word": "cat",
+				"sounds": [
+					"k",
+					"æ",
+					"t"
+				]
+			},
+			{
+				"word": "sat",
+				"sounds": [
+					"s",
+					"æ",
+					"t"
+				]
+			},
+			{
+				"word": "on",
+				"sounds": [
+					"ɑ",
+					"n"
+				]
+			},
+			{
+				"word": "my",
+				"sounds": [
+					"m",
+					"aɪ"
+				]
+			},
+			{
+				"word": "hat",
+				"sounds": [
+					"h",
+					"æ",
+					"t"
+				]
+			}
+		],
+		"hot": [
+			{
+				"word": "hot",
+				"sounds": [
+					"h",
+					"ɑ",
+					"t"
+				]
+			}
+		],
+		"father": [
+			{
+				"word": "father",
+				"sounds": [
+					"f",
+					"ɑ",
+					"ð",
+					"ɚ"
+				]
+			}
+		],
+		"box": [
+			{
+				"word": "box",
+				"sounds": [
+					"b",
+					"ɑ",
+					"k",
+					"s"
+				]
+			}
+		],
+		"clock": [
+			{
+				"word": "clock",
+				"sounds": [
+					"k",
+					"l",
+					"ɑ",
+					"k"
+				]
+			}
+		],
+		"Bob stopped the clock in the box.": [
+			{
+				"word": "bob",
+				"sounds": [
+					"b",
+					"ɑ",
+					"b"
+				]
+			},
+			{
+				"word": "stopped",
+				"sounds": [
+					"s",
+					"t",
+					"ɑ",
+					"p",
+					"t"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "clock",
+				"sounds": [
+					"k",
+					"l",
+					"ɑ",
+					"k"
+				]
+			},
+			{
+				"word": "in",
+				"sounds": [
+					"ɪ",
+					"n"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "box",
+				"sounds": [
+					"b",
+					"ɑ",
+					"k",
+					"s"
+				]
+			}
+		],
+		"cup": [
+			{
+				"word": "cup",
+				"sounds": [
+					"k",
+					"ʌ",
+					"p"
+				]
+			}
+		],
+		"My brother loves the summer sun.": [
+			{
+				"word": "my",
+				"sounds": [
+					"m",
+					"aɪ"
+				]
+			},
+			{
+				"word": "brother",
+				"sounds": [
+					"b",
+					"ɹ",
+					"ʌ",
+					"ð",
+					"ɚ"
+				]
+			},
+			{
+				"word": "loves",
+				"sounds": [
+					"l",
+					"ʌ",
+					"v",
+					"z"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "summer",
+				"sounds": [
+					"s",
+					"ʌ",
+					"m",
+					"ɚ"
+				]
+			},
+			{
+				"word": "sun",
+				"sounds": [
+					"s",
+					"ʌ",
+					"n"
+				]
+			}
+		],
+		"sofa": [
+			{
+				"word": "sofa",
+				"sounds": [
+					"s",
+					"oʊ",
+					"f",
+					"ə"
+				]
+			}
+		],
+		"banana": [
+			{
+				"word": "banana",
+				"sounds": [
+					"b",
+					"ə",
+					"n",
+					"æ",
+					"n",
+					"ə"
+				]
+			}
+		],
+		"ago": [
+			{
+				"word": "ago",
+				"sounds": [
+					"ə",
+					"ɡ",
+					"oʊ"
+				]
+			}
+		],
+		"lemon": [
+			{
+				"word": "lemon",
+				"sounds": [
+					"l",
+					"ɛ",
+					"m",
+					"ə",
+					"n"
+				]
+			}
+		],
+		"The banana is on the sofa again.": [
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "banana",
+				"sounds": [
+					"b",
+					"ə",
+					"n",
+					"æ",
+					"n",
+					"ə"
+				]
+			},
+			{
+				"word": "is",
+				"sounds": [
+					"ɪ",
+					"z"
+				]
+			},
+			{
+				"word": "on",
+				"sounds": [
+					"ɑ",
+					"n"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "sofa",
+				"sounds": [
+					"s",
+					"oʊ",
+					"f",
+					"ə"
+				]
+			},
+			{
+				"word": "again",
+				"sounds": [
+					"ə",
+					"ɡ",
+					"ɛ",
+					"n"
+				]
+			}
+		],
+		"book": [
+			{
+				"word": "book",
+				"sounds": [
+					"b",
+					"ʊ",
+					"k"
+				]
+			}
+		],
+		"good": [
+			{
+				"word": "good",
+				"sounds": [
+					"ɡ",
+					"ʊ",
+					"d"
+				]
+			}
+		],
+		"foot": [
+			{
+				"word": "foot",
+				"sounds": [
+					"f",
+					"ʊ",
+					"t"
+				]
+			}
+		],
+		"look": [
+			{
+				"word": "look",
+				"sounds": [
+					"l",
+					"ʊ",
+					"k"
+				]
+			}
+		],
+		"sugar": [
+			{
+				"word": "sugar",
+				"sounds": [
+					"ʃ",
+					"ʊ",
+					"ɡ",
+					"ɚ"
+				]
+			}
+		],
+		"The cook took a good look at the book.": [
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "cook",
+				"sounds": [
+					"k",
+					"ʊ",
+					"k"
+				]
+			},
+			{
+				"word": "took",
+				"sounds": [
+					"t",
+					"ʊ",
+					"k"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "good",
+				"sounds": [
+					"ɡ",
+					"ʊ",
+					"d"
+				]
+			},
+			{
+				"word": "look",
+				"sounds": [
+					"l",
+					"ʊ",
+					"k"
+				]
+			},
+			{
+				"word": "at",
+				"sounds": [
+					"æ",
+					"t"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "book",
+				"sounds": [
+					"b",
+					"ʊ",
+					"k"
+				]
+			}
+		],
+		"food": [
+			{
+				"word": "food",
+				"sounds": [
+					"f",
+					"u",
+					"d"
+				]
+			}
+		],
+		"blue": [
+			{
+				"word": "blue",
+				"sounds": [
+					"b",
+					"l",
+					"u"
+				]
+			}
+		],
+		"moon": [
+			{
+				"word": "moon",
+				"sounds": [
+					"m",
+					"u",
+					"n"
+				]
+			}
+		],
+		"We threw the blue shoes in the school pool.": [
+			{
+				"word": "we",
+				"sounds": [
+					"w",
+					"i"
+				]
+			},
+			{
+				"word": "threw",
+				"sounds": [
+					"θ",
+					"ɹ",
+					"u"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "blue",
+				"sounds": [
+					"b",
+					"l",
+					"u"
+				]
+			},
+			{
+				"word": "shoes",
+				"sounds": [
+					"ʃ",
+					"u",
+					"z"
+				]
+			},
+			{
+				"word": "in",
+				"sounds": [
+					"ɪ",
+					"n"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "school",
+				"sounds": [
+					"s",
+					"k",
+					"u",
+					"l"
+				]
+			},
+			{
+				"word": "pool",
+				"sounds": [
+					"p",
+					"u",
+					"l"
+				]
+			}
+		],
+		"bird": [
+			{
+				"word": "bird",
+				"sounds": [
+					"b",
+					"ɚ",
+					"d"
+				]
+			}
+		],
+		"girl": [
+			{
+				"word": "girl",
+				"sounds": [
+					"ɡ",
+					"ɚ",
+					"l"
+				]
+			}
+		],
+		"work": [
+			{
+				"word": "work",
+				"sounds": [
+					"w",
+					"ɚ",
+					"k"
+				]
+			}
+		],
+		"nurse": [
+			{
+				"word": "nurse",
+				"sounds": [
+					"n",
+					"ɚ",
+					"s"
+				]
+			}
+		],
+		"The nurse heard the bird early on Thursday.": [
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "nurse",
+				"sounds": [
+					"n",
+					"ɚ",
+					"s"
+				]
+			},
+			{
+				"word": "heard",
+				"sounds": [
+					"h",
+					"ɚ",
+					"d"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "bird",
+				"sounds": [
+					"b",
+					"ɚ",
+					"d"
+				]
+			},
+			{
+				"word": "early",
+				"sounds": [
+					"ɚ",
+					"l",
+					"i"
+				]
+			},
+			{
+				"word": "on",
+				"sounds": [
+					"ɑ",
+					"n"
+				]
+			},
+			{
+				"word": "thursday",
+				"sounds": [
+					"θ",
+					"ɚ",
+					"z",
+					"d",
+					"eɪ"
+				]
+			}
+		],
+		"day": [
+			{
+				"word": "day",
+				"sounds": [
+					"d",
+					"eɪ"
+				]
+			}
+		],
+		"rain": [
+			{
+				"word": "rain",
+				"sounds": [
+					"ɹ",
+					"eɪ",
+					"n"
+				]
+			}
+		],
+		"name": [
+			{
+				"word": "name",
+				"sounds": [
+					"n",
+					"eɪ",
+					"m"
+				]
+			}
+		],
+		"cake": [
+			{
+				"word": "cake",
+				"sounds": [
+					"k",
+					"eɪ",
+					"k"
+				]
+			}
+		],
+		"eight": [
+			{
+				"word": "eight",
+				"sounds": [
+					"eɪ",
+					"t"
+				]
+			}
+		],
+		"They may stay and play a game today.": [
+			{
+				"word": "they",
+				"sounds": [
+					"ð",
+					"eɪ"
+				]
+			},
+			{
+				"word": "may",
+				"sounds": [
+					"m",
+					"eɪ"
+				]
+			},
+			{
+				"word": "stay",
+				"sounds": [
+					"s",
+					"t",
+					"eɪ"
+				]
+			},
+			{
+				"word": "and",
+				"sounds": [
+					"æ",
+					"n",
+					"d"
+				]
+			},
+			{
+				"word": "play",
+				"sounds": [
+					"p",
+					"l",
+					"eɪ"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"ə"
+				]
+			},
+			{
+				"word": "game",
+				"sounds": [
+					"ɡ",
+					"eɪ",
+					"m"
+				]
+			},
+			{
+				"word": "today",
+				"sounds": [
+					"t",
+					"ə",
+					"d",
+					"eɪ"
+				]
+			}
+		],
+		"my": [
+			{
+				"word": "my",
+				"sounds": [
+					"m",
+					"aɪ"
+				]
+			}
+		],
+		"five": [
+			{
+				"word": "five",
+				"sounds": [
+					"f",
+					"aɪ",
+					"v"
+				]
+			}
+		],
+		"sky": [
+			{
+				"word": "sky",
+				"sounds": [
+					"s",
+					"k",
+					"aɪ"
+				]
+			}
+		],
+		"I like to ride my bike at night.": [
+			{
+				"word": "i",
+				"sounds": [
+					"aɪ"
+				]
+			},
+			{
+				"word": "like",
+				"sounds": [
+					"l",
+					"aɪ",
+					"k"
+				]
+			},
+			{
+				"word": "to",
+				"sounds": [
+					"t",
+					"ə"
+				]
+			},
+			{
+				"word": "ride",
+				"sounds": [
+					"ɹ",
+					"aɪ",
+					"d"
+				]
+			},
+			{
+				"word": "my",
+				"sounds": [
+					"m",
+					"aɪ"
+				]
+			},
+			{
+				"word": "bike",
+				"sounds": [
+					"b",
+					"aɪ",
+					"k"
+				]
+			},
+			{
+				"word": "at",
+				"sounds": [
+					"æ",
+					"t"
+				]
+			},
+			{
+				"word": "night",
+				"sounds": [
+					"n",
+					"aɪ",
+					"t"
+				]
+			}
+		],
+		"boat": [
+			{
+				"word": "boat",
+				"sounds": [
+					"b",
+					"oʊ",
+					"t"
+				]
+			}
+		],
+		"snow": [
+			{
+				"word": "snow",
+				"sounds": [
+					"s",
+					"n",
+					"oʊ"
+				]
+			}
+		],
+		"Joe drove home slowly in the snow.": [
+			{
+				"word": "joe",
+				"sounds": [
+					"dʒ",
+					"oʊ"
+				]
+			},
+			{
+				"word": "drove",
+				"sounds": [
+					"d",
+					"ɹ",
+					"oʊ",
+					"v"
+				]
+			},
+			{
+				"word": "home",
+				"sounds": [
+					"h",
+					"oʊ",
+					"m"
+				]
+			},
+			{
+				"word": "slowly",
+				"sounds": [
+					"s",
+					"l",
+					"oʊ",
+					"l",
+					"i"
+				]
+			},
+			{
+				"word": "in",
+				"sounds": [
+					"ɪ",
+					"n"
+				]
+			},
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "snow",
+				"sounds": [
+					"s",
+					"n",
+					"oʊ"
+				]
+			}
+		],
+		"now": [
+			{
+				"word": "now",
+				"sounds": [
+					"n",
+					"aʊ"
+				]
+			}
+		],
+		"cow": [
+			{
+				"word": "cow",
+				"sounds": [
+					"k",
+					"aʊ"
+				]
+			}
+		],
+		"down": [
+			{
+				"word": "down",
+				"sounds": [
+					"d",
+					"aʊ",
+					"n"
+				]
+			}
+		],
+		"The brown cow found a way out of town.": [
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "brown",
+				"sounds": [
+					"b",
+					"ɹ",
+					"aʊ",
+					"n"
+				]
+			},
+			{
+				"word": "cow",
+				"sounds": [
+					"k",
+					"aʊ"
+				]
+			},
+			{
+				"word": "found",
+				"sounds": [
+					"f",
+					"aʊ",
+					"n",
+					"d"
+				]
+			},
+			{
+				"word": "a",
+				"sounds": [
+					"eɪ"
+				]
+			},
+			{
+				"word": "way",
+				"sounds": [
+					"w",
+					"eɪ"
+				]
+			},
+			{
+				"word": "out",
+				"sounds": [
+					"aʊ",
+					"t"
+				]
+			},
+			{
+				"word": "of",
+				"sounds": [
+					"ʌ",
+					"v"
+				]
+			},
+			{
+				"word": "town",
+				"sounds": [
+					"t",
+					"aʊ",
+					"n"
+				]
+			}
+		],
+		"boy": [
+			{
+				"word": "boy",
+				"sounds": [
+					"b",
+					"ɔɪ"
+				]
+			}
+		],
+		"toy": [
+			{
+				"word": "toy",
+				"sounds": [
+					"t",
+					"ɔɪ"
+				]
+			}
+		],
+		"coin": [
+			{
+				"word": "coin",
+				"sounds": [
+					"k",
+					"ɔɪ",
+					"n"
+				]
+			}
+		],
+		"noise": [
+			{
+				"word": "noise",
+				"sounds": [
+					"n",
+					"ɔɪ",
+					"z"
+				]
+			}
+		],
+		"enjoy": [
+			{
+				"word": "enjoy",
+				"sounds": [
+					"ɛ",
+					"n",
+					"dʒ",
+					"ɔɪ"
+				]
+			}
+		],
+		"The boy enjoys his noisy toys.": [
+			{
+				"word": "the",
+				"sounds": [
+					"ð",
+					"ə"
+				]
+			},
+			{
+				"word": "boy",
+				"sounds": [
+					"b",
+					"ɔɪ"
+				]
+			},
+			{
+				"word": "enjoys",
+				"sounds": [
+					"ɛ",
+					"n",
+					"dʒ",
+					"ɔɪ",
+					"z"
+				]
+			},
+			{
+				"word": "his",
+				"sounds": [
+					"h",
+					"ɪ",
+					"z"
+				]
+			},
+			{
+				"word": "noisy",
+				"sounds": [
+					"n",
+					"ɔɪ",
+					"z",
+					"i"
+				]
+			},
+			{
+				"word": "toys",
+				"sounds": [
+					"t",
+					"ɔɪ",
+					"z"
+				]
+			}
+		]
+	}
+}

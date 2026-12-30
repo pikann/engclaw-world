@@ -9,6 +9,7 @@ const CLIMB := 18.0  # how quickly the player steps up on to a kerb or a doorste
 const SEAT_REACH := 0.8
 const DOOR_REACH := 0.9
 const TALK_REACH := 1.8
+const PLOT_REACH := 0.75
 ## Where the player stands to be looked at while choosing a new look, and the camera's turn there.
 const FITTING := {"barber": Vector3(-0.6, 1.0, 0.35), "clothing": Vector3(1.1, 2.6, 0.3)}
 
@@ -23,6 +24,12 @@ var card: ConfirmCard  # set while the player is asked to buy something
 var wardrobe: Wardrobe  # set while the player is choosing a new look
 var book: CanvasLayer   # the shop's pictures, once they are asked for: a LookBook or a FurnitureBook
 var arrange: ArrangeScreen  # set while the player is arranging their furniture
+var lesson: LessonScreen  # set while the player is growing a plant
+var planting: PlantPanel  # set while the player is choosing a seed
+var _plot := -1           # the plot it goes in
+var _plot_tag := PanelContainer.new()  # over the nearest plant: what it is and what it needs next
+var _tag_title := Style.label("", 17)
+var _tag_next := Style.label("", 13, Style.SOFT)
 var holding := {}        # the piece in hand while arranging: {"id", "index" (-1 from storage), "turn"}
 var held_at := Vector2.ZERO  # where on the floor it is held
 var _ghost: Node3D       # its see-through double
@@ -51,6 +58,7 @@ var _look_at := Vector3.ZERO
 
 
 func _ready() -> void:
+	Style.dress_tooltips()
 	var samples := "--sample-bag" in OS.get_cmdline_user_args()  # for looking only: never saved
 	inventory = Inventory.open("" if samples else save_path)
 	if samples:
@@ -81,6 +89,21 @@ func _ready() -> void:
 	layer.add_child(_hint)
 	add_child(layer)
 	add_child(_taskbar)
+	_plot_tag.add_theme_stylebox_override("panel", Style.shadowed(Style.box(Style.CREAM, 18, Vector3(16, 6, 6))))
+	var tag := VBoxContainer.new()
+	tag.add_theme_constant_override("separation", 3)
+	_plot_tag.add_child(tag)
+	_tag_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tag_next.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.add_child(_tag_title)
+	tag.add_child(_tag_next)
+	var grow := HBoxContainer.new()
+	grow.alignment = BoxContainer.ALIGNMENT_CENTER
+	grow.add_child(Style.key("E"))
+	grow.add_child(Style.label("Grow", 14))
+	tag.add_child(grow)
+	_plot_tag.visible = false
+	layer.add_child(_plot_tag)
 	_taskbar.chosen.connect(func(id: String) -> void:
 		if id == "home":
 			go_home()
@@ -115,6 +138,7 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	_end_talk()
 	close_bag()
 	close_map()
+	close_farm()
 	if area:
 		remove_child(area)
 		area.queue_free()
@@ -198,6 +222,7 @@ func nearby_npc() -> Dictionary:
 func talk_to(person: Dictionary) -> void:
 	close_bag()
 	close_map()
+	close_farm()
 	var npc := Npc.load_file(person.file)
 	var away: Vector2 = person.at - Vector2(player.position.x, player.position.z)
 	player.rotation.y = atan2(away.x, away.y)
@@ -213,6 +238,7 @@ func talk_to(person: Dictionary) -> void:
 	_shop = npc.shop
 	_give_tools(npc)
 	dialog = Dialog.new(Conversation.new(api, npc))
+	dialog.inventory = inventory
 	dialog.closed.connect(_end_talk)
 	dialog.feedback_shown.connect(func(shown: bool) -> void:
 		if book:
@@ -248,6 +274,15 @@ func _give_tools(npc: Npc) -> void:
 			return Furniture.request_materials(str(arguments.get("item", "")), inventory),
 		"sell_furniture": func(arguments: Dictionary) -> Dictionary:
 			return await Furniture.sell(str(arguments.get("item", "")), inventory, ask_to_buy_furniture),
+		"list_seeds": func(arguments: Dictionary) -> Dictionary:
+			return SeedTrade.list(inventory, str(arguments.get("family", ""))),
+		"sell_seed": func(arguments: Dictionary) -> Dictionary:
+			return await SeedTrade.sell_seed(str(arguments.get("sound", "")), inventory, ask_to_buy_seed),
+		"buy_harvest": func(arguments: Dictionary) -> Dictionary:
+			return await SeedTrade.buy_harvest(str(arguments.get("plant", "")), int(arguments.get("count", 0)),
+				inventory, ask_to_sell_harvest),
+		"explain_plot": func(_arguments: Dictionary) -> Dictionary: return Lessons.explain_plot(inventory),
+		"check_crop": func(_arguments: Dictionary) -> Dictionary: return Lessons.check_crop(inventory),
 	}
 	for tool: Dictionary in npc.tools:
 		if can.has(tool.name):  # one the game has not got yet is answered as such
@@ -267,6 +302,13 @@ func _open_wardrobe(npc: Npc) -> void:
 ## it, when the player asks them.
 func _open_book() -> void:
 	if book or dialog == null:
+		return
+	if _shop == "seeds":
+		book = SeedBook.new(inventory, ask_to_buy_seed, ask_to_sell_harvest)
+		book.closed.connect(_close_book)
+		book.visible = not dialog.is_showing_feedback()
+		add_child(book)
+		dialog.set_book(_close_book)
 		return
 	if _shop == "furniture":
 		book = FurnitureBook.new(inventory, ask_to_buy_furniture)
@@ -362,7 +404,7 @@ func toggle_bag() -> void:
 	if bag:
 		close_bag()
 		return
-	if dialog:
+	if dialog or lesson or planting:
 		return
 	close_map()
 	bag = BagScreen.new(inventory, api)
@@ -386,7 +428,7 @@ func toggle_map() -> void:
 	if map:
 		close_map()
 		return
-	if dialog:
+	if dialog or lesson or planting:
 		return
 	close_bag()
 	map = MapScreen.new("home" if area_name in ["home", "yard"] else "square")
@@ -415,7 +457,7 @@ func close_map() -> void:
 
 ## The Home button: in front of the player's own door.
 func go_home() -> void:
-	if dialog == null:
+	if dialog == null and lesson == null and planting == null:
 		go_to("yard", YardArea.AT_DOOR, 0.0)
 
 
@@ -444,17 +486,34 @@ func ask_to_wear(part: String, price: int) -> bool:
 		"Take it" if price == 0 else "Buy", name)
 
 
+## The confirm card for a seed.
+func ask_to_buy_seed(id: String, price: int) -> bool:
+	var item: Dictionary = Inventory.catalogue()[id]
+	return await _ask(id, "Buy a %s?" % item.name, item.about, price, "Take it" if price == 0 else "Buy", item.name)
+
+
+## The confirm card for selling some of the harvest.
+func ask_to_sell_harvest(material: String, count: int, price: int) -> bool:
+	var what := Farm.amount(material, count)
+	return await _ask(material, "Sell %s?" % what, "You have %d." % inventory.how_many(material), price, "Sell", what, true)
+
+
 ## Shows the confirm card while the character asks, and waits for the answer.
-func _ask(picture: String, title: String, about: String, price: int, yes_word: String, item: String) -> bool:
+func _ask(picture: String, title: String, about: String, price: int, yes_word: String, item: String,
+		earning := false, materials: Array[Control] = []) -> bool:
 	if dialog == null or card:
 		return false
-	card = ConfirmCard.new(load("res://assets/ui/bag/%s.png" % picture), title, about, price, inventory.acorns, yes_word)
+	card = ConfirmCard.new(load(Inventory.picture(picture)), title, about, price, inventory.acorns, yes_word)
 	card.aside = book != null  # the new look stays in sight
+	card.earning = earning
+	card.materials = materials
+	if Farm.is_seed(picture):
+		card.free_note = "A free seed, so you can always start again."
 	card.answered.connect(func(_yes: bool) -> void: card = null)
 	add_child(card)
 	var talk := dialog
 	talk.set_asking(true)
-	talk.conversation.ask_about(item, price)  # not awaited
+	talk.conversation.ask_about(item, price, earning)  # not awaited
 	var yes: bool = await card.answered
 	if is_instance_valid(talk):
 		talk.conversation.stop_asking()
@@ -467,15 +526,14 @@ func ask_to_buy_furniture(id: String) -> bool:
 	var item: Dictionary = Inventory.catalogue()[id]
 	var name: String = item.name.to_lower()
 	var article := "an" if name.left(1) in ["a", "e", "i", "o", "u"] else "a"
-	return await _ask(id, "Buy %s %s?" % [article, name],
-		"%s It also takes %s." % [item.about, Furniture.words(Furniture.materials_of(id))],
-		Furniture.price_of(id), "Buy", name)
+	return await _ask(id, "Buy %s %s?" % [article, name], item.about, Furniture.price_of(id), "Buy", name, false,
+		Furniture.material_marks(id, inventory))
 
 
 ## Arranging the furniture at home or in the yard: the view rises, and pieces are picked up and put
 ## down with the mouse, or by ringing Juno.
 func start_arranging() -> void:
-	if arrange or dialog or bag or map or area.furnishings == null:
+	if arrange or dialog or bag or map or lesson or planting or area.furnishings == null:
 		return
 	if seat >= 0:
 		_stand_up()
@@ -611,8 +669,8 @@ func put_held_away() -> void:
 		return
 	var index: int = holding.index
 	_let_go()
-	if index >= 0:
-		inventory.put_away(area_name, index)
+	if index >= 0 and not inventory.put_away(area_name, index):
+		arrange.say("Harvest the plant first.")
 	area.furnishings.refresh()
 
 
@@ -658,6 +716,7 @@ func call_juno() -> void:
 	npc.context = func() -> String: return area.furnishings.describe() if area.furnishings else ""
 	_listener = {}
 	dialog = Dialog.new(Conversation.new(api, npc))
+	dialog.inventory = inventory
 	dialog.closed.connect(_end_talk)
 	dialog.feedback_shown.connect(func(shown: bool) -> void:
 		if book:
@@ -722,14 +781,88 @@ func _say_put_away(arguments: Dictionary) -> Dictionary:
 	var what := _named(str(arguments.get("item", "")), false)
 	if what.has("error") or what.index < 0:
 		return {"done": false, "reason": "it is not standing here"}
-	inventory.put_away(area_name, what.index)
+	if not inventory.put_away(area_name, what.index):
+		return {"done": false, "reason": "something is growing in it: it has to be harvested first"}
 	area.furnishings.refresh()
 	return {"done": true, "item": Furniture.name_of(what.id), "now": "in storage"}
 
 
-## The E key: talk, stand up, use a door, or sit down.
+## The planted or empty plot the player is standing by, or -1. Only those in the yard are planted.
+func nearby_plot(planted: Variant = null) -> int:
+	if area_name != "yard" or seat >= 0 or area.furnishings == null:
+		return -1
+	return area.furnishings.plot_near(Vector2(player.position.x, player.position.z), PLOT_REACH, planted)
+
+
+## E at a plot: grow what is in it, or choose a seed to put in it.
+func use_plot(index: int) -> void:
+	var piece: Dictionary = area.furnishings.pieces()[index]
+	var at := Vector2(piece.x, piece.z) - Vector2(player.position.x, player.position.z)
+	if at.length() > 0.05:
+		player.rotation.y = atan2(at.x, at.y)
+	player.play("Idle")
+	if piece.has("crop"):
+		open_lesson(index)
+		return
+	_plot = index
+	planting = PlantPanel.new(inventory)
+	planting.closed.connect(close_farm)
+	planting.chosen.connect(plant)
+	add_child(planting)
+
+
+func plant(seed_id: String) -> void:
+	if not inventory.plant("yard", _plot, seed_id):
+		return
+	var index := _plot
+	close_farm()
+	area.furnishings.refresh()
+	_clear_player()
+	open_lesson(index)
+
+
+func open_lesson(index: int) -> void:
+	close_farm()
+	_plot = index
+	lesson = LessonScreen.new(inventory, api, index)
+	lesson.closed.connect(close_farm)
+	lesson.grew.connect(func() -> void: area.furnishings.refresh.call_deferred())
+	lesson.plant_again.connect(func(seed_id: String) -> void:
+		close_farm()
+		plant(seed_id))
+	_taskbar.visible = false
+	add_child(lesson)
+
+
+func close_farm() -> void:
+	for screen: CanvasLayer in [lesson, planting]:
+		if screen:
+			remove_child(screen)
+			screen.queue_free()
+	if lesson:
+		_taskbar.visible = true
+	lesson = null
+	planting = null
+
+
+## The card over the nearest plant within reach.
+func _draw_plot_tag() -> void:
+	var index := -1 if dialog or bag or map or arrange or lesson or planting else nearby_plot(true)
+	_plot_tag.visible = index >= 0
+	if index < 0:
+		return
+	var piece: Dictionary = area.furnishings.pieces()[index]
+	var run := SoundRun.from_dict(piece.crop.sound, piece.crop.run)
+	_tag_title.text = Farm.crop_title(piece.crop.sound)
+	_tag_next.text = "Next: " + run.next_step()
+	_plot_tag.reset_size()
+	var above := _camera.unproject_position(Vector3(piece.x, 0.95, piece.z))
+	_plot_tag.position = above - Vector2(_plot_tag.size.x / 2.0, _plot_tag.size.y)
+
+
+## The E key: talk, stand up, use a door, plant or grow, or sit down.
 func use() -> void:
-	if dialog or bag or map or arrange:
+	if dialog or bag or map or arrange or lesson or planting:
 		return
 	if not nearby_npc().is_empty():
 		talk_to(nearby_npc())
@@ -740,6 +873,10 @@ func use() -> void:
 	var door := nearby_door()
 	if not door.is_empty():
 		go_to(door.to, door.get("spawn"), door.facing)
+		return
+	var plot := nearby_plot()
+	if plot >= 0:
+		use_plot(plot)
 		return
 	var i := nearby_seat()
 	if i < 0:
@@ -767,15 +904,16 @@ func _process(delta: float) -> void:
 	if arrange:  # the same keys move the view instead
 		_pan += Vector2(x, z).rotated(-_yaw) * 5.0 * delta
 		_pan = _pan.clamp(Vector2(-9, -9), Vector2(9, 9)) if area_name == "yard" else _pan.clamp(Vector2(-3, -2.5), Vector2(3, 2.5))
-	elif dialog == null and bag == null and map == null:  # the player stands still while a screen is open
+	elif dialog == null and bag == null and map == null and lesson == null and planting == null:
+		# the player stands still while a screen is open
 		walk(Vector2(x, z).rotated(-_yaw), _key(KEY_SHIFT), delta)  # relative to the camera
 	_ring.position = player.position + Vector3(0, 0.015, 0)
 	_ring.visible = seat < 0 and arrange == null
 	_arrange_button.visible = area.furnishings != null and arrange == null and dialog == null and bag == null \
-		and map == null
+		and map == null and lesson == null and planting == null
 	var door := nearby_door()
 	var person := nearby_npc()
-	_hint.visible = dialog == null and bag == null and map == null
+	_hint.visible = dialog == null and bag == null and map == null and lesson == null and planting == null
 	if arrange:
 		_hint.text = "R: turn   X: put away   Esc: let go" if not holding.is_empty() else "Click: pick up   F: done"
 	elif not person.is_empty():
@@ -784,6 +922,8 @@ func _process(delta: float) -> void:
 		_hint.text = "E: stand up"
 	elif not door.is_empty():
 		_hint.text = "E: " + door.label
+	elif nearby_plot() >= 0:
+		_hint.text = "E: grow" if area.furnishings.pieces()[nearby_plot()].has("crop") else "E: plant a seed"
 	elif nearby_seat() >= 0:
 		_hint.text = "E: sit down"
 	else:
@@ -803,6 +943,7 @@ func _process(delta: float) -> void:
 	var back := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
 	_camera.look_at_from_position(_look_at + back * _zoom, _look_at)
 	area.clear_view(_look_at, _camera.position)
+	_draw_plot_tag()
 
 
 ## How high above the player's feet the camera aims. An area that aims high, to take in its roofs, comes

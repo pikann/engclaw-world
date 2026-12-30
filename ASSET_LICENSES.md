@@ -18,4 +18,7 @@ Code is GPL-3.0-or-later (see `LICENSE`); assets keep their own licences.
 | `assets/home/*` | Engclaw World | Modelled by us in Blender | CC0 1.0 | — |
 | `assets/yard/*` | Engclaw World | Modelled by us in Blender | CC0 1.0 | — |
 | `assets/furniture/*` | Engclaw World | Modelled by us in Blender | CC0 1.0 | — |
+| `assets/farm/*`, `assets/ui/farm/*` | Engclaw World | Modelled with our own script after our design pictures, no files reused; the pictures are renders of the models | CC0 1.0 | — |
+| `assets/ui/harvest/*` | Engclaw World | Generated with Google Gemini from our prompts | CC0 1.0 | Cut into one picture for each plant |
+| `assets/ui/mouth/*` | Engclaw World | Generated with Google Gemini from our prompts | CC0 1.0 | Cut into one picture for each mouth shape and retouched |
 | `assets/town/*` | Engclaw World | Modelled and textured with our own scripts; warm European street-cafe style after a reference picture, no files reused | CC0 1.0 | — |

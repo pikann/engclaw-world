@@ -14,8 +14,11 @@ var acorns := 0
 var is_new := true  # there was no save to read
 var look := Looks.start()  # see Looks
 var vouchers: Array = Looks.data().vouchers.keys()  # "haircut", "outfit": each good once
-## Where furniture stands: "home" and "yard" -> [{"id", "x", "z", "turn": degrees}].
+## Where furniture stands: "home" and "yard" -> [{"id", "x", "z", "turn": degrees}]. A planted plot has
+## "crop" as well: {"sound": a lesson's id, "run": the lesson so far, see SoundRun.to_dict}.
 var rooms := {}
+var mastered := {}       # lesson id -> the most stars it has been harvested with
+var show_mouth := true   # the mouth and tongue are shown until the player hides them
 var _path := ""  # where to save; "" keeps everything in memory
 var _counts := {}  # id -> how many, in the order they were first got
 static var _catalogue := {}
@@ -24,7 +27,25 @@ static var _catalogue := {}
 static func catalogue() -> Dictionary:
 	if _catalogue.is_empty():
 		_catalogue = JSON.parse_string(FileAccess.get_file_as_string(FILE))
+		_catalogue.merge(Farm.seeds())  # one seed a lesson
+		_catalogue.merge(Farm.harvests())  # and what each one grows
 	return _catalogue
+
+
+## The picture of an item: every seed has the same packet, and each harvest shows its plant.
+static func picture(id: String) -> String:
+	if Farm.is_harvest(id):
+		return "res://assets/ui/harvest/%s.png" % id
+	return "res://assets/ui/bag/%s.png" % ("seed" if Farm.is_seed(id) else id)
+
+
+## What a save that holds materials from before each sound had its own plant gets instead.
+static func _renamed(id: String) -> String:
+	var parts := id.split("_", true, 1)
+	var sound: String = {"gourd": "p", "cotton": "m", "reeds": "s", "flower": "kit"}.get(id, "")
+	if parts.size() == 2 and parts[0] in ["gourd", "cotton", "reeds", "flower", "silk"]:
+		sound = parts[1]  # "flower_bed" is a piece of furniture, and "bed" is no sound
+	return Farm.harvest_of(sound) if not SoundRun.sound_of(sound).is_empty() else id
 
 
 ## The saved belongings at `path`, or a new player's. A save that cannot be read is set aside as
@@ -45,7 +66,12 @@ static func open(path := SAVE) -> Inventory:
 		if unused is Array:  # a save from before there were vouchers keeps both
 			inventory.vouchers = inventory.vouchers.filter(func(v: String) -> bool: return v in unused)
 		for id: String in json.data.items:
-			inventory.add(id, int(json.data.items[id]))
+			inventory.add(_renamed(id), int(json.data.items[id]))
+		inventory.show_mouth = json.data.get("show_mouth") != false
+		if json.data.get("mastered") is Dictionary:
+			for id: String in json.data.mastered:
+				if not SoundRun.sound_of(id).is_empty() and json.data.mastered[id] is float:
+					inventory.mastered[id] = clampi(int(json.data.mastered[id]), 1, 3)
 		if json.data.get("rooms") is Dictionary:
 			inventory.rooms = _known_rooms(json.data.rooms)
 			if int(json.data.get("version", 1)) < 2:  # its trees and paths were then part of the yard
@@ -98,7 +124,10 @@ static func _known_rooms(saved: Dictionary) -> Dictionary:
 		for p: Variant in list:
 			if p is Dictionary and p.get("id") is String and Furniture.is_piece(p.id) and p.get("x") is float \
 					and p.get("z") is float and p.get("turn") is float:
-				out[room].append(_piece(p.id, p.x, p.z, p.turn))
+				var piece := _piece(p.id, p.x, p.z, p.turn)
+				if Farm.can_hold(p.id) and Farm.is_crop(p.get("crop")):
+					piece["crop"] = p.crop
+				out[room].append(piece)
 	return out
 
 
@@ -112,16 +141,77 @@ func place(room: String, id: String, x: float, z: float, turn: float) -> bool:
 
 
 func move(room: String, index: int, x: float, z: float, turn: float) -> void:
-	rooms[room][index] = _piece(rooms[room][index].id, x, z, turn)
+	var old: Dictionary = rooms[room][index]
+	rooms[room][index] = _piece(old.id, x, z, turn)
+	if old.has("crop"):  # what is planted goes with its plot
+		rooms[room][index]["crop"] = old.crop
 	_save()
 	changed.emit()
 
 
-## Takes a piece out of a room and keeps it.
-func put_away(room: String, index: int) -> void:
+## Takes a piece out of a room and keeps it. False, changing nothing, for a plot with a plant in it.
+func put_away(room: String, index: int) -> bool:
+	if rooms[room][index].has("crop"):
+		return false
 	var id: String = rooms[room][index].id
 	rooms[room].remove_at(index)
 	add(id)  # saves, with the piece stored
+	return true
+
+
+## Puts a seed from the bag into an empty plot. False, changing nothing, when it cannot.
+func plant(room: String, index: int, seed_id: String) -> bool:
+	var piece: Dictionary = rooms[room][index]
+	if not Farm.can_hold(piece.id) or piece.has("crop") or not Farm.is_seed(seed_id) or how_many(seed_id) == 0:
+		return false
+	var sound := Farm.sound_in(seed_id)
+	piece["crop"] = {"sound": sound, "run": SoundRun.new(sound, RandomNumberGenerator.new(), mastered.has(sound)).to_dict()}
+	take(seed_id)  # saves, with the seed in the ground
+	return true
+
+
+## Keeps how far a plant's lesson has got.
+func tend(room: String, index: int, run: SoundRun) -> void:
+	rooms[room][index].crop.run = run.to_dict()
+	_save()
+	changed.emit()
+
+
+## Cuts a plant whose lesson is done: that sound's material goes in the bag, the sound counts as mastered and
+## the plot is empty again. {"sound", "material", "count", "stars", "avg_score"}, or {} when it is not ready.
+func harvest(room: String, index: int) -> Dictionary:
+	var piece: Dictionary = rooms[room][index]
+	if not piece.has("crop"):
+		return {}
+	var run := SoundRun.from_dict(piece.crop.sound, piece.crop.run)
+	var earned := run.result()
+	if earned.is_empty():
+		return {}
+	var sound: String = piece.crop.sound
+	var material := Farm.harvest_of(sound)
+	var count := int(Farm.data().yield[int(earned.stars) - 1])
+	piece.erase("crop")
+	mastered[sound] = maxi(int(mastered.get(sound, 0)), int(earned.stars))
+	add(material, count)  # saves
+	return earned.merged({"sound": sound, "material": material, "count": count})
+
+
+## Takes materials away for acorns. False, changing nothing, when there are not that many.
+func sell(material: String, count := 1) -> bool:
+	if Farm.material_price(material) == 0 or count < 1 or how_many(material) < count:
+		return false
+	acorns += Farm.material_price(material) * count
+	_counts[material] -= count
+	if _counts[material] == 0:
+		_counts.erase(material)
+	_save()
+	changed.emit()
+	return true
+
+
+func set_show_mouth(shown: bool) -> void:
+	show_mouth = shown
+	_save()
 
 
 ## Takes the price in acorns and materials and stores the piece. False, changing nothing, when
@@ -184,7 +274,7 @@ func _save() -> void:
 		push_warning("Could not save to %s" % _path)
 		return
 	file.store_string(JSON.stringify({"version": 2, "acorns": acorns, "items": _counts, "look": look, "vouchers": vouchers,
-		"rooms": rooms}, "\t", false))
+		"rooms": rooms, "mastered": mastered, "show_mouth": show_mouth}, "\t", false))
 	file.close()
 	DirAccess.rename_absolute(_path + ".new", _path)
 
@@ -222,6 +312,8 @@ func ids(kind := "") -> Array:
 ## A few of everything and many acorns, to try the screens with: `godot --path . -- --sample-bag`.
 func fill_with_samples() -> void:
 	acorns = 5000  # enough to try the furniture shop
+	add(Farm.seed_of("th"), 2)
+	add(Farm.seed_of("p"))
 	var counts := [2, 3, 1, 1, 4, 12, 7, 5, 9, 2]
 	var all := catalogue().keys()
 	for i in all.size():
