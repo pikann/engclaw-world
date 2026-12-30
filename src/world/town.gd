@@ -56,4 +56,7 @@ func _ready() -> void:
 	var daylight := Daylight.new()
 	for at: Array in layout.lamps:
 		daylight.add_lamp(Vector3(at[0], at[1], at[2]), Color("ffb35c"), 4.5, 0.0, 1.6)
+	var fountain := Fountain.new()
+	add_child(fountain)
+	daylight.turned.connect(fountain.set_dusk)
 	add_child(daylight)
