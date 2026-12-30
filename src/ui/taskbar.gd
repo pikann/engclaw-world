@@ -11,9 +11,9 @@ const ART := "res://assets/ui/taskbar/"
 ## id (also its icon), name, key, key cap, left edge on the board
 const ITEMS := [
 	["map", "Map", KEY_TAB, "Tab", 17], ["bag", "Bag", KEY_I, "I", 91], ["spells", "Spells", KEY_B, "B", 165],
-	["friends", "Friends", KEY_O, "O", 239], ["farm", "Farm", KEY_G, "G", 333], ["home", "Home", KEY_H, "H", 407],
+	["friends", "Friends", KEY_O, "O", 239], ["home", "Home", KEY_H, "H", 333],
 ]
-const BOARD := Vector2(492, 112)
+const BOARD := Vector2(418, 112)
 const SLOT := Vector2(68, 82)
 const LIFT := 9.0
 const FLASH_SECONDS := 1.5
@@ -37,7 +37,7 @@ func _ready() -> void:
 	board.offset_right = -18
 	board.offset_bottom = -18
 	add_child(board)
-	board.add_child(_picture("board", Vector2.ZERO, Vector2(492, 120)))
+	board.add_child(_picture("board", Vector2.ZERO, Vector2(418, 120)))
 	for item: Array in ITEMS:
 		board.add_child(_slot(item[0], item[1], item[3], item[4]))
 	var style := Style.box(Style.INK, 12, Vector3(9, 4, 4), 0)
