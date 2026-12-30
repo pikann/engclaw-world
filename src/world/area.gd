@@ -14,7 +14,7 @@ var seats: Array = []    # [x, z, facing, height]
 var taken := {}          # seat index -> true
 ## {"at": Vector2, "to": area name, "spawn": Vector2, "facing": float, "label": String}
 var doors: Array[Dictionary] = []
-## {"at": Vector2, "name": String, "file": path to the character's data}
+## {"at": Vector2, "name": String, "file": path to the character's data, "character": Character}
 var people: Array[Dictionary] = []
 var spawn := Vector2.ZERO
 var yaw_limits := Vector2(-PI, PI)
@@ -116,7 +116,25 @@ func add_staff(area_name: String, places: Array) -> void:
 		if npc:
 			character.ready.connect(character.play.bind(npc.action, 0.0))
 			if npc.role != "":  # those with something to say
-				people.append({"at": Vector2(place[0], place[1]), "name": npc.name, "file": npc.file})
+				_can_talk(npc, character)
+
+
+## Puts those who stand out in the open at their spots, where they cannot be walked through. Call it
+## after the floors are in.
+func add_townsfolk(area_name: String) -> void:
+	for npc in Npc.standing_in(area_name):
+		var at := Vector2(npc.works.spot[0], npc.works.spot[1])
+		var character := Character.of(npc.look)
+		add_character(character, Vector3(at.x, floor_height(at), at.y), npc.works.spot[2])
+		character.ready.connect(character.play.bind(npc.action, 0.0))
+		circles.append([at.x, at.y, 0.25])
+		if npc.role != "":
+			_can_talk(npc, character)
+
+
+func _can_talk(npc: Npc, character: Character) -> void:
+	people.append({"at": Vector2(character.position.x, character.position.z), "name": npc.name,
+		"file": npc.file, "character": character})
 
 
 ## A few guests in these seats, so the room does not feel empty.

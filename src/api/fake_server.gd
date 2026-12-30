@@ -10,6 +10,8 @@ var heard := "Could I have a coffee, please?"
 var score := 82
 ## Set to an error code, such as MODEL_MISSING, to make speech requests fail.
 var fail_with := ""
+## What was last asked to be said: {"text", "voice", "speed"}.
+var last_spoken := {}
 var token := Crypto.new().generate_random_bytes(16).hex_encode()
 
 var _server := TCPServer.new()
@@ -99,8 +101,9 @@ func _route(tcp: StreamPeerTCP, method: String, path: String, body: Variant) -> 
 			return
 		_reply(tcp, 200, {"score": score, "heard": heard, "wordsWithErrors": []})
 	elif method == "POST" and path == "/v1/chat":
-		_reply(tcp, 200, _chat(body.messages))
+		_reply(tcp, 200, _chat(body.messages, body.get("tools", [])))
 	elif method == "POST" and path == "/v1/speak":
+		last_spoken = body
 		_send_bytes(tcp, 200, "audio/wav", _beep())
 	else:
 		_reply(tcp, 404, {"error": "NOT_FOUND", "message": "no such route"})
@@ -108,8 +111,10 @@ func _route(tcp: StreamPeerTCP, method: String, path: String, body: Variant) -> 
 
 ## A scripted character: greets, sells what is ordered by name, looks at the menu when asked about
 ## it, shows and keeps looks, otherwise plays along.
-func _chat(messages: Array) -> Dictionary:
+func _chat(messages: Array, tools: Array) -> Dictionary:
 	var last: Dictionary = messages[-1]
+	if last.role == "tool" and last.result.has("open"):
+		return {"text": "Here you are. I think something warm would suit you."}
 	if last.role == "tool" and last.result.has("showing"):
 		return {"text": "How about this? Say cut it when you like it."}
 	if last.role == "tool" and last.result.has("done"):
@@ -124,7 +129,8 @@ func _chat(messages: Array) -> Dictionary:
 		return {"text": "Today we have %s." % ", ".join(items.map(
 			func(item: Dictionary) -> String: return "%s for %d acorns" % [item.name, item.price]))}
 	if messages.size() == 1:  # only the request to open the talk
-		return {"text": "Hi there! Welcome in. What can I get started for you today?"}
+		return {"text": "Hello there! Nice to see you." if tools.is_empty()
+			else "Hi there! Welcome in. What can I get started for you today?"}
 	var said := str(last.get("content", "")).to_lower()
 	var call := func(tool: String, arguments: Dictionary) -> Dictionary:
 		return {"toolCall": {"id": "call-%d" % messages.size(), "name": tool, "arguments": arguments}}
@@ -174,6 +180,8 @@ func _chat(messages: Array) -> Dictionary:
 		clothes[["colour", "second_colour"][i]] = colours[i]
 	if clothes.has("item") or clothes.has("part"):
 		return call.call("sell_clothes" if "buy" in said or "take" in said else "try_on", clothes)
+	if tools.any(func(one: Dictionary) -> bool: return one.name == "show_book") and ("show me" in said or "book" in said):
+		return call.call("show_book", {})
 	for item: String in ["espresso", "cappuccino", "matcha latte", "croissant"]:
 		if item in said:
 			return {"toolCall": {"id": "call-%d" % messages.size(), "name": "sell_item", "arguments": {"item": item}}}

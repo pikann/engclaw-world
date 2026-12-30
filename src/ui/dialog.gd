@@ -3,6 +3,7 @@ class_name Dialog
 extends CanvasLayer
 
 signal closed
+signal feedback_shown(shown: bool)
 
 var conversation: Conversation
 var captions := true
@@ -18,6 +19,8 @@ var _captions_text: Label
 var _feedback_button: Button
 var _feedback: Control
 var _scoring := false
+var _leave_key: Control
+var _close_book := Callable()  # closes the shop's book, while it is open
 
 
 func _init(with_conversation: Conversation) -> void:
@@ -48,7 +51,10 @@ func _build() -> void:
 	var content := HBoxContainer.new()
 	content.add_theme_constant_override("separation", 18)
 	card.add_child(content)
-	content.add_child(Portrait.new(Character.of(conversation.npc.look)))
+	var face := Character.of(conversation.npc.look)
+	# Higher for the tall, so the top of their head stays in.
+	var tall := maxf(0.0, float(face.look.get("height", 1.0)) - 1.0)
+	content.add_child(Portrait.new(face, Vector2(112, 112), Vector3(0, 0.56 + tall * 1.1, 1.55)))
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 12)
@@ -74,7 +80,9 @@ func _build() -> void:
 	_feedback_button = _action("Feedback", "F", open_feedback)
 	row.add_child(_feedback_button)
 	row.add_child(_spacer())
-	row.add_child(_action("Leave", "Esc", escape))
+	var leave_button := _action("Leave", "Esc", leave)
+	_leave_key = leave_button.find_children("*", "PanelContainer", true, false)[0]
+	row.add_child(leave_button)
 
 	_talk = Style.button([_talk_text, _talk_key, _talk_after], Style.CREAM, 30, Vector3(22, 12, 12), 3)
 	_talk.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -145,6 +153,17 @@ func _draw() -> void:
 	Style.paint(_talk, look[3], 30, Vector3(22, 12, 12), 3)
 
 
+## While the shop's book is open Esc is `close`'s, and the Leave button says so by losing its key.
+## An empty Callable gives Esc back.
+func set_book(close: Callable) -> void:
+	_close_book = close
+	_leave_key.visible = not close.is_valid()
+
+
+func is_showing_feedback() -> bool:
+	return _feedback != null
+
+
 ## While the confirm card is up, the talk button is out of the way.
 func set_asking(asking: bool) -> void:
 	_talk.visible = not asking
@@ -155,11 +174,17 @@ func toggle_captions() -> void:
 	_draw()
 
 
-## Esc: closes feedback first, then leaves the talk.
+## Esc: closes what is on top, feedback and then the shop's book, and only then leaves the talk.
 func escape() -> void:
 	if _feedback:
 		close_feedback()
-		return
+	elif _close_book.is_valid():
+		_close_book.call()
+	else:
+		leave()
+
+
+func leave() -> void:
 	conversation.leave()
 	closed.emit()
 
@@ -177,6 +202,7 @@ func open_feedback() -> void:
 	_feedback.color = Color("20163473")
 	_feedback.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(_feedback)
+	feedback_shown.emit(true)
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", Style.shadowed(Style.box(Style.CREAM, 22, Vector3(28, 24, 24))))
 	card.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -257,6 +283,7 @@ func close_feedback() -> void:
 	if _feedback:
 		_feedback.queue_free()
 		_feedback = null
+		feedback_shown.emit(false)
 
 
 static func _bare(word: String) -> String:

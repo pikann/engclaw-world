@@ -9,6 +9,7 @@ enum State { IDLE, LISTENING, THINKING, SPEAKING, NO_MIC }
 
 const MAX_TOOL_ROUNDS := 4
 const KEPT_MESSAGES := 12  # keeps the request small
+const WAVER_HZ := 5.5       # how fast an old voice trembles
 
 var api: LocalApi
 var npc: Npc
@@ -24,6 +25,7 @@ var _held := false
 var _turn := 0          # a newer turn, or leaving, makes older ones stop
 var _asked := 0         # tells a late voice that its question is already answered
 var _player := AudioStreamPlayer.new()
+var _pitch := 1.0       # how far the character's voice is raised or lowered
 
 
 func _init(with_api: LocalApi, with_npc: Npc) -> void:
@@ -32,9 +34,17 @@ func _init(with_api: LocalApi, with_npc: Npc) -> void:
 
 
 func _ready() -> void:
+	_pitch = float(npc.voice.get("pitch", 1.0))
+	_player.pitch_scale = _pitch
 	add_child(_player)
 	_player.finished.connect(_on_voice_finished)
 	api.event.connect(_on_event)
+
+
+func _process(_delta: float) -> void:
+	var waver := float(npc.voice.get("waver", 0.0))
+	if waver > 0.0 and _player.playing:
+		_player.pitch_scale = _pitch * (1.0 + waver * sin(TAU * WAVER_HZ * Time.get_ticks_msec() / 1000.0))
 
 
 ## The character opens the talk.
@@ -108,10 +118,13 @@ func ask_about(item: String, price: int) -> void:
 		return
 	_asked += 1
 	var asked := _asked
-	reply = line.format({"item": item, "price": price})
+	var question := line.format({"item": item, "price": price})
+	var spoken := await _voiced(question)
+	if asked != _asked:
+		return
+	reply = question  # the caption comes with the voice; without a voice it still asks
 	changed.emit()
-	var spoken := await api.speak(reply, npc.voice)
-	if asked == _asked and spoken.ok:  # without a voice the caption still asks
+	if spoken.ok:
 		_player.stream = spoken.stream
 		_player.play()
 
@@ -122,15 +135,23 @@ func stop_asking() -> void:
 	_player.stop()
 
 
-## Says a sentence, so the player can hear how it sounds.
+## Says a sentence, so the player can hear how it sounds: in their practice voice, the one they are
+## scored against, not the character's.
 func say(text: String) -> void:
-	var spoken := await api.speak(text, npc.voice)
+	var spoken := await api.speak(text)
 	if spoken.ok:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		player.stream = spoken.stream
 		player.finished.connect(player.queue_free)
 		player.play()
+
+
+## `text` in the character's own voice. The player raises or lowers it by the voice's pitch, which
+## also changes the pace, so the pace asked for makes up for that.
+func _voiced(text: String) -> Dictionary:
+	var pace := float(npc.voice.get("speed", 1.0)) / _pitch
+	return await api.speak(text, str(npc.voice.get("id", "")), snappedf(pace, 0.01))
 
 
 func _finish() -> void:
@@ -180,14 +201,14 @@ func _answer(turn: int) -> void:
 			if turn != _turn:
 				return
 			continue
-		reply = Prompt.spoken(str(result.get("text", "")))
-		if reply == "":
+		var line := Prompt.spoken(str(result.get("text", "")))
+		if line == "":
 			break
-		messages.append({"role": "assistant", "content": reply})
-		changed.emit()  # the caption shows while the voice is still being made
-		var spoken := await api.speak(reply, npc.voice)
+		var spoken := await _voiced(line)
 		if turn != _turn:
-			return
+			return  # interrupted before they could say it: it was never said
+		reply = line  # the caption comes with the voice
+		messages.append({"role": "assistant", "content": reply})
 		if not spoken.ok:
 			_fail(spoken.error)
 			return

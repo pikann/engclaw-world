@@ -69,11 +69,14 @@ func chat(system: String, messages: Array, tools: Array) -> Dictionary:
 	return await _json(HTTPClient.METHOD_POST, "/v1/chat", body)
 
 
-## Returns {"stream": AudioStreamWAV} with the text spoken. Engclaw ignores `voice` for now.
-func speak(text: String, voice := "") -> Dictionary:
+## Returns {"stream": AudioStreamWAV} with the text spoken, by `voice` (else the player's practice
+## voice) at `speed` times its own pace. An Engclaw without ENGC-378 ignores both.
+func speak(text: String, voice := "", speed := 1.0) -> Dictionary:
 	var body := {"text": text}
 	if voice != "":
 		body["voice"] = voice
+	if speed != 1.0:
+		body["speed"] = speed
 	var reply := await _send(HTTPClient.METHOD_POST, "/v1/speak", body)
 	if not reply.ok:
 		return reply

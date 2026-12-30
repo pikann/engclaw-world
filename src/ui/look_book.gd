@@ -3,6 +3,8 @@
 class_name LookBook
 extends CanvasLayer
 
+signal closed
+
 const WIDTH := 440.0
 const TABS := [["skin", "Skin"], ["hair", "Hair"], ["beard", "Beard"], ["eye_shape", "Eyes"], ["brows", "Brows"], ["mouth", "Mouth"]]
 const RAIL_TABS := [["outfit", "Clothes"], ["hand", "To hold"], ["accessory", "Face"]]
@@ -51,7 +53,15 @@ func _ready() -> void:
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 8)
 	card.add_child(column)
-	column.add_child(Style.label("Lulu's clothes rail" if clothes else "Theo's style book", 22))
+	var head := HBoxContainer.new()
+	column.add_child(head)
+	var title := Style.label("Lulu's clothes rail" if clothes else "Theo's style book", 22)
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var close := Style.button([Style.label("Close", 15), Style.key("Esc")], Color.WHITE)
+	close.name = "close"
+	close.pressed.connect(closed.emit)
+	head.add_child(close)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	column.add_child(row)
@@ -145,7 +155,7 @@ func choose() -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event.pressed and not event.echo and event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
+	if visible and event.pressed and not event.echo and event.physical_keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		get_viewport().set_input_as_handled()
 		choose()
 

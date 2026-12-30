@@ -9,15 +9,18 @@ var file := ""
 var name := ""
 var look := {}      # see Looks
 var action := "Idle"  # the animation they stand about in
-var works := {}     # {"at": area name, "place": which staff place of its layout}; {} for nowhere yet
+var works := {}     # {"at": area name, "place": which staff place of its layout}, or for one out in the open
+					# {"at": area name, "spot": [x, z, facing]}; {} for nowhere yet
 var title := ""
 var role := ""  # the prompt that says who they are; "" for those with nothing to say
-var voice := ""
+var voice := {}     # {"id": a voice of Engclaw, "speed": 1 is its own pace, "pitch": 1 is as recorded,
+					# "waver": how far the pitch trembles, for the old}
 var asking := {}  # language -> what they say while the player decides on {item} at {price}
 var asking_free := {}  # the same, for when a voucher pays
 var shop := ""  # where they serve: "cafe", "barber" or "clothing"
 var tools: Array = []  # what they may ask the game to do, as JSON schemas
 var handlers := {}     # tool name -> Callable(arguments: Dictionary) -> Dictionary, may await
+var context := Callable()  # () -> String: what the game shows them now, added to what they are told
 
 
 static func load_file(path: String) -> Npc:
@@ -30,7 +33,7 @@ static func load_file(path: String) -> Npc:
 	npc.works = data.get("works", {})
 	npc.title = data.get("title", "")
 	npc.role = data.get("role", "")
-	npc.voice = data.get("voice", "")
+	npc.voice = data.get("voice", {})
 	npc.asking = data.get("asking", {})
 	npc.asking_free = data.get("asking_free", {})
 	npc.shop = data.get("shop", "")
@@ -46,12 +49,21 @@ static func everyone() -> Array[Npc]:
 	return out
 
 
-## Those who work in the area of that name, {place: Npc}.
+## Those who work at a staff place of the area of that name, {place: Npc}.
 static func working_at(area: String) -> Dictionary:
 	var out := {}
 	for npc in everyone():
-		if npc.works.get("at") == area:
+		if npc.works.get("at") == area and npc.works.has("place"):
 			out[int(npc.works.place)] = npc
+	return out
+
+
+## Those who stand at a spot of their own in the area of that name.
+static func standing_in(area: String) -> Array[Npc]:
+	var out: Array[Npc] = []
+	for npc in everyone():
+		if npc.works.get("at") == area and npc.works.has("spot"):
+			out.append(npc)
 	return out
 
 

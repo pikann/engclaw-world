@@ -71,6 +71,7 @@ func _run() -> void:
 
 	await _walking()
 	await _shops()
+	await _everyone()
 	await _talking()
 	await _looks()
 
@@ -275,6 +276,39 @@ func _within(spots: Dictionary, of: Vector2, reach: float) -> bool:
 	return spots.values().any(func(p: Vector2) -> bool: return p.distance_to(of) < reach)
 
 
+## Everyone can be met, and no two sound the same.
+func _everyone() -> void:
+	var voices := {}
+	var waiting := {}  # name -> area, of those nobody has walked up to yet
+	for npc in Npc.everyone():
+		check("%s has something to say" % npc.name, npc.role != "" and npc.title != "")
+		var id: String = npc.voice.get("id", "")
+		var pitches: Array = voices.get_or_add(id, [])
+		check("%s does not sound like anyone else" % npc.name, id != "" and pitches.all(func(other: float) -> bool:
+			return absf(float(npc.voice.pitch) / other - 1.0) > 0.15))  # one voice twice only well apart
+		pitches.append(float(npc.voice.pitch))
+		var sent := float(npc.voice.speed) / float(npc.voice.pitch)
+		check("%s's voice is one Engclaw can make" % npc.name, sent >= 0.5 and sent <= 1.5)
+		waiting[npc.name] = str(npc.works.get("at", ""))
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	root.add_child(world)
+	await process_frame
+	var areas := {}
+	for at: String in waiting.values():
+		areas[at] = true
+	for at: String in areas:
+		world.go_to(at)
+		await process_frame
+		var floor_of := _walkable(world.area, world.area.spawn, 0.2)
+		for person: Dictionary in world.area.people:
+			check("%s can be walked up to" % person.name, _within(floor_of, person.at, world.TALK_REACH - 0.3))
+			waiting.erase(person.name)
+	check("everyone is somewhere in the game: %s" % ", ".join(waiting.keys()), waiting.is_empty())
+	world.queue_free()
+	await process_frame
+
+
 func _talking() -> void:
 	var fake := FakeEngclaw.new()
 	root.add_child(fake)
@@ -289,8 +323,26 @@ func _talking() -> void:
 	var talk := Conversation.new(api, npc)
 	root.add_child(talk)
 
+	var early := [false]  # words on screen before there is a voice for them
+	var watch := func() -> void:
+		early[0] = early[0] or (talk.state == Conversation.State.THINKING and talk.reply != "")
+	talk.changed.connect(watch)
 	await talk.greet()
+	talk.changed.disconnect(watch)
+	check("the caption waits for the voice", not early[0])
 	check("the character greets with voice and words", talk.state == Conversation.State.SPEAKING and talk.reply.begins_with("Hi"))
+	check("they speak with their own voice", fake.last_spoken.voice == npc.voice.id)
+	await talk.say("Hello.")
+	check("the player's sentence is said in their practice voice", not fake.last_spoken.has("voice"))
+
+	var finn := Conversation.new(api, Npc.load_file("res://data/npcs/finn.json"))
+	root.add_child(finn)
+	await finn.greet()
+	var pitch: float = finn.npc.voice.pitch
+	check("a child's voice is raised, at the same pace", is_equal_approx(finn._player.pitch_scale, pitch)
+		and absf(float(fake.last_spoken.speed) * pitch - float(finn.npc.voice.speed)) < 0.02)
+	finn.leave()
+	finn.queue_free()
 
 	await talk.press()
 	check("holding the key listens", talk.state == Conversation.State.LISTENING)
@@ -1053,7 +1105,7 @@ func _parts_of_everyone() -> void:
 		var file := folder + ("layout.json" if area == "cafe" else area + ".json")
 		places[area] = JSON.parse_string(FileAccess.get_file_as_string(file)).staff.size()
 	check("everyone who works has a place to stand", npcs.all(func(n: Npc) -> bool:
-		return n.works.is_empty() or int(n.works.place) < places.get(n.works.at, 0)))
+		return n.works.is_empty() or n.works.has("spot") or int(n.works.place) < places.get(n.works.at, 0)))
 
 
 func _in_bag(id: String, kind: String, wear: Dictionary) -> bool:
@@ -1098,18 +1150,36 @@ func _fittings() -> void:
 	var spot: Vector2 = world.area.pushed_out(theo + Vector2(0, 1.2))
 	world.player.position = Vector3(spot.x, 0, spot.y)
 	world.use()
-	check("E starts a talk with Theo, style book open", world.dialog != null and world.book != null and not world.book.clothes)
+	check("E starts a talk with Theo, style book shut", world.dialog != null and world.book == null
+		and Vector2(world.player.position.x, world.player.position.z).distance_to(spot) < 0.01)
 	var talk: Conversation = world.dialog.conversation
 	await settle.call(func() -> bool: return talk.state == Conversation.State.SPEAKING)
 	var say := func(words: String) -> void:
 		talk.messages.append({"role": "user", "content": words})
 		talk._answer(talk._turn)  # not awaited: it may wait for the card
+	await say.call("Can you show me the styles?")
+	await settle.call(func() -> bool: return world.book != null)
+	check("asking opens the style book", world.book != null and not world.book.clothes)
+	await settle.call(func() -> bool: return talk.state == Conversation.State.SPEAKING)
+	await key.call(KEY_ESCAPE)
+	check("Esc shuts the book and the talk goes on", world.book == null and world.dialog != null
+		and Vector2(world.player.position.x, world.player.position.z).distance_to(spot) < 0.01)
+	await say.call("Show me the styles again.")
+	await settle.call(func() -> bool: return world.book != null)
+	world.book.find_child("choice_curls", true, false).pressed.emit()
+	check("the barber can see what is picked in the book", "hairstyle Curls" in Prompt.system(talk.npc, "en")
+		and "(before: Bob)" in Prompt.system(talk.npc, "en"))
+	world.book.find_child("close", true, false).pressed.emit()
+	check("Close shuts it and takes the style off", world.book == null and world.player.look == world.inventory.look)
+	await say.call("Show me the styles once more.")
+	await settle.call(func() -> bool: return world.book != null)
 	await say.call("Could I have curls, and green eyes?")
 	await settle.call(func() -> bool: return world.player.look.hair == "curls")
 	check("asking shows it on the player", world.player.look.hair == "curls" and world.player.look.eyes == "green"
 		and world.inventory.look.hair == "bob")
 	await say.call("Cut it!")
 	await settle.call(func() -> bool: return world.card != null)
+	await settle.call(func() -> bool: return "voucher" in talk.reply)
 	check("keeping it asks first", world.card != null and "voucher" in talk.reply)
 	await key.call(KEY_ENTER)
 	check("a yes keeps it", world.inventory.look.hair == "curls" and world.inventory.acorns == 50)
@@ -1126,6 +1196,7 @@ func _fittings() -> void:
 	world.book.find_child("choice_goatee", true, false).pressed.emit()
 	check("without acorns the button is off", world.book.find_child("do", true, false).disabled)
 	await key.call(KEY_ESCAPE)
+	await key.call(KEY_ESCAPE)  # the book first, then the talk
 	check("leaving takes off what was not paid for", world.book == null and world.wardrobe == null
 		and world.player.look == world.inventory.look and world.player.look.beard == "full")
 	check("and the player steps back", Vector2(world.player.position.x, world.player.position.z).distance_to(spot) < 0.01)
@@ -1136,7 +1207,17 @@ func _fittings() -> void:
 	spot = world.area.pushed_out(lulu + Vector2(-1.0, 0.4))
 	world.player.position = Vector3(spot.x, 0, spot.y)
 	world.use()
-	check("E starts a talk with Lulu, clothes on the rail", world.dialog != null and world.book.clothes)
+	check("E starts a talk with Lulu, clothes not shown yet", world.dialog != null and world.book == null)
+	await key.call(KEY_B)
+	check("no key opens the rail", world.book == null)
+	var stylist: Conversation = world.dialog.conversation
+	await settle.call(func() -> bool: return stylist.state == Conversation.State.SPEAKING)
+	stylist.messages.append({"role": "user", "content": "Show me the clothes, please."})
+	stylist._answer(stylist._turn)
+	await settle.call(func() -> bool: return world.book != null)
+	check("asking Lulu opens the clothes rail", world.book != null and world.book.clothes)
+	check("she can see what is worn", "Right now they are wearing: Café dress" in Prompt.system(stylist.npc, "en")
+		and "they are not trying anything yet." in Prompt.system(stylist.npc, "en"))
 	world.book.find_child("choice_sweater", true, false).pressed.emit()
 	check("a click tries it on", world.player.look.outfit == "sweater" and world.inventory.look.outfit == "cafe")
 	world.book.find_child("choice_hoodie", true, false).pressed.emit()
@@ -1148,6 +1229,20 @@ func _fittings() -> void:
 	world.book.find_child("swatch_pink", true, false).pressed.emit()
 	await process_frame
 	check("each part takes its own swatch", world.player.look.dyes.hoodie == {"hoodie": "mint", "shorts": "pink"})
+	var seen := Prompt.system(stylist.npc, "en")
+	check("she is told the new outfit is what they wear", "Right now they are wearing: Hoodie (mint hoodie, pink shorts)" in seen
+		and "wearing: Café dress" not in seen)
+	check("and that it is only being tried", "The Hoodie is only being tried on" in seen
+		and "Before it they had Café dress" in seen)
+	await stylist.say("Hello.")  # something recorded, for the feedback
+	await stylist.press()
+	await stylist.release()
+	await settle.call(func() -> bool: return stylist.state == Conversation.State.SPEAKING)
+	await key.call(KEY_F)
+	await settle.call(func() -> bool: return world.dialog.is_showing_feedback())
+	check("the rail makes way for the feedback", world.dialog.is_showing_feedback() and not world.book.visible)
+	await key.call(KEY_ESCAPE)
+	check("and comes back after it", world.book != null and world.book.visible and not world.dialog.is_showing_feedback())
 	world.book.find_child("do", true, false).pressed.emit()
 	await settle.call(func() -> bool: return world.card != null)
 	check("buying asks first", world.card != null)
@@ -1190,6 +1285,7 @@ func _fittings() -> void:
 	await settle.call(func() -> bool: return world.player.look.dyes.get("hoodie", {}).get("shorts", "") == "yellow")
 	check("colours can be asked for by voice", world.player.look.dyes.hoodie == {"hoodie": "purple", "shorts": "yellow"}
 		and world.inventory.look.dyes.hoodie.hoodie == "mint")
+	await key.call(KEY_ESCAPE)
 	await key.call(KEY_ESCAPE)
 	check("leaving keeps what was bought and no more", world.player.look == world.inventory.look)
 

@@ -21,8 +21,10 @@ var bag: BagScreen  # set while the bag is open
 var map: MapScreen  # set while the map is open
 var card: ConfirmCard  # set while the player is asked to buy something
 var wardrobe: Wardrobe  # set while the player is choosing a new look
-var book: LookBook      # its pictures
+var book: LookBook      # its pictures, once they are asked for
+var _shop := ""          # whose wardrobe it is
 var _before := {}       # where the player and the camera were before
+var _listener := {}     # who is being talked with, and which way they faced before
 var save_path := Inventory.SAVE  # "" keeps nothing
 var first_area := ""  # where to begin; "" lets the save decide
 var inventory: Inventory
@@ -162,12 +164,16 @@ func nearby_seat() -> int:
 	return best
 
 
-## The character within reach, or {}.
+## The nearest character within reach, or {}.
 func nearby_npc() -> Dictionary:
+	var best := {}
+	var reach := TALK_REACH
 	for person in area.people:
-		if seat < 0 and Vector2(player.position.x, player.position.z).distance_to(person.at) < TALK_REACH:
-			return person
-	return {}
+		var d := Vector2(player.position.x, player.position.z).distance_to(person.at)
+		if seat < 0 and d < reach:
+			best = person
+			reach = d
+	return best
 
 
 func talk_to(person: Dictionary) -> void:
@@ -177,9 +183,20 @@ func talk_to(person: Dictionary) -> void:
 	var away: Vector2 = person.at - Vector2(player.position.x, player.position.z)
 	player.rotation.y = atan2(away.x, away.y)
 	player.play("Idle")
+	var character: Character = person.character
+	_listener = {"character": character, "facing": character.rotation.y,
+		"yaw": _yaw, "pitch": _pitch, "distance": _distance}
+	character.rotation.y = atan2(-away.x, -away.y)  # they turn to the player
+	if area_name == "town":  # out in the open the camera comes in, over the player's shoulder
+		_yaw = wrapf(character.rotation.y + 0.65, -PI, PI)
+		_pitch = 0.25
+		_distance = 5.5
 	_give_tools(npc)
 	dialog = Dialog.new(Conversation.new(api, npc))
 	dialog.closed.connect(_end_talk)
+	dialog.feedback_shown.connect(func(shown: bool) -> void:
+		if book:
+			book.visible = not shown)  # the book would cover it
 	add_child(dialog)
 	_taskbar.visible = false
 
@@ -192,10 +209,17 @@ func _give_tools(npc: Npc) -> void:
 		"get_menu": func(_arguments: Dictionary) -> Dictionary: return shop.menu(),
 		"sell_item": func(arguments: Dictionary) -> Dictionary:
 			return await shop.sell(str(arguments.get("item", "")), inventory, ask_to_buy),
-		"preview_hair": func(arguments: Dictionary) -> Dictionary: return wardrobe.preview_hair(arguments),
+		"show_book": func(_arguments: Dictionary) -> Dictionary:
+			_open_book()
+			return {"open": true, "next": "Advise them: suggest one choice that suits what they have on, and say why. Do not ask what they want."},
+		"preview_hair": func(arguments: Dictionary) -> Dictionary:
+			_open_book()  # they asked to see something on themselves
+			return wardrobe.preview_hair(arguments),
 		"apply_haircut": func(_arguments: Dictionary) -> Dictionary: return await wardrobe.apply_haircut(ask_to_cut),
 		"list_clothes": func(_arguments: Dictionary) -> Dictionary: return wardrobe.list_clothes(),
-		"try_on": func(arguments: Dictionary) -> Dictionary: return wardrobe.try_on(arguments),
+		"try_on": func(arguments: Dictionary) -> Dictionary:
+			_open_book()
+			return wardrobe.try_on(arguments),
 		"sell_clothes": func(arguments: Dictionary) -> Dictionary:
 			return await wardrobe.sell_clothes(arguments, ask_to_wear),
 	}
@@ -209,11 +233,24 @@ func _give_tools(npc: Npc) -> void:
 func _open_wardrobe(npc: Npc) -> void:
 	wardrobe = Wardrobe.new(inventory)
 	wardrobe.changed.connect(_dress)
-	book = LookBook.new(wardrobe, npc.shop == "clothing", ask_to_wear)
+	_shop = npc.shop
+	npc.context = func() -> String:
+		return wardrobe.scene(npc.shop == "clothing", book.tab if book else "") if wardrobe else ""
+
+
+## Opens the shop's book of choices and has the player step out to try them. Only the character opens
+## it, when the player asks them.
+func _open_book() -> void:
+	if wardrobe == null or book:
+		return
+	book = LookBook.new(wardrobe, _shop == "clothing", ask_to_wear)
+	book.closed.connect(_close_book)
+	book.visible = not dialog.is_showing_feedback()
 	add_child(book)
+	dialog.set_book(_close_book)
 	# Step out to where the whole of them can be seen, facing the camera.
 	_before = {"position": player.position, "facing": player.rotation.y, "yaw": _yaw, "pitch": _pitch, "distance": _distance}
-	var spot: Vector3 = FITTING[npc.shop]
+	var spot: Vector3 = FITTING[_shop]
 	var at := area.pushed_out(Vector2(spot.x, spot.y))
 	player.position = _on_floor(at)
 	player.rotation.y = spot.z
@@ -226,11 +263,20 @@ func _open_wardrobe(npc: Npc) -> void:
 func _close_wardrobe() -> void:
 	if wardrobe == null:
 		return
+	_close_book()
 	wardrobe = null
+	_dress()  # what was not paid for comes off
+
+
+## Shuts the book: what was not paid for comes off, and the player steps back.
+func _close_book() -> void:
+	if book == null:
+		return
+	wardrobe.revert()
+	dialog.set_book(Callable())
 	remove_child(book)
 	book.queue_free()
 	book = null
-	_dress()  # what was not paid for comes off
 	player.position = _before.position
 	player.rotation.y = _before.facing
 	_yaw = _before.yaw
@@ -250,6 +296,11 @@ func _end_talk() -> void:
 	if dialog == null:
 		return
 	dialog.conversation.leave()
+	_listener.character.rotation.y = _listener.facing
+	if area_name == "town":  # the camera came in for this talk
+		_yaw = _listener.yaw
+		_pitch = _listener.pitch
+		_distance = _listener.distance
 	if card:
 		card.answer(false)
 	_close_wardrobe()
@@ -350,7 +401,7 @@ func _ask(picture: String, title: String, about: String, price: int, yes_word: S
 	if dialog == null or card:
 		return false
 	card = ConfirmCard.new(load("res://assets/ui/bag/%s.png" % picture), title, about, price, inventory.acorns, yes_word)
-	card.aside = wardrobe != null  # the new look stays in sight
+	card.aside = book != null  # the new look stays in sight
 	card.answered.connect(func(_yes: bool) -> void: card = null)
 	add_child(card)
 	var talk := dialog
@@ -423,6 +474,8 @@ func _process(delta: float) -> void:
 		_look_at.y += _aim_height() - height  # the aim moves with the zoom, not behind it
 	# At a fitting the player stands left of the middle, beside the book.
 	var goal := player.position + (Vector3(cos(_yaw) * 0.45, 0.2, -sin(_yaw) * 0.45) if book else Vector3(0, _aim_height(), 0))
+	if dialog and book == null and area_name == "town":  # on whoever is speaking, above the talk screen
+		goal = _listener.character.position + Vector3(0, 0.15, 0)
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
 	var back := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
 	_camera.look_at_from_position(_look_at + back * _zoom, _look_at)

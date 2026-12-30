@@ -16,7 +16,10 @@ static func _rules() -> Dictionary:
 static func system(npc: Npc, language: String) -> String:
 	var rules := _rules()
 	var values := {"language": LANGUAGES.get(language, language), "level": rules.level}
-	return "\n".join([npc.role] + rules.system.map(func(line: String) -> String: return line.format(values)))
+	var lines: Array = [npc.role] + rules.system.map(func(line: String) -> String: return line.format(values))
+	if npc.context.is_valid():
+		lines.append(npc.context.call())  # read anew each turn: the player may have clicked something
+	return "\n".join(lines.filter(func(line: String) -> bool: return line != ""))
 
 
 ## The newest `keep` messages, as a provider will take them: a tool result never without its call,

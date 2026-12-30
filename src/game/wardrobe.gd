@@ -11,6 +11,7 @@ const ASKED := {"skin": "skin", "style": "hair", "colour": "colour", "beard": "b
 
 var inventory: Inventory
 var showing: Dictionary
+var picked := ""  # the part of the look chosen last
 
 
 func _init(with_inventory: Inventory) -> void:
@@ -23,6 +24,8 @@ func _init(with_inventory: Inventory) -> void:
 func show(wanted: Dictionary) -> void:
 	for part: String in wanted:
 		showing[part] = wanted[part]
+		if part != "dyes":
+			picked = part
 	showing = Looks.known(showing)
 	changed.emit()
 
@@ -30,6 +33,7 @@ func show(wanted: Dictionary) -> void:
 ## Back to the look the player really has.
 func revert() -> void:
 	showing = inventory.look.duplicate(true)
+	picked = ""
 	changed.emit()
 
 
@@ -243,6 +247,8 @@ func _wanted(arguments: Dictionary) -> Dictionary:
 		if not _has_part(showing.outfit, named) and (_has_part(showing.hand, named)
 				or showing.hand != "none" and differs_in("hand")):
 			part = "hand"
+		elif named == "" and picked == "accessory" and differs_in("accessory"):
+			part = "accessory"
 		id = showing[part]
 	if id == "":
 		return {"error": "the shop does not have that", "clothes": _names("outfits"), "things_to_hold": _names("hands"),
@@ -305,11 +311,78 @@ func _described() -> Dictionary:
 	return out
 
 
-## "purple hoodie, yellow shorts", "red balloon", "teddy bear: brown fur, red ribbon" or "sunglasses".
-func _described_clothes(part: String) -> String:
-	var id: String = showing[part]
+## What the barber or the stylist can see, so that they can advise: what the player has, what they
+## are trying and the page of the book that is open ("" while it is shut). It goes to the AI with their
+## role, so they need not ask.
+func scene(clothes: bool, page: String) -> String:
+	var lines := ["What you can see now, told by the game and not by the customer. It is true now, whatever was said earlier:",
+		"Their book is %s. They have %d acorns." % ["open" if page != "" else "shut", inventory.acorns]]
+	if clothes:
+		_clothes_scene(lines)
+	else:
+		_barber_scene(lines)
+	lines.append("Advise from this: say what you think of what they try, or suggest one choice by name and say why.")
+	return "\n".join(lines)
+
+
+func _clothes_scene(lines: Array) -> void:
+	# what is on them, tried or their own: a character who is told of the old clothes first talks of those
+	var on := {}
+	for part: String in ["hand", "accessory"]:
+		on[part] = "nothing" if showing[part] == "none" else _described_clothes(part)
+	lines.append("Right now they are wearing: %s (%s). In their hand: %s. On their face: %s." % [
+		Looks.entry("outfit", showing.outfit).name, _described_clothes("outfit"), on.hand, on.accessory])
+	var trying := false
+	for part: String in ["outfit", "hand", "accessory"]:
+		if not differs_in(part):
+			continue
+		trying = true
+		var id: String = showing[part]
+		var own: String = inventory.look[part]
+		var before := "nothing" if own == "none" else "%s (%s)" % [Looks.entry(part, own).name,
+			_described_clothes(part, inventory.look)]
+		if id == "none":
+			lines.append("They put away their %s to see how that looks." % before)
+			continue
+		var cost := "theirs already" if inventory.owns(part, id) \
+			else "free with their welcome voucher" if price_of(part, id) == 0 else "%d acorns" % price_of(part, id)
+		var instead := "" if own in ["none", id] else " Before it they had %s, which is not on them now." % before
+		lines.append("The %s is only being tried on, not kept yet (%s).%s" % [Looks.entry(part, id).name, cost, instead])
+	if not trying:
+		lines.append("These are their own: they are not trying anything yet.")
+	if picked in ["outfit", "hand", "accessory"] and showing[picked] != "none":
+		lines.append("The last thing they picked: %s." % Looks.entry(picked, showing[picked]).name)
+	lines.append("The shop has these clothes: %s. To hold: %s. For the face: %s. Colours: %s." % [
+		", ".join(_names("outfits")), ", ".join(_names("hands").slice(1)), ", ".join(_names("accessories").slice(1)),
+		", ".join(_names("palette"))])
+
+
+func _barber_scene(lines: Array) -> void:
+	const CALLED := {"skin": "skin", "hair": "hairstyle", "colour": "hair colour", "beard": "beard",
+		"eyes": "eye colour", "eye_shape": "eyes", "brows": "eyebrows", "mouth": "mouth"}
+	var name_in := func(look: Dictionary, part: String) -> String:
+		return "%s %s" % [CALLED[part], Looks.entry(part, look[part]).name]
+	lines.append("Right now they look like this: %s." % ", ".join(Looks.BARBER.map(
+		func(part: String) -> String: return name_in.call(showing, part))))
+	var trying := Looks.BARBER.filter(func(part: String) -> bool: return showing[part] != inventory.look[part])
+	lines.append("Only being tried, not kept yet: %s. The visit costs %d acorns." % [", ".join(trying.map(
+		func(part: String) -> String: return "%s (before: %s)" % [name_in.call(showing, part),
+			Looks.entry(part, inventory.look[part]).name])), haircut_price()]
+		if not trying.is_empty() else "They are not trying anything yet.")
+	if picked in Looks.BARBER:
+		lines.append("The last thing they picked: %s." % name_in.call(showing, picked))
+	lines.append("Choices: %s." % "; ".join(["hair", "colour", "beard", "eyes"].map(
+		func(part: String) -> String: return "%s: %s" % [CALLED[part], ", ".join(_names(Looks.LISTS[part]))])))
+
+
+## "purple hoodie, yellow shorts", "red balloon", "teddy bear: brown fur, red ribbon" or "sunglasses",
+## of `look`, or else of what is on show.
+func _described_clothes(part: String, look := {}) -> String:
+	if look.is_empty():
+		look = showing
+	var id: String = look[part]
 	var item: Dictionary = Looks.entry(part, id)
-	var colours := Looks.dyes(showing, id)
+	var colours := Looks.dyes(look, id)
 	var name_of := func(colour: String) -> String:
 		return "mixed" if colour == "" else str(Looks.tone(colour).name).to_lower()
 	var parts: Array = item.get("parts", [])

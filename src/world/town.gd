@@ -54,3 +54,4 @@ func _ready() -> void:
 	add_child(fountain)
 	daylight.turned.connect(fountain.set_dusk)
 	add_child(daylight)
+	add_townsfolk("town")

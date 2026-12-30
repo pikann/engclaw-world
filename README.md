@@ -4,8 +4,8 @@ A small 3D town where you practise English by speaking with the people in it. Bu
 [Godot](https://godotengine.org) 4.8 and GDScript, and played through
 [Engclaw](https://github.com/pikann/engclaw), which owns the microphone, the speech models and the AI.
 
-Early development: you can walk around the town square and into all its shops, and talk to Mia the barista
-in the coffee shop. The people in the other shops do not speak yet.
+Early development: you can walk around the town square and into all its shops, and talk with all 21 named
+townsfolk. Each has their own manner and voice. So far only Mia, Theo and Lulu sell anything.
 
 ## Run
 
@@ -28,15 +28,19 @@ more yet. Acorns, the bag and the player's look are saved in `save.json` in Godo
 
 **Theo** at the barber's changes skin tone, hair, hair colour, beard, eyes, eyebrows and mouth, and **Lulu** at the
 boutique sells outfits, things to hold, such as a balloon or a teddy bear, and things for the face,
-such as glasses or freckles. Ask aloud or click a picture to
+such as glasses or freckles. Ask them to show you the choices and their book
+opens; **Esc** or Close shuts it. Ask aloud or click a picture to
 see a choice on yourself, then keep it. Each part of an outfit or a thing takes its own colour, and
 what you own can be recoloured for free. A visit to Theo costs 50 acorns; a new player has a welcome
 voucher for one haircut and one hoodie. Outfits and things you own are in the bag, under Outfits and
 Things.
 
-At the counter, **E** talks to Mia. Hold **V** to speak; **R** replays, **C** hides captions, **F** shows
+Walk up to anyone and press **E** to talk. Hold **V** to speak; **R** replays, **C** hides captions, **F** shows
 how you said it and **Esc** leaves. Real replies need an Engclaw that serves `/v1/chat`, which is not
-released yet; the fake server has a short script instead.
+released yet; the fake server has a short script instead. Each character's own voice needs an Engclaw whose
+`/v1/speak` takes `voice` and `speed`; an older one reads everyone in your practice voice, and Mandarin is
+always read by the system's voice. Either way the game raises or lowers the pitch for children, the old and
+the big.
 
 To try speaking, open the developer screen with `godot --path . res://src/dev/main.tscn`, then hold
 **V**, speak and release.
@@ -79,7 +83,7 @@ godot --headless --path . --export-release Linux build/EngclawWorld.x86_64
 
 | Folder | What is in it |
 | --- | --- |
-| `data/npcs` | The townsfolk, one file each: their look, what they are doing, where they work and, for those who talk, who they are, their voice and their tools |
+| `data/npcs` | The townsfolk, one file each: their look, what they are doing, where they work or stand, who they are and how they talk, their voice and their tools |
 | `data/looks.json` | What the player can look like, and what each costs |
 | `data/parts.json` | How the character parts are built, and those only the townsfolk wear |
 | `data/crowd.json` | How the guests and stand-ins look |
