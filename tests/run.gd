@@ -120,6 +120,40 @@ func _walking() -> void:
 	world.go_to("town")
 	await process_frame
 
+	var arriving: float = world._distance
+	var places: Array = []
+	for distance: float in [4.0, arriving]:
+		world._distance = distance
+		for i in 90:
+			world._process(1.0 / 60.0)
+		var camera: Camera3D = world._camera
+		var feet: Vector3 = camera.global_transform.affine_inverse() * world.player.position
+		places.append(feet.y / (-feet.z * tan(deg_to_rad(camera.fov / 2.0))))  # -1 is the bottom edge
+	check("zoomed right in, the player stays in the picture", places[0] > -0.8)
+	check("and keeps their place in it", absf(places[0] - places[1]) < 0.1)
+
+	var notch := InputEventMouseButton.new()
+	notch.button_index = MOUSE_BUTTON_WHEEL_UP
+	notch.pressed = true
+	var was: Vector3 = world._camera.position
+	var began: Vector3 = was
+	var jump := 0.0
+	var drift := 0.0
+	world._unhandled_input(notch)
+	for i in 60:
+		world._process(1.0 / 60.0)
+		var camera: Camera3D = world._camera
+		var feet: Vector3 = camera.global_transform.affine_inverse() * world.player.position
+		drift = maxf(drift, absf(feet.y / (-feet.z * tan(deg_to_rad(camera.fov / 2.0))) - places[1]))
+		jump = maxf(jump, camera.position.distance_to(was))
+		was = camera.position
+	check("a notch of the wheel zooms in", was.distance_to(began) > 0.5)
+	check("easing there, not jumping", jump < 0.2)
+	check("with the player held still in the picture", drift < 0.02)
+	world._distance = arriving
+	for i in 90:
+		world._process(1.0 / 60.0)
+
 	var shop: Dictionary = world.area.buildings[0]
 	var walls: AABB = shop.boxes[0]
 	var front := walls.get_center() * Vector3(1, 0, 1) + Vector3(0, 0.6, walls.size.z / 2 + 0.5)

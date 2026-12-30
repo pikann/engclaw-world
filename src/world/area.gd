@@ -18,7 +18,7 @@ var people: Array[Dictionary] = []
 var spawn := Vector2.ZERO
 var yaw_limits := Vector2(-PI, PI)
 var start_view := Vector3(0.42, 0.6, 9.0)  # the camera's turn, tilt and distance on arriving
-var look_height := 0.6  # how far above the player's feet the camera aims
+var look_height := 0.6  # how far above the player's feet the camera aims on arriving
 ## {"frame": Transform3D, "boxes": Array of AABB in that frame, "meshes": Array of MeshInstance3D (all but the base), "cut": bool}
 var buildings: Array[Dictionary] = []
 var _floors: Array = []  # [Rect2 on the ground, Transform3D of the mesh, its inverse, TriangleMesh]

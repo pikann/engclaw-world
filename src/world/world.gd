@@ -35,7 +35,8 @@ var _hint := Label.new()
 var _taskbar := Taskbar.new()
 var _yaw := 0.42
 var _pitch := 0.6
-var _distance := 9.0
+var _distance := 9.0  # where the zoom is set
+var _zoom := 9.0      # where the camera is, easing towards it
 var _look_at := Vector3.ZERO
 
 
@@ -110,6 +111,7 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	_yaw = area.start_view.x
 	_pitch = area.start_view.y
 	_distance = area.start_view.z
+	_zoom = _distance
 	_look_at = player.position + Vector3(0, area.look_height, 0)
 
 
@@ -218,6 +220,7 @@ func _open_wardrobe(npc: Npc) -> void:
 	_yaw = spot.z
 	_pitch = 0.12
 	_distance = 4.6
+	_zoom = _distance
 
 
 func _close_wardrobe() -> void:
@@ -233,6 +236,7 @@ func _close_wardrobe() -> void:
 	_yaw = _before.yaw
 	_pitch = _before.pitch
 	_distance = _before.distance
+	_zoom = _distance
 
 
 ## Puts on the player what is on show, or else what is theirs.
@@ -413,12 +417,23 @@ func _process(delta: float) -> void:
 		_hint.text = "E: sit down"
 	else:
 		_hint.text = "WASD: walk   Shift: run   drag: turn   scroll: zoom"
+	var height := _aim_height()
+	_zoom = lerpf(_zoom, _distance, 1.0 - exp(-12.0 * delta))
+	if book == null:
+		_look_at.y += _aim_height() - height  # the aim moves with the zoom, not behind it
 	# At a fitting the player stands left of the middle, beside the book.
-	var goal := player.position + (Vector3(cos(_yaw) * 0.45, 0.2, -sin(_yaw) * 0.45) if book else Vector3(0, area.look_height, 0))
+	var goal := player.position + (Vector3(cos(_yaw) * 0.45, 0.2, -sin(_yaw) * 0.45) if book else Vector3(0, _aim_height(), 0))
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
 	var back := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
-	_camera.look_at_from_position(_look_at + back * _distance, _look_at)
+	_camera.look_at_from_position(_look_at + back * _zoom, _look_at)
 	area.clear_view(_look_at, _camera.position)
+
+
+## How high above the player's feet the camera aims. An area that aims high, to take in its roofs, comes
+## down as the camera zooms in, so the player keeps their place in the picture.
+func _aim_height() -> float:
+	var near := minf(0.6, area.look_height)
+	return clampf(area.look_height * _zoom / area.start_view.z, near, area.look_height)
 
 
 func _unhandled_input(event: InputEvent) -> void:
