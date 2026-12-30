@@ -9,6 +9,7 @@ const FOOT := 0.08      # how far the feet reach from the middle of a character
 var circles: Array = []  # [x, z, radius]
 var rects: Array = []    # [x0, x1, z0, z1]
 var room: Array = [0, 0, 0, 0]
+var rim := PackedVector2Array()  # the edge of ground that is not a rectangle, if the area has one
 var seats: Array = []    # [x, z, facing, height]
 var taken := {}          # seat index -> true
 ## {"at": Vector2, "to": area name, "spawn": Vector2, "facing": float, "label": String}
@@ -19,13 +20,14 @@ var spawn := Vector2.ZERO
 var yaw_limits := Vector2(-PI, PI)
 var start_view := Vector3(0.42, 0.6, 9.0)  # the camera's turn, tilt and distance on arriving
 var look_height := 0.6  # how far above the player's feet the camera aims on arriving
-## {"frame": Transform3D, "boxes": Array of AABB in that frame, "meshes": Array of MeshInstance3D (all but the base), "cut": bool}
+## {"frame": Transform3D, "boxes": Array of AABB in that frame, "meshes": Array of MeshInstance3D (all but the base),
+## "edges": whether it is also cut down for standing at the side of the picture, "cut": bool}
 var buildings: Array[Dictionary] = []
 var _floors: Array = []  # [Rect2 on the ground, Transform3D of the mesh, its inverse, TriangleMesh]
 
 
 func pushed_out(p: Vector2) -> Vector2:
-	return Walking.pushed_out(p, circles, rects, room)
+	return Walking.pushed_out(p, circles, rects, room, rim)
 
 
 ## Takes what can be stood on from a scenery model: every low surface in it but the plants.
@@ -62,6 +64,20 @@ static func _is_plant(mesh: Mesh) -> bool:
 	return false
 
 
+## Takes the things that can stand in the camera's way from a layout: {"at": [x, z], "turn": angle,
+## "boxes": [[x0, x1, z0, z1, y0, y1]], "edges": bool}. The part of each to hide is the node `holder` % its
+## place in the list.
+func add_buildings(model: Node, list: Array, holder: String) -> void:
+	for i in list.size():
+		var entry: Dictionary = list[i]
+		var at: Array = entry.get("at", [0, 0])
+		var frame := Transform3D(Basis(Vector3.UP, entry.get("turn", 0.0)), Vector3(at[0], 0, at[1]))
+		var boxes: Array = entry.boxes.map(func(b: Array) -> AABB:
+			return AABB(Vector3(b[0], b[4], b[2]), Vector3(b[1] - b[0], b[5] - b[4], b[3] - b[2])))
+		var meshes := model.find_child(holder % i, true, false).find_children("*", "MeshInstance3D", true, false)
+		buildings.append({"frame": frame, "boxes": boxes, "meshes": meshes, "edges": entry.get("edges", true), "cut": false})
+
+
 ## Cuts a building down to its base while it stands between `from` (the player) and `to` (the camera),
 ## or pokes into the view close to the camera.
 func clear_view(from: Vector3, to: Vector3) -> void:
@@ -72,7 +88,7 @@ func clear_view(from: Vector3, to: Vector3) -> void:
 		var own: Transform3D = building.frame.affine_inverse()  # the building may stand at an angle
 		var player := own * from
 		var camera := own * to
-		var sides: Array = edges.map(func(edge: Vector3) -> Vector3: return own * edge)
+		var sides: Array = edges.map(func(edge: Vector3) -> Vector3: return own * edge) if building.edges else []
 		var hides: bool = building.boxes.any(func(box: AABB) -> bool:
 			return box.has_point(camera) or box.intersects_segment(player, camera) != null \
 				or sides.any(func(edge: Vector3) -> bool: return box.intersects_segment(camera, edge) != null))

@@ -523,6 +523,29 @@ func _talking() -> void:
 	var yard: Area = fresh.area
 	for place: Vector2 in [YardArea.AT_DOOR, YardArea.DOOR, YardArea.GATE]:
 		check("the yard can be walked at %s" % place, yard.pushed_out(place).distance_to(place) < 0.01)
+	var stays := true
+	for i in 72:  # walk off in every direction: the fence stops the player on the island
+		var far := yard.pushed_out(Vector2.from_angle(TAU * i / 72.0) * 40.0)
+		stays = stays and far.length() < 10.0 and yard.pushed_out(far).distance_to(far) < 0.01
+	check("the island cannot be walked off", stays)
+	var round_the_house := true
+	for place: Vector2 in [Vector2(-4, -3), Vector2(0, -6.2), Vector2(4, -3), Vector2(4, 1.8), Vector2(0, 8)]:
+		round_the_house = round_the_house and yard.pushed_out(place).distance_to(place) < 0.01
+	check("there is room all round the house", round_the_house)
+	var drag := InputEventMouseMotion.new()
+	drag.button_mask = MOUSE_BUTTON_MASK_LEFT
+	drag.relative = Vector2(-TAU / 8.0 / 0.005, 0)
+	var turns: Array = []
+	for i in 8:
+		fresh._unhandled_input(drag)
+		turns.append(fresh._yaw)
+	check("the camera turns all the way round the cottage", turns.min() < -2.3 and turns.max() > 2.3
+		and absf(angle_difference(turns[-1], yard.start_view.x)) < 0.01)
+	var cottage: Dictionary = yard.buildings[0]
+	yard.clear_view(Vector3(0, 1.4, 0.3), Vector3(0, 6, -12))
+	check("the cottage is cut away when it is in the way", cottage.cut)
+	yard.clear_view(Vector3(0, 1.4, 0.3), Vector3(0, 6, 12))
+	check("and whole again when it is not", not cottage.cut)
 	fresh.player.position = Vector3(YardArea.GATE.x, 0, YardArea.GATE.y)
 	fresh.use()
 	check("the gate leads to the square", fresh.area_name == "town")

@@ -1,13 +1,13 @@
-## The outside of the player's home: a wooden cottage in its own yard, with a gate to the town square.
-## Homes are kept off the square, where everyone meets. The model and its collision shapes were made
-## together.
+## The outside of the player's home: a wooden cottage on its own small island in the sky, with a fence
+## round the edge and a gate to the town square. Homes are kept off the square, where everyone meets.
+## The model and its collision shapes were made together.
 class_name YardArea
 extends Area
 
 const SCENE := preload("res://assets/yard/yard.glb")
 const LAYOUT := "res://assets/yard/layout.json"
 const DOOR := Vector2(0, -0.45)  # the cottage's front door
-const GATE := Vector2(0, 7.1)    # the way to the square
+const GATE := Vector2(0, 8.8)    # inside the gate, the way to the square
 const AT_DOOR := Vector2(0, 0.3)  # where the player stands on arriving from inside, or by the Home button
 
 
@@ -19,15 +19,15 @@ func _ready() -> void:
 	circles = layout.circles
 	rects = layout.rects
 	room = layout.room
+	rim = PackedVector2Array(layout.rim.map(func(p: Array) -> Vector2: return Vector2(p[0], p[1])))
 	seats = layout.seats
+	add_buildings(yard, layout.buildings, "cut_%d")  # the cottage and its trees
 	spawn = AT_DOOR
-	yaw_limits = Vector2(-0.9, 0.9)  # the cottage stays behind the player
-	start_view = Vector3(0.3, 0.38, 12.5)
+	start_view = Vector3(0.3, 0.42, 13.0)
 	look_height = 1.4
 	doors = [{"at": DOOR, "to": "home", "spawn": Vector2(0.3, 1.5), "facing": PI, "label": "go inside"},
 		{"at": GATE, "to": "town", "spawn": Vector2(0, 8.0), "facing": PI, "label": "go to the square"}]
 	var daylight := Daylight.new()
-	# the lantern, the windows and the gate posts
-	for at: Array in [[0.72, 1.7, -0.45], [-1.5, 1.3, -0.4], [1.5, 1.3, -0.4], [-1.1, 1.3, 7.0], [1.1, 1.3, 7.0]]:
-		daylight.add_lamp(Vector3(at[0], at[1], at[2]), Color("ffb35c"), 3.6, 0.0, 1.4)
+	for at: Array in layout.lamps:
+		daylight.add_lamp(Vector3(at[0], at[1], at[2]), Color("ffb35c"), 3.8, 0.0, 1.4)
 	add_child(daylight)

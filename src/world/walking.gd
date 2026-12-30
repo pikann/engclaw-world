@@ -7,7 +7,8 @@ const BODY := 0.2  # collision radius of a character
 
 ## `circles` are [x, z, radius], `rects` are [x0, x1, z0, z1] and so is `room`. A rect that has turned
 ## is [x0, x1, z0, z1, x, z, angle]: its sides are measured from (x, z), before turning by `angle`.
-static func pushed_out(p: Vector2, circles: Array, rects: Array, room: Array) -> Vector2:
+## An area that is not a rectangle, like an island, adds `rim`: the line the middle of a body stays within.
+static func pushed_out(p: Vector2, circles: Array, rects: Array, room: Array, rim := PackedVector2Array()) -> Vector2:
 	for pass_no in 3:
 		for c in circles:
 			var away := p - Vector2(c[0], c[1])
@@ -23,7 +24,19 @@ static func pushed_out(p: Vector2, circles: Array, rects: Array, room: Array) ->
 			var moved := _out_of_rect(own, r)
 			if moved != own:
 				p = at + moved.rotated(-r[6])
+		if not rim.is_empty() and not Geometry2D.is_point_in_polygon(p, rim):
+			p = _on_line(p, rim)
 	return Vector2(clampf(p.x, room[0] + BODY, room[1] - BODY), clampf(p.y, room[2] + BODY, room[3] - BODY))
+
+
+## The nearest place to `p` on the closed line `rim`.
+static func _on_line(p: Vector2, rim: PackedVector2Array) -> Vector2:
+	var best := rim[0]
+	for i in rim.size():
+		var near := Geometry2D.get_closest_point_to_segment(p, rim[i], rim[(i + 1) % rim.size()])
+		if p.distance_squared_to(near) < p.distance_squared_to(best):
+			best = near
+	return best
 
 
 static func _out_of_rect(p: Vector2, r: Array) -> Vector2:

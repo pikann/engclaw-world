@@ -39,13 +39,7 @@ func _ready() -> void:
 	spawn = Vector2(0, 8.0)  # south of the fountain
 	start_view = Vector3(0.37, 0.36, 15.0)  # low and far enough to take in the shops' roofs
 	look_height = 2.2
-	for i in layout.buildings.size():
-		var shop: Dictionary = layout.buildings[i]
-		var frame := Transform3D(Basis(Vector3.UP, shop.turn), Vector3(shop.at[0], 0, shop.at[1]))
-		var boxes: Array = shop.boxes.map(func(b: Array) -> AABB:  # [x0, x1, z0, z1, y0, y1]
-			return AABB(Vector3(b[0], b[4], b[2]), Vector3(b[1] - b[0], b[5] - b[4], b[3] - b[2])))
-		var meshes := town.find_child("shop_%d" % i, true, false).find_children("*", "MeshInstance3D", true, false)
-		buildings.append({"frame": frame, "boxes": boxes, "meshes": meshes, "cut": false})
+	add_buildings(town, layout.buildings, "shop_%d")
 	for i in SHOPS.size():
 		var shop: Array = SHOPS[i]
 		var house: Dictionary = layout.buildings[i]
