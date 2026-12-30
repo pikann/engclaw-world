@@ -1,5 +1,5 @@
 {
 	"name": "Gus",
-	"look": {"face": "gus", "head": 0.96, "height": 0.92, "hair": "gus", "colour": "gus", "beard": "gus", "outfit": "gus", "extras": ["gus_nose", "gus_hat"]},
+	"look": {"face": "gus", "head": 0.96, "height": 0.92, "skin": "bronze", "hair": "gus", "colour": "gus", "beard": "gus", "outfit": "gus", "extras": ["gus_nose", "gus_hat"]},
 	"action": "Idle"
 }

@@ -26,7 +26,7 @@ town square. **H** brings you home again.
 Order from Mia by voice and confirm the card to buy. A new player has 50 acorns, with no way to earn
 more yet. Acorns, the bag and the player's look are saved in `save.json` in Godot's user folder.
 
-**Theo** at the barber's changes hair, hair colour, beard, eyes, eyebrows and mouth, and **Lulu** at the
+**Theo** at the barber's changes skin tone, hair, hair colour, beard, eyes, eyebrows and mouth, and **Lulu** at the
 boutique sells outfits, things to hold, such as a balloon or a teddy bear, and things for the face,
 such as glasses or freckles. Ask aloud or click a picture to
 see a choice on yourself, then keep it. Each part of an outfit or a thing takes its own colour, and

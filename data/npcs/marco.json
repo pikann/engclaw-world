@@ -1,6 +1,6 @@
 {
 	"name": "Marco",
-	"look": {"face": "marco", "head": 0.93, "hair": "marco", "colour": "marco", "outfit": "marco"},
+	"look": {"face": "marco", "head": 0.93, "skin": "warm", "hair": "marco", "colour": "marco", "outfit": "marco"},
 	"action": "Idle",
 	"works": {"at": "restaurant", "place": 1}
 }

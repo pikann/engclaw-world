@@ -14,8 +14,9 @@ const THIGH := 0.045       # how far the thigh sits above a seat
 const NECK := Vector3(0, 129, -8)  # what a head is scaled about, in the model's units
 const OUTLINE := "191c3b"
 const OUTLINE_COLOUR := Color("5a3524")
-# never tinted or mottled: the face picture, the pale skin and its blush, then the tanned
-const SKIN: Array[String] = ["face", "fff1e8", "ffccbe", "b0714a", "96553f"]
+# never tinted or mottled: the face picture, and the model's skin and its blush, which take the look's tone
+const SKIN: Array[String] = ["face", "fff1e8", "ffccbe"]
+const NOSE := "eda794"  # a nose of its own, which takes the tone's blush
 ## The town's warmer colours for the model's flat ones, both by the model's colour name.
 const WARM := {
 	"fff1e8": "f3cdae", "ffccbe": "ec9d85", "a9735a": "a35f37", "8a5a44": "844a2c", "3f8f74": "a94f35",
@@ -130,11 +131,17 @@ func _paint_face(face: Dictionary) -> void:
 	_eye_layers = [pictures.eyes, pictures.shut]
 	var mask: Texture2D = load(FOLDER + "faces/%s.png" % face.mask) if face.has("mask") else null
 	var eyes := Looks.entry("eyes", _whole.eyes)
+	# A face drawn in layers has its skin recoloured here; one in a single picture is painted in its tone.
+	var shade := _shade(str(face.base) if face.has("base") else "", PICTURE_TINT)
+	var marked: bool = Looks.entry("accessory", _whole.accessory).get("tinted", false)
+	var mark_shade := _shade("fff1e8" if marked else "", Color(WARM.fff1e8) / Color("fff1e8"))
 	for material in _faces:
 		material.set_shader_parameter("layered", features.values().any(func(f: String) -> bool: return f != ""))
 		material.set_shader_parameter("face_mask", mask)
 		for name: String in ["brows", "mouth", "mark"]:
 			material.set_shader_parameter(name + "_layer", pictures[name])
+		material.set_shader_parameter("shade", shade)
+		material.set_shader_parameter("mark_shade", mark_shade)
 		_show_eyes(material)
 		if mask == null:
 			continue
@@ -144,6 +151,15 @@ func _paint_face(face: Dictionary) -> void:
 		# as plain numbers: a Color would be turned linear, and the shader mixes in the picture's own space
 		material.set_shader_parameter("brow", Vector4(hair.r, hair.g, hair.b, 1.0))
 		material.set_shader_parameter("stubble", Color(hair.darkened(0.25), 0.9 if _whole.beard == "stubble" else 0.0))
+
+
+## What turns a picture's skin, drawn as `base` and shown through `tint`, into the look's tone.
+func _shade(base: String, tint: Color) -> Vector3:
+	var tone := Looks.entry("skin", _whole.skin)
+	if base == "" or not tone.has("skin"):
+		return Vector3.ONE
+	var shade := Color(tone.skin) / (Color(base) * tint)
+	return Vector3(shade.r, shade.g, shade.b)
 
 
 ## Puts the thing of that id in the right hand, or empties it for "none".
@@ -238,14 +254,15 @@ func _material(source: StandardMaterial3D, kind: String, id: String, grounding :
 	var colour := source.albedo_color
 	var name := base
 	var chosen := ""  # a colour that replaces the model's
+	var tone := Looks.entry("skin", _whole.skin)
+	var toned: bool = tone.has("skin") and base in ["fff1e8", "ffccbe", NOSE]
 	if face:
 		picture = _eyes
 	elif base == "hair" and _whole.colour != "":
 		picture = load(FOLDER + "hair_colours/%s.png" % _whole.colour)
-	elif skin and _whole.skin != "":
-		name = Looks.data().skins[_whole.skin].get(base, base)
-		if name != base:
-			colour = Color(name)
+	elif toned:
+		name = tone.skin if base == "fff1e8" else tone.blush
+		colour = Color(name)
 	elif kind in ["outfit", "hand"]:
 		chosen = Looks.paint(_whole, id, base)
 	elif kind in ["hair", "beard"]:

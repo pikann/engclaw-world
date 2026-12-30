@@ -1,7 +1,17 @@
 {
-	"start": {"hair": "bob", "colour": "chestnut", "beard": "none", "eyes": "blue", "eye_shape": "bright", "brows": "soft", "mouth": "neutral", "outfit": "cafe", "dyes": {}, "hand": "none", "accessory": "none"},
+	"start": {"skin": "fair", "hair": "bob", "colour": "chestnut", "beard": "none", "eyes": "blue", "eye_shape": "bright", "brows": "soft", "mouth": "neutral", "outfit": "cafe", "dyes": {}, "hand": "none", "accessory": "none"},
 	"haircut_price": 50,
 	"vouchers": {"haircut": true, "outfit": "hoodie"},
+	"skins": [
+		{"id": "porcelain", "name": "Porcelain", "swatch": "f8ddc6", "skin": "f8ddc6", "blush": "f0a795"},
+		{"id": "fair", "name": "Fair", "swatch": "f3cdae"},
+		{"id": "peach", "name": "Peach", "swatch": "eebc97", "skin": "eebc97", "blush": "e28f79"},
+		{"id": "warm", "name": "Warm", "swatch": "e3ab80", "skin": "e3ab80", "blush": "d58369"},
+		{"id": "bronze", "name": "Bronze", "swatch": "cd8f66", "skin": "cd8f66", "blush": "ba6c57"},
+		{"id": "tan", "name": "Tan", "swatch": "b0714a", "skin": "b0714a", "blush": "96553f"},
+		{"id": "brown", "name": "Brown", "swatch": "8c5436", "skin": "8c5436", "blush": "76402f"},
+		{"id": "deep", "name": "Deep", "swatch": "653b28", "skin": "653b28", "blush": "572c21"}
+	],
 	"hair": [
 		{"id": "bob", "name": "Bob", "ears": false},
 		{"id": "long", "name": "Long", "ears": false},
@@ -66,7 +76,7 @@
 		{"id": "glasses_half", "name": "Half-moon glasses", "price": 40, "part": "extra/glasses_half"},
 		{"id": "glasses_square", "name": "Square glasses", "price": 40, "part": "extra/glasses_square"},
 		{"id": "sunglasses", "name": "Sunglasses", "price": 60, "part": "extra/sunglasses"},
-		{"id": "freckles", "name": "Freckles", "price": 10, "mark": "freckles"},
+		{"id": "freckles", "name": "Freckles", "price": 10, "mark": "freckles", "tinted": true},
 		{"id": "plaster", "name": "Cheek plaster", "price": 5, "mark": "plaster"}
 	],
 	"outfits": [

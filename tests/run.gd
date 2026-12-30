@@ -618,6 +618,7 @@ func _looks() -> void:
 		if thing.id != "none":
 			check("the bag knows and draws the " + thing.id, _in_bag(thing.id, "thing", {"accessory": thing.id}))
 	_faces()
+	_skins()
 	check("there are sixteen colours to dye clothes", Looks.data().palette.size() == 16)
 	var held_model: Node = Character.THINGS_MODEL.instantiate()
 	var things: Array = held_model.find_children("*", "MeshInstance3D", true, false).map(
@@ -773,6 +774,59 @@ func _looks() -> void:
 
 
 ## Whether the bag has an item of that kind, with a picture, that changes `wear` of the look.
+## Skin tones: the player's choice, and the townsfolk's own.
+func _skins() -> void:
+	var tones := Looks.offered("skins")
+	check("there are eight skin tones, and a new player is fair", tones.size() == 8 and Looks.start().skin == "fair")
+	var old_save := Looks.start()
+	old_save.erase("skin")
+	check("a look saved before there were tones is fair", Looks.known(old_save).skin == "fair")
+
+	var someone := Character.of(Looks.start())
+	root.add_child(someone)
+	# what the hand and the face are painted with
+	var hand := func() -> Color:
+		var mesh: MeshInstance3D = someone._body.filter(
+			func(m: MeshInstance3D) -> bool: return String(m.name) == "Base_Hand1")[0]
+		return mesh.get_surface_override_material(0).get_shader_parameter("colour")
+	var shade := func() -> Vector3: return someone._faces[0].get_shader_parameter("shade")
+	check("fair skin is as it was", hand.call() == Color(Character.WARM.fff1e8) and shade.call() == Vector3.ONE)
+	for tone: Dictionary in tones.filter(func(t: Dictionary) -> bool: return t.has("skin")):
+		someone.wear(Looks.start().merged({"skin": tone.id}, true))
+		var face: Color = Color("fff1e8") * Character.PICTURE_TINT  # the player's picture, as shown
+		var turned: Vector3 = shade.call()
+		check("%s skin colours hand and face alike" % tone.id, hand.call() == Color(tone.skin)
+			and Color(face.r * turned.x, face.g * turned.y, face.b * turned.z).to_html(false) == tone.skin)
+	someone.wear(Looks.start().merged({"skin": "deep", "accessory": "freckles"}, true))
+	check("freckles follow the skin", someone._faces[0].get_shader_parameter("mark_shade") != Vector3.ONE)
+	someone.wear(Looks.start().merged({"skin": "deep", "accessory": "plaster"}, true))
+	check("a plaster does not", someone._faces[0].get_shader_parameter("mark_shade") == Vector3.ONE)
+	root.remove_child(someone)
+	someone.free()
+
+	# A townsperson's face is one picture, so it has to be painted in their tone.
+	for file: String in DirAccess.get_files_at("res://data/npcs"):
+		var look := Looks.whole(Npc.load_file("res://data/npcs/" + file).look)
+		if look.face == "mia":
+			continue
+		var tone := Looks.entry("skin", look.skin)
+		var wanted := Color(tone.get("skin", Character.WARM.fff1e8))
+		for picture: String in [look.face, look.face + "_lids"]:
+			var image: Image = load(Character.FOLDER + "faces/%s.png" % picture).get_image()
+			if image.is_compressed():
+				image.decompress()
+			var shown := image.get_pixel(4, 4) * Character.PICTURE_TINT
+			check("%s is painted as their hands are" % picture, absf(shown.r - wanted.r) < 0.03
+				and absf(shown.g - wanted.g) < 0.03 and absf(shown.b - wanted.b) < 0.03)
+
+	var inventory := Inventory.open("")
+	var wardrobe := Wardrobe.new(inventory)
+	var result := wardrobe.preview_hair({"skin": "brown skin"})
+	check("Theo shows a skin tone", wardrobe.showing.skin == "brown" and result.showing.skin == "Brown"
+		and inventory.look.skin == "fair")
+	check("and keeps it with the visit", wardrobe.keep_haircut() == "" and inventory.look.skin == "brown")
+
+
 ## The layers of the player's face, and what goes on it.
 func _faces() -> void:
 	var missing := {}
@@ -1060,6 +1114,10 @@ func _fittings() -> void:
 	await key.call(KEY_ENTER)
 	check("a yes keeps it", world.inventory.look.hair == "curls" and world.inventory.acorns == 50)
 
+	world.book.show_tab("skin")
+	world.book.find_child("choice_deep", true, false).pressed.emit()
+	check("a click shows a skin tone", world.player.look.skin == "deep" and world.inventory.look.skin == "fair")
+	world.book.find_child("choice_fair", true, false).pressed.emit()
 	world.book.show_tab("beard")
 	world.book.find_child("choice_full", true, false).pressed.emit()
 	check("a click shows a beard", world.player.look.beard == "full" and world.inventory.look.beard == "none")

@@ -1,6 +1,6 @@
 {
 	"name": "Barnaby",
-	"look": {"face": "barnaby", "head": 0.95, "hair": "barnaby", "colour": "barnaby", "beard": "barnaby", "outfit": "barnaby", "extras": ["barnaby_boater"]},
+	"look": {"face": "barnaby", "head": 0.95, "skin": "peach", "hair": "barnaby", "colour": "barnaby", "beard": "barnaby", "outfit": "barnaby", "extras": ["barnaby_boater"]},
 	"action": "Idle",
 	"works": {"at": "seeds", "place": 0}
 }

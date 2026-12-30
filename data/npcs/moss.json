@@ -1,5 +1,5 @@
 {
 	"name": "Grandpa Moss",
-	"look": {"face": "moss", "head": 0.96, "height": 0.92, "hair": "moss", "colour": "moss", "beard": "moss", "outfit": "moss", "extras": ["moss_nose", "moss_hat"]},
+	"look": {"face": "moss", "head": 0.96, "height": 0.92, "skin": "bronze", "hair": "moss", "colour": "moss", "beard": "moss", "outfit": "moss", "extras": ["moss_nose", "moss_hat"]},
 	"action": "Idle"
 }

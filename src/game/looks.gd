@@ -1,6 +1,6 @@
 ## Everything a character can look like. data/looks.json holds what the player can choose and what it
 ## costs; data/parts.json adds how the parts are built and those only the townsfolk wear. A look is
-## {"hair", "colour", "beard", "eyes", "eye_shape", "brows", "mouth", "outfit", "dyes", "hand",
+## {"skin", "hair", "colour", "beard", "eyes", "eye_shape", "brows", "mouth", "outfit", "dyes", "hand",
 ## "accessory"}: ids from those files, "eyes" being their colour, and in "dyes" the colours chosen for
 ## the parts of each outfit and thing to hold, {id: {part: colour}}. It may also say what the
 ## character's body is like, see BODY. Eye shapes, eyebrows and mouths show on a face that is drawn in
@@ -10,11 +10,11 @@ extends RefCounted
 
 const FILE := "res://data/looks.json"
 const PARTS := "res://data/parts.json"
-const BARBER: Array[String] = ["hair", "colour", "beard", "eyes", "eye_shape", "brows", "mouth"]
+const BARBER: Array[String] = ["skin", "hair", "colour", "beard", "eyes", "eye_shape", "brows", "mouth"]
 ## All that the player chooses.
-const CHOSEN: Array[String] = ["hair", "colour", "beard", "eyes", "eye_shape", "brows", "mouth", "outfit",
+const CHOSEN: Array[String] = ["skin", "hair", "colour", "beard", "eyes", "eye_shape", "brows", "mouth", "outfit",
 	"hand", "accessory"]
-const LISTS := {"hair": "hair", "colour": "colours", "beard": "beards", "eyes": "eyes", "outfit": "outfits",
+const LISTS := {"skin": "skins", "hair": "hair", "colour": "colours", "beard": "beards", "eyes": "eyes", "outfit": "outfits",
 	"hand": "hands", "eye_shape": "eye_shapes", "brows": "brows", "mouth": "mouths", "accessory": "accessories",
 	"face": "faces", "extra": "extras"}
 ## What a look has when it does not say: the player's face and size, and nothing extra. "" for hair,
@@ -33,9 +33,6 @@ static func data() -> Dictionary:
 		_data = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 		var parts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(PARTS))
 		for list: String in parts:
-			if not parts[list] is Array:
-				_data[list] = parts[list]
-				continue
 			var all: Array = _data.get_or_add(list, [])
 			for one: Dictionary in parts[list]:  # more about a choice above, or a new one
 				var found := all.filter(func(other: Dictionary) -> bool: return other.id == one.id)

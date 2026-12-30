@@ -6,7 +6,7 @@ extends RefCounted
 signal changed  # the look on show changed
 
 ## What `preview_hair` calls each part of a look.
-const ASKED := {"style": "hair", "colour": "colour", "beard": "beard", "eyes": "eyes", "eye_shape": "eye_shape",
+const ASKED := {"skin": "skin", "style": "hair", "colour": "colour", "beard": "beard", "eyes": "eyes", "eye_shape": "eye_shape",
 	"eyebrows": "brows", "mouth": "mouth"}
 
 var inventory: Inventory
@@ -132,7 +132,7 @@ func _buy(part: String, id: String) -> String:
 	return ""
 
 
-## The `preview_hair` tool: {"style", "colour", "beard", "eyes", "eye_shape", "eyebrows", "mouth"}, any
+## The `preview_hair` tool: {"skin", "style", "colour", "beard", "eyes", "eye_shape", "eyebrows", "mouth"}, any
 ## of them. "eyes" is their colour.
 func preview_hair(arguments: Dictionary) -> Dictionary:
 	var wanted := {}

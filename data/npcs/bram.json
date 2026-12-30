@@ -1,5 +1,5 @@
 {
 	"name": "Bram",
-	"look": {"face": "bram", "head": 0.9, "height": 1.12, "hair": "bram", "colour": "bram", "outfit": "bram"},
+	"look": {"face": "bram", "head": 0.9, "height": 1.12, "skin": "warm", "hair": "bram", "colour": "bram", "outfit": "bram"},
 	"action": "Idle"
 }

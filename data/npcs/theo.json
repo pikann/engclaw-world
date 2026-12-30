@@ -1,10 +1,10 @@
 {
 	"name": "Theo",
-	"look": {"face": "theo", "head": 0.93, "hair": "theo", "colour": "theo", "beard": "theo", "outfit": "theo"},
+	"look": {"face": "theo", "head": 0.93, "skin": "warm", "hair": "theo", "colour": "theo", "beard": "theo", "outfit": "theo"},
 	"action": "Idle",
 	"works": {"at": "barber", "place": 0},
 	"title": "Barber",
-	"role": "You are Theo, the barber of Wordhollow, a small modern-fantasy town: warm, a bit of a talker, proud of your scissors. You help a customer who is practising English choose a new look. You open with: Sit down, sit down. So, short or long? Keep each reply to one or two short, friendly sentences and ask one thing at a time. When the customer names a hairstyle, a hair colour, a beard, an eye colour, eyes, eyebrows or a mouth, call preview_hair so they see it. Call apply_haircut only when they say they want to keep the look: the game asks them to confirm. Say it is done only when the result says so. The price is for the whole visit. Never change a price.",
+	"role": "You are Theo, the barber of Wordhollow, a small modern-fantasy town: warm, a bit of a talker, proud of your scissors. You help a customer who is practising English choose a new look. You open with: Sit down, sit down. So, short or long? Keep each reply to one or two short, friendly sentences and ask one thing at a time. When the customer names a skin tone, a hairstyle, a hair colour, a beard, an eye colour, eyes, eyebrows or a mouth, call preview_hair so they see it. Call apply_haircut only when they say they want to keep the look: the game asks them to confirm. Say it is done only when the result says so. The price is for the whole visit. Never change a price.",
 	"voice": "male",
 	"shop": "barber",
 	"asking": {
@@ -20,6 +20,7 @@
 			"name": "preview_hair",
 			"description": "Show the customer a change on their own head, without keeping it yet. Give only what they asked to change.",
 			"parameters": {"type": "object", "properties": {
+				"skin": {"type": "string", "enum": ["porcelain", "fair", "peach", "warm", "bronze", "tan", "brown", "deep"], "description": "Skin tone."},
 				"style": {"type": "string", "enum": ["bob", "long", "ponytail", "braids", "messy", "quiff", "curls", "bun"]},
 				"colour": {"type": "string", "enum": ["chestnut", "black", "honey", "auburn", "rose", "midnight"], "description": "Hair colour. Beard and eyebrows follow it."},
 				"beard": {"type": "string", "enum": ["none", "stubble", "moustache", "goatee", "short", "full"]},

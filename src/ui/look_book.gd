@@ -4,10 +4,10 @@ class_name LookBook
 extends CanvasLayer
 
 const WIDTH := 440.0
-const TABS := [["hair", "Hair"], ["beard", "Beard"], ["eye_shape", "Eyes"], ["brows", "Brows"], ["mouth", "Mouth"]]
+const TABS := [["skin", "Skin"], ["hair", "Hair"], ["beard", "Beard"], ["eye_shape", "Eyes"], ["brows", "Brows"], ["mouth", "Mouth"]]
 const RAIL_TABS := [["outfit", "Clothes"], ["hand", "To hold"], ["accessory", "Face"]]
 ## Where the tile's camera stands: height and distance, for a choice of each part.
-const EYES := {"hair": Vector2(0.77, 1.3), "beard": Vector2(0.65, 0.92), "eye_shape": Vector2(0.7, 0.68),
+const EYES := {"skin": Vector2(0.69, 1.0), "hair": Vector2(0.77, 1.3), "beard": Vector2(0.65, 0.92), "eye_shape": Vector2(0.7, 0.68),
 	"brows": Vector2(0.72, 0.68), "mouth": Vector2(0.66, 0.68), "accessory": Vector2(0.69, 0.82),
 	"outfit": Vector2(0.55, 2.3)}
 
@@ -56,7 +56,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 8)
 	column.add_child(row)
 	for entry: Array in RAIL_TABS if clothes else TABS:
-		var button := _toggle("tab_" + entry[0], entry[1], 16 if clothes else 14)  # Theo's book has five
+		var button := _toggle("tab_" + entry[0], entry[1], 16 if clothes else 13)  # Theo's book has six
 		button.pressed.connect(show_tab.bind(entry[0]))
 		row.add_child(button)
 		_tabs[entry[0]] = button
@@ -96,7 +96,7 @@ func show_tab(next: String) -> void:
 		_grid.remove_child(child)
 		child.queue_free()
 	var choices: Array = Looks.offered(Looks.LISTS[tab])
-	_grid.columns = 4 if tab in ["hair", "outfit"] else 5 if tab == "hand" else 3
+	_grid.columns = 4 if tab in ["skin", "hair", "outfit"] else 5 if tab == "hand" else 3
 	var picture := Vector2(122, 66 if tab == "accessory" else 76)  # three rows of things for the face
 	if tab == "hand":
 		picture = Vector2(68, 68)
@@ -228,7 +228,7 @@ static func _light(button: Button, on: bool, sides := 10.0) -> void:
 
 func _draw() -> void:
 	for id: String in _tabs:
-		_light(_tabs[id], id == tab)
+		_light(_tabs[id], id == tab, 10.0 if clothes else 4.0)  # Theo's six are narrow
 	var showing := wardrobe.showing
 	for id: String in _tiles:
 		var tile: Button = _tiles[id]
@@ -338,7 +338,7 @@ func _draw_foot() -> void:
 		_do_text.text = none_words if id == "none" else owned_words if owned else "Take it" if voucher else "Buy"
 		_keep_text.text = "Keep my clothes" if tab == "outfit" else "Put it back"
 	else:
-		var note := {"hair": "", "beard": "Your beard and eyebrows match your hair colour.", "eye_shape": "",
+		var note := {"skin": "", "hair": "", "beard": "Your beard and eyebrows match your hair colour.", "eye_shape": "",
 			"brows": "Your eyebrows match your hair colour.", "mouth": ""}
 		_note.text = "Your first visit is free, with your welcome voucher." if price == 0 else note[tab]
 		_do_text.text = "Cut it" if tab == "hair" else "Do it"

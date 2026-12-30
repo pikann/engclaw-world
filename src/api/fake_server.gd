@@ -131,6 +131,9 @@ func _chat(messages: Array) -> Dictionary:
 	if "cut it" in said or "keep it" in said:
 		return call.call("apply_haircut", {})
 	var wanted := {}
+	for choice: String in ["porcelain", "fair", "peach", "warm", "bronze", "tan", "brown", "deep"]:
+		if choice + " skin" in said:
+			wanted["skin"] = choice
 	for choice: String in ["bob", "long", "ponytail", "braids", "messy", "quiff", "curls", "bun"]:
 		if choice in said.replace("?", " ").replace(",", " ").replace(".", " ").split(" "):
 			wanted["style"] = choice

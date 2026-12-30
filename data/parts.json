@@ -1,6 +1,6 @@
 {
 	"faces": [
-		{"id": "player", "picture": "player_skin.png", "lids": "player_skin", "mask": "player_mask", "layers": true},
+		{"id": "player", "picture": "player_skin.png", "lids": "player_skin", "mask": "player_mask", "layers": true, "base": "fff1e8"},
 		{"id": "chan", "lids": "lids"},
 		{"id": "mia", "picture": "mia.webp", "lids": "lids", "head": "mia"},
 		{"id": "barnaby", "ears": "BoldEars"},
@@ -114,6 +114,5 @@
 		{"id": "pip_cap", "name": "Post cap", "sold": false},
 		{"id": "rosa_scarf", "name": "Headscarf", "sold": false},
 		{"id": "sage_hood", "name": "Hood", "sold": false}
-	],
-	"skins": {"tan": {"fff1e8": "b0714a", "ffccbe": "96553f"}}
+	]
 }
