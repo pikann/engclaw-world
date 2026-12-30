@@ -92,6 +92,7 @@
 			"id": "overalls",
 			"name": "Overalls",
 			"price": 120,
+			"hides": ["Shin-1", "Shin1", "Shoe-1", "Shoe1", "Thigh-1", "Thigh1"],
 			"parts": [
 				{"id": "overalls", "name": "Overalls", "colour": "navy", "paints": ["4f74a8", "3a5a88"]},
 				{"id": "shirt", "name": "T-shirt", "colour": "red", "paints": ["stripes"]}
@@ -101,6 +102,7 @@
 			"id": "sweater",
 			"name": "Sweater",
 			"price": 150,
+			"hides": ["Shin-1", "Shin1", "Shoe-1", "Shoe1", "Thigh-1", "Thigh1"],
 			"parts": [
 				{"id": "sweater", "name": "Sweater", "colour": "yellow", "paints": ["e0a93e", "b9842a"]},
 				{"id": "trousers", "name": "Trousers", "colour": "green", "paints": ["3f6a4c"]}
@@ -119,6 +121,7 @@
 			"id": "smart",
 			"name": "Smart jacket",
 			"price": 300,
+			"hides": ["Shin-1", "Shin1", "Shoe-1", "Shoe1", "Thigh-1", "Thigh1"],
 			"parts": [
 				{"id": "jacket", "name": "Jacket", "colour": "navy", "paints": ["33446a", "243252"]},
 				{"id": "trousers", "name": "Trousers", "colour": "grey", "paints": ["6d6d76"]},
@@ -129,6 +132,7 @@
 			"id": "adventurer",
 			"name": "Adventurer",
 			"price": 400,
+			"hides": ["Shin-1", "Shin1", "Shoe-1", "Shoe1", "Thigh-1", "Thigh1"],
 			"parts": [
 				{"id": "tunic", "name": "Tunic", "colour": "green", "paints": ["5d8a46", "466b33"]},
 				{"id": "cape", "name": "Cape", "colour": "brown", "paints": ["8a5f3c", "65432a"]}

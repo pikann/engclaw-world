@@ -608,6 +608,7 @@ func _talking() -> void:
 ## The barber and the boutique: what can be chosen, what it costs, what is kept.
 func _looks() -> void:
 	_parts_of_everyone()
+	_knees()
 	for outfit: Dictionary in Looks.offered("outfits"):
 		check("the bag knows and draws the " + outfit.id, _in_bag(outfit.id, "outfit", {"outfit": outfit.id}))
 	for thing: Dictionary in Looks.data().hands:
@@ -875,6 +876,51 @@ func _materials(file: String) -> Array:
 			out.append(mesh.mesh.surface_get_material(n).resource_name.get_slice(".", 0))
 	model.free()
 	return out
+
+
+## A knee bends as one piece: what is by it hangs on the thigh and the shin both, or the two come
+## apart in the stride and what is inside shows. Trousers also leave no bare leg under them.
+func _knees() -> void:
+	var character := Character.of(Looks.start())
+	var skeleton: Skeleton3D = character.find_children("*", "Skeleton3D", true, false)[0]
+	var knee := skeleton.get_bone_global_rest(skeleton.find_bone("Shin1")).origin.y
+	character.free()
+	var files: Array = ["body"] + Looks.data().outfits.map(
+		func(outfit: Dictionary) -> String: return "outfit/" + outfit.id)
+	var stiff := []
+	var bare := []
+	for file: String in files:
+		var model: Node = (load(Character.FOLDER + file + ".glb") as PackedScene).instantiate()
+		var over_knee := false  # clothed there too, unlike between shorts and socks
+		var up_thigh := false
+		for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			for s in mesh.mesh.get_surface_count():
+				var arrays := mesh.mesh.surface_get_arrays(s)
+				var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+				var bones: PackedInt32Array = arrays[Mesh.ARRAY_BONES]
+				var weights: PackedFloat32Array = arrays[Mesh.ARRAY_WEIGHTS]
+				var per := bones.size() / points.size()
+				for i in points.size():
+					var on := {}
+					for j in range(i * per, (i + 1) * per):
+						if weights[j] > 0.05:
+							on[String(mesh.skin.get_bind_name(bones[j])).rstrip("-1")] = true
+					if not (on.has("Thigh") or on.has("Shin")):
+						continue
+					var height := points[i].y - knee
+					up_thigh = up_thigh or height > 20.0
+					over_knee = over_knee or (height > 0.5 and height < 4.5)
+					if absf(height) < 1.5:
+						if not (on.has("Thigh") and on.has("Shin")) and file not in stiff:
+							stiff.append(file)
+		model.free()
+		if file != "body" and over_knee and up_thigh:
+			var hidden := Looks.hidden(Looks.whole(Looks.start().merged({"outfit": file.get_file()}, true)))
+			if not ["Base_Thigh1", "Base_Thigh-1", "Base_Shin1", "Base_Shin-1"].all(
+					func(part: String) -> bool: return part in hidden):
+				bare.append(file.get_file())
+	check("knees bend in one piece: %s" % [stiff], stiff.is_empty())
+	check("trousers hide the bare leg: %s" % [bare], bare.is_empty())
 
 
 ## The player and the townsfolk are one kind of character, dressed by data.
