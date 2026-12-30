@@ -1,12 +1,15 @@
-// The player's face picture: the iris turned to the chosen colour, the eyebrows in the hair's
-// colour and a shadow of stubble. The mask says where: r iris, g eyebrow, b stubble. Its default
-// is black, so every other character keeps their picture.
+// A face drawn in layers over its skin: eyes, eyebrows and mouth, and a mark such as freckles. The
+// iris is turned to the chosen colour, the eyebrows take the hair's and stubble is shaded in where the
+// mask's blue says. Other characters have their whole face in one picture.
+uniform bool layered = false;  // whether there is anything to put over the picture
+uniform sampler2D eyes_layer : hint_default_transparent, filter_linear_mipmap;
+uniform sampler2D brows_layer : hint_default_transparent, filter_linear_mipmap;
+uniform sampler2D mouth_layer : hint_default_transparent, filter_linear_mipmap;
+uniform sampler2D mark_layer : hint_default_transparent, filter_linear_mipmap;
 uniform sampler2D face_mask : hint_default_black, filter_linear_mipmap;
 uniform vec3 iris = vec3(-1.0, 1.0, 1.0);  // hue in turns (below 0 keeps the picture's), saturation, brightness
 uniform vec4 brow = vec4(0.0);     // as written, not linear; a is whether to use it
 uniform vec4 stubble = vec4(0.0);  // likewise, a is how strong
-
-const vec3 FACE_SKIN = vec3(1.0, 0.945, 0.91);  // the picture's own
 
 vec3 to_hsv(vec3 c) {
 	vec4 k = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
@@ -22,18 +25,22 @@ vec3 from_hsv(vec3 c) {
 }
 
 vec3 own_face(vec3 linear, vec2 uv) {
-	vec3 mask = texture(face_mask, uv).rgb;
-	if (mask.r + mask.g + mask.b <= 0.0) {
+	if (!layered) {
 		return linear;
 	}
 	vec3 c = pow(linear, vec3(1.0 / 2.2));
-	vec3 hsv = to_hsv(c);
-	if (mask.r > 0.5 && iris.x >= 0.0 && hsv.x > 0.514 && hsv.x < 0.681 && hsv.y > 0.08) {
-		c = from_hsv(vec3(fract(iris.x + (hsv.x - 215.0 / 360.0) * 0.4), clamp(hsv.y * iris.y, 0.0, 1.0), clamp(hsv.z * iris.z, 0.0, 1.0)));
+	c = mix(c, stubble.rgb, texture(face_mask, uv).b * stubble.a);
+	vec4 eyes = texture(eyes_layer, uv);
+	vec3 hsv = to_hsv(eyes.rgb);
+	if (iris.x >= 0.0 && hsv.x > 0.514 && hsv.x < 0.681 && hsv.y > 0.08) {
+		eyes.rgb = from_hsv(vec3(fract(iris.x + (hsv.x - 215.0 / 360.0) * 0.4), clamp(hsv.y * iris.y, 0.0, 1.0), clamp(hsv.z * iris.z, 0.0, 1.0)));
 	}
-	if (mask.g > 0.01 && brow.a > 0.0) {
-		c = mix(FACE_SKIN, brow.rgb, mask.g);
-	}
-	c = mix(c, stubble.rgb, mask.b * stubble.a);
+	c = mix(c, eyes.rgb, eyes.a);
+	vec4 brows = texture(brows_layer, uv);
+	c = mix(c, mix(brows.rgb, brow.rgb, brow.a), brows.a);
+	vec4 mouth = texture(mouth_layer, uv);
+	c = mix(c, mouth.rgb, mouth.a);
+	vec4 mark = texture(mark_layer, uv);
+	c = mix(c, mark.rgb, mark.a);
 	return pow(c, vec3(2.2));
 }

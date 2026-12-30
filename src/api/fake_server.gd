@@ -143,11 +143,21 @@ func _chat(messages: Array) -> Dictionary:
 	for choice: String in ["blue", "green", "brown", "hazel", "grey", "violet"]:
 		if choice + " eyes" in said:
 			wanted["eyes"] = choice
+	for choice: String in ["bright", "gentle", "sharp", "sleepy", "round", "happy"]:
+		if choice + " eyes" in said:
+			wanted["eye_shape"] = choice
+	for choice: String in ["soft", "thick", "arched", "straight", "worried", "stern"]:
+		if choice + " eyebrows" in said:
+			wanted["eyebrows"] = choice
+	for choice: String in ["small smile", "open smile", "cat smile", "neutral mouth", "pout", "tooth grin"]:
+		if choice in said:
+			wanted["mouth"] = choice.trim_suffix(" mouth")
 	if not wanted.is_empty():
 		return call.call("preview_hair", wanted)
 	var clothes := {}
 	for item: String in ["hoodie", "overalls", "sweater", "sundress", "jacket", "adventurer", "lollipop",
-			"candy floss", "ice cream", "balloon", "pinwheel", "flowers", "teddy", "umbrella"]:
+			"candy floss", "ice cream", "balloon", "pinwheel", "flowers", "teddy", "umbrella", "round gold glasses",
+			"half-moon glasses", "square glasses", "sunglasses", "freckles", "plaster"]:
 		if item in said:
 			clothes["item"] = item
 	for part: String in ["shorts", "trousers", "apron", "cardigan", "tie", "cape"]:

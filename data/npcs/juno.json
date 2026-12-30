@@ -1,0 +1,6 @@
+{
+	"name": "Juno",
+	"look": {"face": "juno", "head": 0.93, "skin": "tan", "hair": "juno", "colour": "juno", "outfit": "juno", "extras": ["juno_goggles"]},
+	"action": "Idle",
+	"works": {"at": "furniture", "place": 0}
+}

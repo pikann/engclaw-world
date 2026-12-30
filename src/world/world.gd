@@ -44,7 +44,7 @@ func _ready() -> void:
 	inventory = Inventory.open("" if samples else save_path)
 	if samples:
 		inventory.fill_with_samples()
-	player = Character.dressed(inventory.look)
+	player = Character.of(inventory.look)
 	add_child(player)
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.24
@@ -175,30 +175,38 @@ func talk_to(person: Dictionary) -> void:
 	var away: Vector2 = person.at - Vector2(player.position.x, player.position.z)
 	player.rotation.y = atan2(away.x, away.y)
 	player.play("Idle")
-	match npc.shop:
-		"cafe":
-			var shop := Shop.open("cafe")
-			npc.handlers["get_menu"] = func(_arguments: Dictionary) -> Dictionary: return shop.menu()
-			npc.handlers["sell_item"] = func(arguments: Dictionary) -> Dictionary:
-				return await shop.sell(str(arguments.get("item", "")), inventory, ask_to_buy)
-		"barber", "clothing":
-			_open_wardrobe(npc)
+	_give_tools(npc)
 	dialog = Dialog.new(Conversation.new(api, npc))
 	dialog.closed.connect(_end_talk)
 	add_child(dialog)
 	_taskbar.visible = false
 
 
+## A character can do what the tools in their data name. What a tool does is the game's: it fixes the
+## prices and asks the player, whoever the character is.
+func _give_tools(npc: Npc) -> void:
+	var shop := Shop.open(npc.shop) if npc.has_tool("get_menu") or npc.has_tool("sell_item") else null
+	var can := {
+		"get_menu": func(_arguments: Dictionary) -> Dictionary: return shop.menu(),
+		"sell_item": func(arguments: Dictionary) -> Dictionary:
+			return await shop.sell(str(arguments.get("item", "")), inventory, ask_to_buy),
+		"preview_hair": func(arguments: Dictionary) -> Dictionary: return wardrobe.preview_hair(arguments),
+		"apply_haircut": func(_arguments: Dictionary) -> Dictionary: return await wardrobe.apply_haircut(ask_to_cut),
+		"list_clothes": func(_arguments: Dictionary) -> Dictionary: return wardrobe.list_clothes(),
+		"try_on": func(arguments: Dictionary) -> Dictionary: return wardrobe.try_on(arguments),
+		"sell_clothes": func(arguments: Dictionary) -> Dictionary:
+			return await wardrobe.sell_clothes(arguments, ask_to_wear),
+	}
+	for tool: Dictionary in npc.tools:
+		if can.has(tool.name):  # one the game has not got yet is answered as such
+			npc.handlers[tool.name] = can[tool.name]
+	if FITTING.has(npc.shop):  # the player tries things on themselves there
+		_open_wardrobe(npc)
+
+
 func _open_wardrobe(npc: Npc) -> void:
 	wardrobe = Wardrobe.new(inventory)
 	wardrobe.changed.connect(_dress)
-	npc.handlers["preview_hair"] = func(arguments: Dictionary) -> Dictionary: return wardrobe.preview_hair(arguments)
-	npc.handlers["apply_haircut"] = func(_arguments: Dictionary) -> Dictionary:
-		return await wardrobe.apply_haircut(ask_to_cut)
-	npc.handlers["list_clothes"] = func(_arguments: Dictionary) -> Dictionary: return wardrobe.list_clothes()
-	npc.handlers["try_on"] = func(arguments: Dictionary) -> Dictionary: return wardrobe.try_on(arguments)
-	npc.handlers["sell_clothes"] = func(arguments: Dictionary) -> Dictionary:
-		return await wardrobe.sell_clothes(arguments, ask_to_wear)
 	book = LookBook.new(wardrobe, npc.shop == "clothing", ask_to_wear)
 	add_child(book)
 	# Step out to where the whole of them can be seen, facing the camera.
@@ -316,13 +324,13 @@ func ask_to_buy(id: String, price: int) -> bool:
 	return await _ask(id, "Buy %s %s?" % [article, name], item.about, price, "Buy", name)
 
 
-## The confirm card for a new hairstyle, beard or eye colour.
+## The confirm card for a new hairstyle, beard or face.
 func ask_to_cut(price: int) -> bool:
-	return await _ask("scissors", "Keep this new look?", "Your hair, beard and eyes as you see them now.", price,
+	return await _ask("scissors", "Keep this new look?", "Your hair and face as you see them now.", price,
 		"Do it", "haircut")
 
 
-## The confirm card for the outfit or the thing on show, `part` being "outfit" or "hand".
+## The confirm card for what is on show, `part` being "outfit", "hand" or "accessory".
 func ask_to_wear(part: String, price: int) -> bool:
 	if wardrobe == null:
 		return false

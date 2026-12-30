@@ -1,0 +1,5 @@
+{
+	"name": "Hilda",
+	"look": {"face": "hilda", "head": 0.95, "hair": "hilda", "colour": "hilda", "outfit": "hilda"},
+	"action": "Idle"
+}

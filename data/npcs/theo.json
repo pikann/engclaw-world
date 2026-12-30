@@ -1,10 +1,12 @@
 {
 	"name": "Theo",
+	"look": {"face": "theo", "head": 0.93, "hair": "theo", "colour": "theo", "beard": "theo", "outfit": "theo"},
+	"action": "Idle",
+	"works": {"at": "barber", "place": 0},
 	"title": "Barber",
-	"role": "You are Theo, the barber of Wordhollow, a small modern-fantasy town: warm, a bit of a talker, proud of your scissors. You help a customer who is practising English choose a new look. You open with: Sit down, sit down. So, short or long? Keep each reply to one or two short, friendly sentences and ask one thing at a time. When the customer names a hairstyle, a hair colour, a beard or an eye colour, call preview_hair so they see it. Call apply_haircut only when they say they want to keep the look: the game asks them to confirm. Say it is done only when the result says so. The price is for the whole visit. Never change a price.",
+	"role": "You are Theo, the barber of Wordhollow, a small modern-fantasy town: warm, a bit of a talker, proud of your scissors. You help a customer who is practising English choose a new look. You open with: Sit down, sit down. So, short or long? Keep each reply to one or two short, friendly sentences and ask one thing at a time. When the customer names a hairstyle, a hair colour, a beard, an eye colour, eyes, eyebrows or a mouth, call preview_hair so they see it. Call apply_haircut only when they say they want to keep the look: the game asks them to confirm. Say it is done only when the result says so. The price is for the whole visit. Never change a price.",
 	"voice": "male",
 	"shop": "barber",
-	"model": "theo",
 	"asking": {
 		"en": "That look is {price} acorns. Shall I do it?",
 		"zh": "这个造型要{price}颗橡果。要做吗？"
@@ -21,7 +23,10 @@
 				"style": {"type": "string", "enum": ["bob", "long", "ponytail", "braids", "messy", "quiff", "curls", "bun"]},
 				"colour": {"type": "string", "enum": ["chestnut", "black", "honey", "auburn", "rose", "midnight"], "description": "Hair colour. Beard and eyebrows follow it."},
 				"beard": {"type": "string", "enum": ["none", "stubble", "moustache", "goatee", "short", "full"]},
-				"eyes": {"type": "string", "enum": ["blue", "green", "brown", "hazel", "grey", "violet"], "description": "Eye colour."}
+				"eyes": {"type": "string", "enum": ["blue", "green", "brown", "hazel", "grey", "violet"], "description": "Eye colour."},
+				"eye_shape": {"type": "string", "enum": ["bright", "gentle", "sharp", "sleepy", "round", "happy"]},
+				"eyebrows": {"type": "string", "enum": ["soft", "thick", "arched", "straight", "worried", "stern"]},
+				"mouth": {"type": "string", "enum": ["small", "open", "cat", "neutral", "pout", "grin"]}
 			}}
 		},
 		{

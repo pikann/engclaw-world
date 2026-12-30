@@ -88,6 +88,38 @@ func add_character(character: Character, at: Vector3, facing: float) -> void:
 	add_child(character)
 
 
+## Puts those who work here at the staff places of the layout, [x, z, facing, tint, height they stand
+## on], as their data says. A place nobody works at has one of the crowd, in the place's tint.
+func add_staff(area_name: String, places: Array) -> void:
+	var working := Npc.working_at(area_name)
+	for i in places.size():
+		var place: Array = places[i]
+		var npc: Npc = working.get(i)
+		var character := Character.of(npc.look if npc else _crowd().look.merged({"tint": place[3]}))
+		add_character(character, Vector3(place[0], place[4], place[1]), place[2])
+		if npc:
+			character.ready.connect(character.play.bind(npc.action, 0.0))
+			if npc.role != "":  # those with something to say
+				people.append({"at": Vector2(place[0], place[1]), "name": npc.name, "file": npc.file})
+
+
+## A few guests in these seats, so the room does not feel empty.
+func add_guests(wanted: Array) -> void:
+	var crowd := _crowd()
+	for i: int in wanted:
+		if i >= seats.size():
+			continue
+		var tint := Color.from_hsv(fmod(i * float(crowd.tint.hue_step), 1.0), crowd.tint.saturation, 1.0)
+		var guest := Character.of(crowd.look.merged({"tint": tint.to_html(false)}))
+		add_child(guest)
+		guest.sit_on(seats[i])
+		taken[i] = true
+
+
+static func _crowd() -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://data/crowd.json"))
+
+
 ## Makes the panes of sky in a room's windows follow the hour.
 func darken_windows_at_night(daylight: Daylight, model: Node) -> void:
 	daylight.turned.connect(_darken_windows.bind(_windows(model)))

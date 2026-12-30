@@ -1,0 +1,6 @@
+{
+	"name": "Mr. Quill",
+	"look": {"face": "quill", "head": 0.9, "height": 1.12, "hair": "quill", "colour": "quill", "outfit": "quill", "extras": ["quill_brows", "quill_glasses"]},
+	"action": "Idle",
+	"works": {"at": "library", "place": 0}
+}

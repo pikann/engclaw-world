@@ -1,0 +1,5 @@
+{
+	"name": "Daisy",
+	"look": {"face": "daisy", "head": 1.0, "height": 0.82, "hair": "daisy", "colour": "daisy", "outfit": "daisy", "extras": ["daisy_flowers"]},
+	"action": "Idle"
+}

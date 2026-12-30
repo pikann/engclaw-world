@@ -1,0 +1,6 @@
+{
+	"name": "Rosa",
+	"look": {"face": "rosa", "head": 0.95, "hair": "rosa", "colour": "rosa", "outfit": "rosa", "extras": ["rosa_scarf"]},
+	"action": "Idle",
+	"works": {"at": "restaurant", "place": 0}
+}

@@ -1,0 +1,5 @@
+{
+	"name": "Pip",
+	"look": {"face": "pip", "head": 0.99, "height": 0.92, "hair": "pip", "colour": "pip", "outfit": "pip", "extras": ["pip_cap"]},
+	"action": "Idle"
+}

@@ -550,26 +550,16 @@ func _talking() -> void:
 
 ## The barber and the boutique: what can be chosen, what it costs, what is kept.
 func _looks() -> void:
-	var model: Node = Character.PLAYER_MODEL.instantiate()
-	var meshes: Array = model.find_children("*", "MeshInstance3D", true, false).map(
-		func(mesh: Node) -> String: return String(mesh.name))
-	model.free()
-	var missing := []
-	for part: String in ["hair", "beard", "outfit"]:
-		for choice: Dictionary in Looks.data()[Looks.LISTS[part]]:
-			var look := Looks.start()
-			look[part] = choice.id
-			var prefix := ("Wear" if part == "outfit" else part.capitalize()) + str(choice.id).capitalize() + "_"
-			if choice.id in ["none", "stubble"]:
-				continue
-			if not meshes.any(func(m: String) -> bool: return m.begins_with(prefix) and Looks.shows(look, m)):
-				missing.append(prefix)
-	check("every hairstyle, beard and outfit is on the player's model: %s" % [missing], missing.is_empty())
-	for outfit: Dictionary in Looks.data().outfits:
+	_parts_of_everyone()
+	for outfit: Dictionary in Looks.offered("outfits"):
 		check("the bag knows and draws the " + outfit.id, _in_bag(outfit.id, "outfit", {"outfit": outfit.id}))
 	for thing: Dictionary in Looks.data().hands:
 		if thing.id != "none":
 			check("the bag knows and draws the " + thing.id, _in_bag(thing.id, "thing", {"hand": thing.id}))
+	for thing: Dictionary in Looks.offered("accessories"):
+		if thing.id != "none":
+			check("the bag knows and draws the " + thing.id, _in_bag(thing.id, "thing", {"accessory": thing.id}))
+	_faces()
 	check("there are sixteen colours to dye clothes", Looks.data().palette.size() == 16)
 	var held_model: Node = Character.THINGS_MODEL.instantiate()
 	var things: Array = held_model.find_children("*", "MeshInstance3D", true, false).map(
@@ -579,18 +569,12 @@ func _looks() -> void:
 		func(thing: Dictionary) -> bool: return thing.id == "none" or thing.id in things))
 
 	# Every part with a colour of its own is one the model has.
-	var painted := {}
-	model = Character.PLAYER_MODEL.instantiate()
-	for mesh: MeshInstance3D in model.find_children("Wear*", "MeshInstance3D", true, false):
-		var outfit := String(mesh.name).trim_prefix("Wear").get_slice("_", 0).to_lower()
-		for s in mesh.mesh.get_surface_count():
-			painted[outfit + "/" + mesh.mesh.surface_get_material(s).resource_name.get_slice(".", 0)] = true
-	model.free()
 	var unpainted := []
 	for outfit: Dictionary in Looks.data().outfits:
+		var painted := _materials("outfit/" + outfit.id)
 		for part: Dictionary in outfit.parts:
 			for material: String in part.paints:
-				if not painted.has(outfit.id + "/" + material):
+				if material not in painted:
 					unpainted.append(outfit.id + "/" + part.id + "/" + material)
 	check("every part's colour is on the model: %s" % [unpainted], unpainted.is_empty())
 	held_model = Character.THINGS_MODEL.instantiate()
@@ -607,14 +591,16 @@ func _looks() -> void:
 		and Looks.paint(dyed, "hoodie", "5d90bd") == Color("7d5aa6").darkened(0.22).to_html(false))
 	check("a part in its own colour is left as modelled", Looks.paint(dyed, "hoodie", "c4a06a") == "")
 	for colour: Dictionary in Looks.data().colours:
-		check("there is hair of the colour " + colour.id, ResourceLoader.exists("res://assets/characters/player_hair_%s.png" % colour.id))
+		check("there is hair of the colour " + colour.id,
+			ResourceLoader.exists(Character.FOLDER + "hair_colours/%s.png" % colour.id))
 
 	var odd := Looks.known({"hair": "mohawk", "colour": "rose", "outfit": "hoodie", "eyes": 7, "hand": "sword",
 		"dyes": {"hoodie": {"hoodie": "gold", "shorts": "pink", "hat": "red"}, "toga": {"toga": "red"}}})
 	check("what the game does not have falls back", odd.hair == "bob" and odd.colour == "rose" and odd.eyes == "blue"
 		and odd.hand == "none" and odd.dyes == {"hoodie": {"shorts": "pink"}})
-	check("ears show only with hair that leaves them out", Looks.shows(Looks.start().merged({"hair": "quiff"}, true), "Ears_Head")
-		and not Looks.shows(Looks.start(), "Ears_Head"))
+	check("ears show only with hair that leaves them out",
+		"Ears_Head" not in Looks.hidden(Looks.whole(Looks.start().merged({"hair": "quiff"}, true)))
+		and "Ears_Head" in Looks.hidden(Looks.whole(Looks.start())))
 
 	# The barber.
 	var inventory := Inventory.open("")
@@ -729,6 +715,190 @@ func _looks() -> void:
 
 
 ## Whether the bag has an item of that kind, with a picture, that changes `wear` of the look.
+## The layers of the player's face, and what goes on it.
+func _faces() -> void:
+	var missing := {}
+	for list: String in ["eye_shapes", "brows", "mouths", "accessories"]:
+		var part: String = {"eye_shapes": "eye_shape", "brows": "brows", "mouths": "mouth", "accessories": "accessory"}[list]
+		for choice: Dictionary in Looks.offered(list):
+			var look := Looks.whole(Looks.start().merged({part: choice.id}, true))
+			var files: Array = Looks.worn(look).map(func(f: String) -> String: return f + ".glb")
+			var features := Looks.features(look)
+			files.append_array(features.values().filter(func(f: String) -> bool: return f != "").map(
+				func(f: String) -> String: return "faces/%s.png" % f))
+			for file: String in files:
+				if not ResourceLoader.exists(Character.FOLDER + file):
+					missing[file] = true
+	check("every face choice has its picture or model: %s" % [missing.keys()], missing.is_empty())
+	check("there are six of each, and six things for the face", Looks.offered("eye_shapes").size() == 6
+		and Looks.offered("brows").size() == 6 and Looks.offered("mouths").size() == 6
+		and Looks.offered("accessories").size() == 7)
+
+	var path := "user://face_test.json"
+	var saved := Inventory.open(path)
+	saved.set_look(saved.look.merged({"eye_shape": "round", "brows": "arched", "mouth": "pout",
+		"accessory": "sunglasses"}, true))
+	var again: Dictionary = Inventory.open(path).look
+	check("the face is kept after a restart", again.eye_shape == "round" and again.brows == "arched"
+		and again.mouth == "pout" and again.accessory == "sunglasses")
+	DirAccess.remove_absolute(path)
+	var old_save := Looks.start()
+	for key: String in ["eye_shape", "brows", "mouth", "accessory"]:
+		old_save.erase(key)
+	check("a look saved before there were face choices gets today's face", Looks.known(old_save) == Looks.start())
+
+	var townsperson := Looks.whole(Npc.load_file("res://data/npcs/nana.json").look.merged(
+		{"face": "player", "eye_shape": "gentle", "mouth": "open"}, true))
+	check("a townsperson given the layered face takes the same choices",
+		Looks.features(townsperson).eyes == "eyes/gentle" and Looks.features(townsperson).mouth == "mouths/open")
+
+	var theirs := Looks.whole(Npc.load_file("res://data/npcs/nana.json").look.merged({"eye_shape": "sharp"}))
+	check("a townsperson's face is one picture, but takes a mark", Looks.features(theirs).eyes == ""
+		and Looks.features(theirs.merged({"accessory": "freckles"}, true)).mark == "marks/freckles")
+
+	var someone := Character.of(Looks.start())
+	root.add_child(someone)
+	var put := func(material: ShaderMaterial, name: String) -> String:
+		var picture: Texture2D = material.get_shader_parameter(name)
+		return picture.resource_path.get_file() if picture else ""
+	var face: ShaderMaterial = someone._faces[0]
+	check("the start's face is put together from its layers", face.get_shader_parameter("layered")
+		and put.call(face, "eyes_layer") == "bright.png" and put.call(face, "mouth_layer") == "neutral.png"
+		and put.call(face, "mark_layer") == "")
+	someone.wear(Looks.start().merged({"eye_shape": "sleepy", "brows": "stern", "mouth": "grin",
+		"accessory": "plaster"}, true))
+	check("another choice changes them", put.call(face, "eyes_layer") == "sleepy.png"
+		and put.call(face, "brows_layer") == "stern.png" and put.call(face, "mouth_layer") == "grin.png"
+		and put.call(face, "mark_layer") == "plaster.png")
+	var follows := true
+	for colour: Dictionary in Looks.offered("colours"):
+		someone.wear(Looks.start().merged({"colour": colour.id}, true))
+		var brow: Vector4 = face.get_shader_parameter("brow")
+		follows = follows and Color(brow.x, brow.y, brow.z).to_html(false) == colour.brow
+	check("the eyebrows take the hair's colour, whichever it is", follows)
+	someone.wear(Looks.start().merged({"eye_shape": "sleepy", "brows": "stern", "mouth": "grin",
+		"accessory": "plaster"}, true))
+	someone._process(10.0)
+	check("they blink with their own eyes", put.call(face, "eyes_layer") == "sleepy_shut.png")
+	someone.wear(Looks.start().merged({"accessory": "sunglasses"}, true))
+	check("glasses go on and a mark comes off", someone._put_on["extra/sunglasses"].all(
+		func(mesh: MeshInstance3D) -> bool: return mesh.visible) and put.call(face, "mark_layer") == "")
+	someone.wear(Looks.start())
+	check("and glasses come off", someone._put_on["extra/sunglasses"].all(
+		func(mesh: MeshInstance3D) -> bool: return not mesh.visible))
+	root.remove_child(someone)
+	someone.free()
+
+	var inventory := Inventory.open("")
+	inventory.acorns = 100
+	var wardrobe := Wardrobe.new(inventory)
+	var shown := wardrobe.preview_hair({"eye_shape": "happy closed", "eyebrows": "thick", "mouth": "cat smile"})
+	check("Theo shows eyes, eyebrows and a mouth", wardrobe.showing.eye_shape == "happy"
+		and wardrobe.showing.brows == "thick" and wardrobe.showing.mouth == "cat" and shown.price == 0)
+	check("they are part of the visit", wardrobe.keep_haircut() == "" and inventory.look.mouth == "cat"
+		and inventory.acorns == 100)
+	var listed: Array = wardrobe.list_clothes().for_the_face
+	check("Lulu lists what is for the face", listed.size() == 6)
+	var tried := wardrobe.try_on({"item": "sunglasses"})
+	check("sunglasses can be tried on", wardrobe.showing.accessory == "sunglasses" and tried.price == 60
+		and tried.wearing_to_look == "sunglasses" and inventory.look.accessory == "none")
+	check("and bought", wardrobe.keep_thing("accessory") == "" and inventory.acorns == 40
+		and inventory.look.accessory == "sunglasses" and inventory.owns("accessory", "sunglasses"))
+	wardrobe.show({"accessory": "none"})
+	check("and taken off for nothing", wardrobe.keep_thing("accessory") == "" and inventory.acorns == 40
+		and inventory.look.accessory == "none" and inventory.owns("accessory", "sunglasses"))
+
+
+## The materials on the meshes of a part's file.
+func _materials(file: String) -> Array:
+	var model: Node = (load(Character.FOLDER + file + ".glb") as PackedScene).instantiate()
+	var out := []
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		for n in mesh.mesh.get_surface_count():
+			out.append(mesh.mesh.surface_get_material(n).resource_name.get_slice(".", 0))
+	model.free()
+	return out
+
+
+## The player and the townsfolk are one kind of character, dressed by data.
+func _parts_of_everyone() -> void:
+	var looks: Array[Dictionary] = []
+	for list: String in ["hair", "beard", "outfit"]:
+		for choice: Dictionary in Looks.data()[Looks.LISTS[list]]:
+			looks.append(Looks.start().merged({list: choice.id}, true))
+	for extra: Dictionary in Looks.data().extras:
+		looks.append(Looks.start().merged({"extras": [extra.id]}, true))
+	var npcs := Npc.everyone()
+	for npc in npcs:
+		looks.append(npc.look)
+	var missing := {}
+	for look: Dictionary in looks:
+		var whole := Looks.whole(look)
+		for file in Looks.worn(whole):
+			if not ResourceLoader.exists(Character.FOLDER + file + ".glb"):
+				missing[file] = true
+		if whole.colour != "" and not ResourceLoader.exists(Character.FOLDER + "hair_colours/%s.png" % whole.colour):
+			missing["hair colour " + whole.colour] = true
+	check("every part in the data has its model: %s" % [missing.keys()], missing.is_empty())
+
+	var faceless := []
+	for face: Dictionary in Looks.data().faces:
+		for picture: String in [str(face.get("picture", "%s.png" % face.id)), "%s.png" % face.get("lids", "%s_lids" % face.id)]:
+			if not ResourceLoader.exists(Character.FOLDER + "faces/" + picture):
+				faceless.append(picture)
+	check("every face has its pictures: %s" % [faceless], faceless.is_empty())
+
+	var flat := []
+	for list: String in ["hair", "beard"]:
+		for choice: Dictionary in Looks.data()[Looks.LISTS[list]]:
+			for material: String in choice.get("shades", {}):
+				if material not in _materials("%s/%s" % [list, choice.id]):
+					flat.append("%s/%s/%s" % [list, choice.id, material])
+	check("flat hair colours that follow the hair colour are on the model: %s" % [flat], flat.is_empty())
+
+	check("there are twenty-one townsfolk", npcs.size() == 21)
+	var unmade := []
+	for npc in npcs:
+		var character := Character.of(npc.look)
+		root.add_child(character)
+		var worn: Array = character.find_children("*", "MeshInstance3D", true, false).filter(
+			func(mesh: MeshInstance3D) -> bool: return mesh.visible)
+		var bare := worn.filter(func(mesh: MeshInstance3D) -> bool:
+			return range(mesh.mesh.get_surface_count()).any(
+				func(n: int) -> bool: return mesh.get_surface_override_material(n) == null))
+		character.play(npc.action)
+		if worn.is_empty() or not bare.is_empty() or character.animation() != npc.action:
+			unmade.append(npc.name)
+		root.remove_child(character)
+		character.free()
+	check("every townsperson is made and painted from data: %s" % [unmade], unmade.is_empty())
+
+	var someone := Character.of(npcs.filter(func(n: Npc) -> bool: return n.name == "Theo")[0].look)
+	root.add_child(someone)
+	someone.wear(Looks.start().merged({"hair": "rowan", "colour": "rose", "outfit": "bram", "hand": "teddy"}, true))
+	var worn := Looks.worn(Looks.whole(someone.look))
+	check("anyone can put on anyone's parts", worn == ["hair/rowan", "outfit/bram"]
+		and worn.all(func(file: String) -> bool: return someone._put_on[file].all(
+			func(mesh: MeshInstance3D) -> bool: return mesh.visible))
+		and someone._put_on["hair/theo"].all(func(mesh: MeshInstance3D) -> bool: return not mesh.visible)
+		and someone.find_child("hand", true, false) != null)
+	root.remove_child(someone)
+	someone.free()
+
+	check("the townsfolk's own parts are not for the player",
+		Looks.offered("hair").size() == 8 and Looks.offered("colours").size() == 6 and Looks.offered("beards").size() == 6
+		and Looks.offered("outfits").size() == 7
+		and Looks.known({"hair": "theo", "colour": "rowan", "outfit": "bram", "beard": "gus"}) == Looks.start())
+
+	var places := {}
+	for area: String in ["cafe", "barber", "clothing", "restaurant", "furniture", "estate", "seeds", "library"]:
+		var folder := "res://assets/cafe/" if area == "cafe" else "res://assets/shops/"
+		var file := folder + ("layout.json" if area == "cafe" else area + ".json")
+		places[area] = JSON.parse_string(FileAccess.get_file_as_string(file)).staff.size()
+	check("everyone who works has a place to stand", npcs.all(func(n: Npc) -> bool:
+		return n.works.is_empty() or int(n.works.place) < places.get(n.works.at, 0)))
+
+
 func _in_bag(id: String, kind: String, wear: Dictionary) -> bool:
 	var item: Dictionary = Inventory.catalogue().get(id, {})
 	return item.get("kind") == kind and item.get("wear") == wear and ResourceLoader.exists("res://assets/ui/bag/%s.png" % id)

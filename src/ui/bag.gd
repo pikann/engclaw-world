@@ -102,8 +102,12 @@ func use_picked() -> void:
 		return
 	var item: Dictionary = Inventory.catalogue()[picked]
 	if item.has("wear"):
-		inventory.set_look(inventory.look.merged({"hand": "none"} if item.kind == "thing" and _wearing(picked)
-			else item.wear, true))
+		var wear: Dictionary = item.wear
+		if item.kind == "thing" and _wearing(picked):  # put away: back to nothing there
+			wear = {}
+			for part: String in item.wear:
+				wear[part] = Looks.start()[part]
+		inventory.set_look(inventory.look.merged(wear, true))
 	elif item.has("action"):
 		inventory.take(picked)
 

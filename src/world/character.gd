@@ -1,32 +1,21 @@
-## A chibi character: one built from the shared model (which clothes it wears and its tint), one of
-## the townsfolk with a model of their own, or the player, dressed in a look of their choosing. All
-## share a skeleton and its animations.
-## Its colours are repainted here to sit with the town; the model keeps its own.
+## A chibi character. The player and everyone else are made in the same way: one body, wearing the
+## parts their look names (see Looks), with its face, size and colours. All share the animations.
+## The model's colours are repainted here to sit with the town.
 class_name Character
 extends Node3D
 
-const MODEL := preload("res://assets/characters/chan.glb")
-const LIDS := preload("res://assets/characters/lids.png")
-const PLAYER_MODEL := preload("res://assets/characters/player.glb")
-const FACE_MASK := preload("res://assets/characters/player_face_mask.png")
-const THINGS_MODEL := preload("res://assets/characters/held.glb")  # one mesh for each thing to hold
+const FOLDER := "res://assets/characters/"
+const BODY := preload(FOLDER + "body.glb")
+const THINGS_MODEL := preload(FOLDER + "held.glb")  # one mesh for each thing to hold
 const SHADER := preload("res://src/world/character.gdshader")
 const SCALE := 0.0042
 const HIP := 59.0 * SCALE  # hip height of the model
 const THIGH := 0.045       # how far the thigh sits above a seat
-## Looks are lists of mesh name prefixes.
-const PLAYER: Array[String] = ["Base", "Cafe"]
-const BARISTA: Array[String] = ["Character"]
+const NECK := Vector3(0, 129, -8)  # what a head is scaled about, in the model's units
 const OUTLINE := "191c3b"
 const OUTLINE_COLOUR := Color("5a3524")
-# never tinted or mottled: the face picture, the pale skin and its blush, then Juno's
+# never tinted or mottled: the face picture, the pale skin and its blush, then the tanned
 const SKIN: Array[String] = ["face", "fff1e8", "ffccbe", "b0714a", "96553f"]
-## How tall the townsfolk stand against the barista, where not the same: children, teenagers and the
-## old are shorter.
-const HEIGHTS := {
-	"daisy": 0.82, "finn": 0.82, "pip": 0.92, "nana": 0.92, "moss": 0.92, "gus": 0.92,
-	"quill": 1.12, "rowan": 1.12, "bram": 1.12,
-}
 ## The town's warmer colours for the model's flat ones, both by the model's colour name.
 const WARM := {
 	"fff1e8": "f3cdae", "ffccbe": "ec9d85", "a9735a": "a35f37", "8a5a44": "844a2c", "3f8f74": "a94f35",
@@ -37,74 +26,133 @@ const WARM := {
 }
 const PICTURE_TINT := Color("fbe6d4")  # warms the painted parts
 
-static var _shared := {}  # one material per look and tint
-static var _meshes := {}  # the model's meshes, each with its rest shape kept
+static var _shared := {}  # one material per look
+static var _meshes := {}  # the model's meshes, each with its rest shape kept and its head size
+static var _parts := {}   # the meshes of each part's file: [[mesh, skin, on the head]]
 static var _things := {}  # the meshes of the things to hold, by name
 
-var look := {}  # the player's, see Looks; {} for everyone else
+var look := {}  # as it was given, see Looks
 
+var _whole := {}  # the same with all it leaves out
 var _model: Node3D
+var _skeleton: Skeleton3D
+var _body: Array[MeshInstance3D] = []
+var _put_on := {}  # the parts that have been on, by file: their meshes
 var _hand: HandHold  # made when something is first held
 var _anim: AnimationPlayer
 var _faces: Array[ShaderMaterial] = []
 var _own := {}  # this character's face materials
-var _eyes: Texture2D
-var _lids: Texture2D = LIDS
+var _eyes: Texture2D  # the face picture with the eyes open
+var _lids: Texture2D  # and shut
+var _eye_layers: Array[Texture2D] = [null, null]  # open and shut, of a face drawn in layers
 var _shut := false
 var _blink_in := 0.0
 
 
-static func make(prefixes: Array[String], tint := Color.WHITE) -> Character:
+static func of(wanted: Dictionary) -> Character:
 	var character := Character.new()
-	character._build(MODEL, prefixes, tint)
-	return character
-
-
-## One of the townsfolk: assets/characters/<who>.glb, with <who>_lids.png for blinking.
-static func named(who: String) -> Character:
-	var character := Character.new()
-	character._lids = load("res://assets/characters/%s_lids.png" % who)
-	var scene: PackedScene = load("res://assets/characters/%s.glb" % who)
-	character._build(scene, [], Color.WHITE, HEIGHTS.get(who, 1.0))
-	return character
-
-
-## The player: every hairstyle, beard and outfit is on the model, and those of `wanted` show.
-static func dressed(wanted: Dictionary) -> Character:
-	var character := Character.new()
-	character._start(PLAYER_MODEL, 1.0)
+	character._start()
 	character.wear(wanted)
 	return character
 
 
-## Changes the player's look, without stopping what they are doing.
+## Changes the look, without stopping what they are doing.
 func wear(wanted: Dictionary) -> void:
-	look = wanted.duplicate()
-	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
-		if mesh.get_parent() is HandHold:
-			continue
-		mesh.visible = Looks.shows(look, String(mesh.name))
+	look = wanted.duplicate(true)
+	_whole = Looks.whole(look)
+	_model.scale = Vector3.ONE * SCALE * float(_whole.height)
+	var face := Looks.entry("face", _whole.face)
+	_eyes = load(FOLDER + "faces/" + str(face.get("picture", "%s.png" % face.id)))
+	_lids = load(FOLDER + "faces/%s.png" % face.get("lids", "%s_lids" % face.id))
+	_faces.clear()
+	var hidden := Looks.hidden(_whole)
+	for mesh in _body:
+		mesh.visible = String(mesh.name) not in hidden
 		if mesh.visible:
-			_paint(mesh, Color.WHITE)
-	_hold(look.hand)
-	var eyes := Looks.entry("eyes", look.eyes)
-	var hair := Color(Looks.entry("colour", look.colour).brow)
-	for face in _faces:
-		face.set_shader_parameter("face_mask", FACE_MASK)
-		face.set_shader_parameter("iris", Vector3(eyes.iris[0] / 360.0, eyes.iris[1], eyes.iris[2])
+			_paint(mesh, "", "")
+	var worn := Looks.worn(_whole)
+	for file: String in _put_on:
+		for mesh: MeshInstance3D in _put_on[file]:
+			mesh.visible = file in worn
+	for file in worn:
+		if not _put_on.has(file):
+			_put_on[file] = _add_part(file)
+		for mesh: MeshInstance3D in _put_on[file]:
+			_paint(mesh, file.get_slice("/", 0), file.get_slice("/", 1))
+	_hold(_whole.hand)
+	_paint_face(face)
+
+
+func _show_eyes(face: ShaderMaterial) -> void:
+	face.set_shader_parameter("picture", _lids if _shut else _eyes)
+	face.set_shader_parameter("eyes_layer", _eye_layers[int(_shut)])
+
+
+func _start() -> void:
+	_model = BODY.instantiate()
+	add_child(_model)
+	_skeleton = _model.find_children("*", "Skeleton3D", true, false)[0]
+	for mesh: MeshInstance3D in _skeleton.find_children("*", "MeshInstance3D", true, false):
+		mesh.set_meta("on_head", String(mesh.name).ends_with("_Head"))
+		_body.append(mesh)
+	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
+	for name in _anim.get_animation_list():
+		_anim.get_animation(name).loop_mode = Animation.LOOP_LINEAR
+	_anim.play("Idle")
+	_blink_in = randf_range(1.0, 4.0)
+
+
+## Puts the meshes of a part's file on the skeleton.
+func _add_part(file: String) -> Array[MeshInstance3D]:
+	if not _parts.has(file):
+		var scene: Node = (load(FOLDER + file + ".glb") as PackedScene).instantiate()
+		_parts[file] = scene.find_children("*", "MeshInstance3D", true, false).map(
+			func(mesh: MeshInstance3D) -> Array: return [mesh.mesh, mesh.skin, String(mesh.name).ends_with("_Head")])
+		scene.free()
+	var out: Array[MeshInstance3D] = []
+	for one: Array in _parts[file]:
+		var mesh := MeshInstance3D.new()
+		mesh.mesh = one[0]
+		mesh.skin = one[1]
+		mesh.set_meta("on_head", one[2])
+		_skeleton.add_child(mesh)
+		mesh.skeleton = NodePath("..")
+		out.append(mesh)
+	return out
+
+
+## Shows the face picture and, over a face drawn in layers, the chosen features and their colours.
+func _paint_face(face: Dictionary) -> void:
+	var features := Looks.features(_whole)
+	var pictures := {}
+	for name: String in features:
+		pictures[name] = load(FOLDER + "faces/%s.png" % features[name]) if features[name] != "" else null
+	_eye_layers = [pictures.eyes, pictures.shut]
+	var mask: Texture2D = load(FOLDER + "faces/%s.png" % face.mask) if face.has("mask") else null
+	var eyes := Looks.entry("eyes", _whole.eyes)
+	for material in _faces:
+		material.set_shader_parameter("layered", features.values().any(func(f: String) -> bool: return f != ""))
+		material.set_shader_parameter("face_mask", mask)
+		for name: String in ["brows", "mouth", "mark"]:
+			material.set_shader_parameter(name + "_layer", pictures[name])
+		_show_eyes(material)
+		if mask == null:
+			continue
+		var hair := Color(Looks.entry("colour", _whole.colour if _whole.colour != "" else Looks.start().colour).brow)
+		material.set_shader_parameter("iris", Vector3(eyes.iris[0] / 360.0, eyes.iris[1], eyes.iris[2])
 			if eyes.has("iris") else Vector3(-1, 1, 1))
-		face.set_shader_parameter("brow", hair)
-		face.set_shader_parameter("stubble", Color(hair, 0.9 if look.beard == "stubble" else 0.0))
+		# as plain numbers: a Color would be turned linear, and the shader mixes in the picture's own space
+		material.set_shader_parameter("brow", Vector4(hair.r, hair.g, hair.b, 1.0))
+		material.set_shader_parameter("stubble", Color(hair.darkened(0.25), 0.9 if _whole.beard == "stubble" else 0.0))
 
 
-## Puts the thing of that id in the player's hand, or empties it for "none".
+## Puts the thing of that id in the right hand, or empties it for "none".
 func _hold(id: String) -> void:
 	if _hand == null:
 		if id == "none":
 			return
-		var skeleton: Skeleton3D = _model.find_children("*", "Skeleton3D", true, false)[0]
 		_hand = HandHold.new()
-		skeleton.add_child(_hand)
+		_skeleton.add_child(_hand)
 	_hand.active = id != "none"
 	_hand.thing.visible = _hand.active
 	if not _hand.active:
@@ -114,11 +162,11 @@ func _hold(id: String) -> void:
 		for mesh: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 			_things[String(mesh.name)] = mesh.mesh
 		scene.free()
-	_hand.thing.mesh = _with_rest(_things[id])
+	_hand.thing.mesh = _with_rest(_things[id], 1.0)
 	for s in _hand.thing.mesh.get_surface_count():
 		# no darkening towards the feet: its own places are measured from the hand
 		_hand.thing.set_surface_override_material(s,
-			_material(_hand.thing.mesh.surface_get_material(s), Color.WHITE, id, 0.0))
+			_material(_hand.thing.mesh.surface_get_material(s), "hand", id, 0.0))
 
 
 ## Stands as in a picture, not breathing or blinking.
@@ -128,55 +176,38 @@ func hold_still() -> void:
 	_anim.pause()
 
 
-## Wears the meshes named by `prefixes`, or all of them when there are none.
-func _build(scene: PackedScene, prefixes: Array[String], tint: Color, height := 1.0) -> void:
-	_start(scene, height)
-	for mesh: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
-		var part := String(mesh.name)
-		var worn := prefixes.is_empty() or prefixes.any(func(p: String) -> bool: return part.begins_with(p))
-		if not worn or ("Cafe" in prefixes and part.begins_with("Base_Shoe")):
-			mesh.free()
-			continue
-		_paint(mesh, tint)
-
-
-func _start(scene: PackedScene, height: float) -> void:
-	_model = scene.instantiate()
-	_model.scale = Vector3.ONE * SCALE * height
-	add_child(_model)
-	_anim = _model.find_children("*", "AnimationPlayer", true, false)[0]
-	for name in _anim.get_animation_list():
-		_anim.get_animation(name).loop_mode = Animation.LOOP_LINEAR
-	_anim.play("Idle")
-	_blink_in = randf_range(1.0, 4.0)
-
-
-func _paint(mesh: MeshInstance3D, tint: Color) -> void:
-	if not mesh.has_meta("painted"):
-		mesh.set_meta("painted", true)
-		mesh.mesh = _with_rest(mesh.mesh)
-	var outfit := str(look.outfit) if String(mesh.name).begins_with("Wear") else ""
+## `kind` and `id` say which part the mesh is of, "" for the body.
+func _paint(mesh: MeshInstance3D, kind: String, id: String) -> void:
+	if not mesh.has_meta("source"):
+		mesh.set_meta("source", mesh.mesh)
+	mesh.mesh = _with_rest(mesh.get_meta("source"), float(_whole.head) if mesh.get_meta("on_head") else 1.0)
 	for s in mesh.mesh.get_surface_count():
-		mesh.set_surface_override_material(s, _material(mesh.mesh.surface_get_material(s), tint, outfit))
+		mesh.set_surface_override_material(s, _material(mesh.mesh.surface_get_material(s), kind, id))
 
 
 func _ready() -> void:
 	_anim.seek(randf() * 4.0, true)
 
 
-## A copy of the mesh that also carries each vertex's unposed place, for the shader.
-static func _with_rest(source: ArrayMesh) -> ArrayMesh:
-	if _meshes.has(source):
-		return _meshes[source]
+## A copy of the mesh that also carries each vertex's unposed place, for the shader, with a head of
+## size `head`.
+static func _with_rest(source: ArrayMesh, head: float) -> ArrayMesh:
+	var key := [source, head]
+	if _meshes.has(key):
+		return _meshes[key]
 	var mesh := ArrayMesh.new()
 	for s in source.get_surface_count():
 		var arrays := source.surface_get_arrays(s)
 		var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		if head != 1.0:
+			for i in points.size():
+				points[i] = NECK + (points[i] - NECK) * head
+			arrays[Mesh.ARRAY_VERTEX] = points
 		arrays[Mesh.ARRAY_CUSTOM0] = points.to_byte_array().to_float32_array()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], _lods(source, s),
 			Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		mesh.surface_set_material(s, source.surface_get_material(s))
-	_meshes[source] = mesh
+	_meshes[key] = mesh
 	return mesh
 
 
@@ -198,32 +229,43 @@ static func _lods(source: ArrayMesh, surface: int) -> Dictionary:
 	return lods
 
 
-## `dyed` is the outfit or thing to hold the surface is part of, "" for anything else.
-func _material(source: StandardMaterial3D, tint: Color, dyed := "", grounding := 0.3) -> ShaderMaterial:
+## The material for one of the model's surfaces on this character.
+func _material(source: StandardMaterial3D, kind: String, id: String, grounding := 0.3) -> ShaderMaterial:
 	var base := source.resource_name.get_slice(".", 0)
 	var face := base == "face"
 	var skin := base in SKIN
-	var chosen := ""  # the player's own colour for it: the hair's, or a part of what they wear or hold
-	if not look.is_empty():
-		chosen = look.colour if base == "hair" else Looks.paint(look, dyed, base) if dyed != "" else ""
-	var key := "%d/%s/%s" % [source.get_instance_id(), "" if skin else tint.to_html(), chosen]
-	var cache := _own if face else _shared  # its own face, so each character blinks alone
+	var picture := source.albedo_texture
+	var colour := source.albedo_color
+	var name := base
+	var chosen := ""  # a colour that replaces the model's
+	if face:
+		picture = _eyes
+	elif base == "hair" and _whole.colour != "":
+		picture = load(FOLDER + "hair_colours/%s.png" % _whole.colour)
+	elif skin and _whole.skin != "":
+		name = Looks.data().skins[_whole.skin].get(base, base)
+		if name != base:
+			colour = Color(name)
+	elif kind in ["outfit", "hand"]:
+		chosen = Looks.paint(_whole, id, base)
+	elif kind in ["hair", "beard"]:
+		chosen = Looks.shade(_whole, kind, id, base)
+	if chosen != "" and not picture:
+		colour = Color(chosen)
+	elif name == OUTLINE:
+		colour = OUTLINE_COLOUR
+	elif WARM.has(name):
+		colour = Color(WARM[name])
+	elif picture:
+		colour = PICTURE_TINT
+	if not skin:
+		colour *= Color(str(_whole.tint))
+	var key := [source, colour, picture, chosen]
+	var cache: Dictionary = _own if face else _shared  # its own face, so each character blinks alone
 	if not cache.has(key):
-		var colour := source.albedo_color
-		var picture := source.albedo_texture
-		if base == "hair" and chosen != "":
-			picture = load("res://assets/characters/player_hair_%s.png" % chosen)
-		if chosen != "" and base != "hair" and not picture:
-			colour = Color(chosen)
-		elif base == OUTLINE:
-			colour = OUTLINE_COLOUR
-		elif WARM.has(base):
-			colour = Color(WARM[base])
-		elif source.albedo_texture:
-			colour = PICTURE_TINT
 		var material := ShaderMaterial.new()
 		material.shader = SHADER
-		material.set_shader_parameter("colour", colour if skin else colour * tint)
+		material.set_shader_parameter("colour", colour)
 		if picture:
 			material.set_shader_parameter("picture", picture)
 		if chosen != "" and base == "stripes":
@@ -234,7 +276,6 @@ func _material(source: StandardMaterial3D, tint: Color, dyed := "", grounding :=
 		cache[key] = material
 	if face and not cache[key] in _faces:
 		_faces.append(cache[key])
-		_eyes = source.albedo_texture
 	return cache[key]
 
 
@@ -260,5 +301,5 @@ func _process(delta: float) -> void:
 		return
 	_shut = not _shut
 	for face in _faces:
-		face.set_shader_parameter("picture", _lids if _shut else _eyes)
+		_show_eyes(face)
 	_blink_in = 0.13 if _shut else randf_range(2.0, 4.5)

@@ -1,15 +1,21 @@
-## A character you can talk to, defined by a file in data/npcs.
+## One of the townsfolk, described by a file in data/npcs: how they look, what they are doing, where
+## they work and, for those who talk, what they say and can do.
 class_name Npc
 extends RefCounted
 
+const FOLDER := "res://data/npcs/"
+
+var file := ""
 var name := ""
+var look := {}      # see Looks
+var action := "Idle"  # the animation they stand about in
+var works := {}     # {"at": area name, "place": which staff place of its layout}; {} for nowhere yet
 var title := ""
-var role := ""  # the prompt that says who they are
+var role := ""  # the prompt that says who they are; "" for those with nothing to say
 var voice := ""
 var asking := {}  # language -> what they say while the player decides on {item} at {price}
 var asking_free := {}  # the same, for when a voucher pays
-var shop := ""  # what the game lets them do: "cafe", "barber" or "clothing"
-var model := ""  # the townsperson who is them (assets/characters); "" is the barista
+var shop := ""  # where they serve: "cafe", "barber" or "clothing"
 var tools: Array = []  # what they may ask the game to do, as JSON schemas
 var handlers := {}     # tool name -> Callable(arguments: Dictionary) -> Dictionary, may await
 
@@ -17,16 +23,40 @@ var handlers := {}     # tool name -> Callable(arguments: Dictionary) -> Diction
 static func load_file(path: String) -> Npc:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var npc := Npc.new()
+	npc.file = path
 	npc.name = data.name
-	npc.title = data.title
-	npc.role = data.role
-	npc.voice = data.voice
+	npc.look = data.look
+	npc.action = data.get("action", "Idle")
+	npc.works = data.get("works", {})
+	npc.title = data.get("title", "")
+	npc.role = data.get("role", "")
+	npc.voice = data.get("voice", "")
 	npc.asking = data.get("asking", {})
 	npc.asking_free = data.get("asking_free", {})
 	npc.shop = data.get("shop", "")
-	npc.model = data.get("model", "")
-	npc.tools = data.tools
+	npc.tools = data.get("tools", [])
 	return npc
+
+
+static func everyone() -> Array[Npc]:
+	var out: Array[Npc] = []
+	for found: String in DirAccess.get_files_at(FOLDER):
+		if found.ends_with(".json"):
+			out.append(load_file(FOLDER + found))
+	return out
+
+
+## Those who work in the area of that name, {place: Npc}.
+static func working_at(area: String) -> Dictionary:
+	var out := {}
+	for npc in everyone():
+		if npc.works.get("at") == area:
+			out[int(npc.works.place)] = npc
+	return out
+
+
+func has_tool(tool: String) -> bool:
+	return tools.any(func(one: Dictionary) -> bool: return one.name == tool)
 
 
 ## Runs a tool the character asked for. The game, not the model, decides what happens.

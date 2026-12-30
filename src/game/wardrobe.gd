@@ -5,6 +5,10 @@ extends RefCounted
 
 signal changed  # the look on show changed
 
+## What `preview_hair` calls each part of a look.
+const ASKED := {"style": "hair", "colour": "colour", "beard": "beard", "eyes": "eyes", "eye_shape": "eye_shape",
+	"eyebrows": "brows", "mouth": "mouth"}
+
 var inventory: Inventory
 var showing: Dictionary
 
@@ -54,7 +58,7 @@ func haircut_price() -> int:
 	return 0 if "haircut" in inventory.vouchers else int(Looks.data().haircut_price)
 
 
-## Keeps the hair, beard and eyes on show and takes the price. "" when done, else why not.
+## Keeps the hair and face on show and takes the price. "" when done, else why not.
 func keep_haircut() -> String:
 	if not differs(Looks.BARBER):
 		return "nothing is changed yet"
@@ -96,18 +100,20 @@ func keep_outfit() -> String:
 	return ""
 
 
-## Buys the thing on show, if it is not owned yet, and puts it in the player's hand in the colours
-## shown; "none" only empties the hand. "" when done, else why not.
-func keep_hand() -> String:
-	if not differs_in("hand"):
-		return "the player is already holding it"
-	var why := _buy("hand", showing.hand)
+## Buys the thing to hold or for the face on show, `part` being "hand" or "accessory", if it is not
+## owned yet, and puts it on in the colours shown; "none" only takes off what was there. "" when done,
+## else why not.
+func keep_thing(part: String) -> String:
+	if not differs_in(part):
+		return "the player already has it on"
+	var id: String = showing[part]
+	var why := _buy(part, id)
 	if why != "":
 		return why
 	var look := inventory.look.duplicate(true)
-	look.hand = showing.hand
-	if look.hand != "none":
-		look.dyes[look.hand] = Looks.dyes(showing, look.hand)
+	look[part] = id
+	if not Looks.dyeable(id).is_empty():
+		look.dyes[id] = Looks.dyes(showing, id)
 	inventory.set_look(look)
 	return ""
 
@@ -126,16 +132,17 @@ func _buy(part: String, id: String) -> String:
 	return ""
 
 
-## The `preview_hair` tool: {"style", "colour", "beard", "eyes"}, any of them.
+## The `preview_hair` tool: {"style", "colour", "beard", "eyes", "eye_shape", "eyebrows", "mouth"}, any
+## of them. "eyes" is their colour.
 func preview_hair(arguments: Dictionary) -> Dictionary:
 	var wanted := {}
 	var unknown: Array = []
-	for name: String in ["style", "colour", "beard", "eyes"]:
+	for name: String in ASKED:
 		var said := str(arguments.get(name, "")).strip_edges()
 		if said == "":
 			continue
-		var part := "hair" if name == "style" else name
-		var id := _find(Looks.data()[Looks.LISTS[part]], said)
+		var part: String = ASKED[name]
+		var id := _find(Looks.offered(Looks.LISTS[part]), said)
 		if id == "":
 			unknown.append("%s: %s" % [name, said])
 		else:
@@ -145,8 +152,10 @@ func preview_hair(arguments: Dictionary) -> Dictionary:
 	var result := {"showing": _described(), "price": haircut_price(), "paid": false}
 	if not unknown.is_empty():
 		result["not_known"] = unknown
-		result["choices"] = {"style": _names("hair"), "colour": _names("colours"), "beard": _names("beards"),
-			"eyes": _names("eyes")}
+		var choices := {}
+		for name: String in ASKED:
+			choices[name] = _names(Looks.LISTS[ASKED[name]])
+		result["choices"] = choices
 	return result
 
 
@@ -168,14 +177,19 @@ func apply_haircut(confirm: Callable) -> Dictionary:
 ## The `list_clothes` tool: the outfits, the things to hold, and the colours their parts come in.
 func list_clothes() -> Dictionary:
 	var clothes := []
-	for outfit: Dictionary in Looks.data().outfits:
+	for outfit: Dictionary in Looks.offered("outfits"):
 		clothes.append({"item": outfit.name, "parts": outfit.parts.map(func(p: Dictionary) -> String: return p.name),
 			"price": _asked("outfit", outfit.id), "owned": inventory.owns("outfit", outfit.id)})
 	var things := []
 	for thing: Dictionary in Looks.data().hands.filter(func(h: Dictionary) -> bool: return h.id != "none"):
 		things.append({"item": thing.name, "parts": thing.parts.map(func(p: Dictionary) -> String: return p.name),
 			"price": _asked("hand", thing.id), "owned": inventory.owns("hand", thing.id)})
-	return {"clothes": clothes, "things_to_hold": things, "colours": _names("palette"), "acorns": inventory.acorns}
+	var face := []
+	for one: Dictionary in Looks.offered("accessories").filter(func(a: Dictionary) -> bool: return a.id != "none"):
+		face.append({"item": one.name, "price": _asked("accessory", one.id),
+			"owned": inventory.owns("accessory", one.id)})
+	return {"clothes": clothes, "things_to_hold": things, "for_the_face": face, "colours": _names("palette"),
+		"acorns": inventory.acorns}
 
 
 ## The `try_on` tool: {"item", "part", "colour", "second_colour"}. With no item, what is on show.
@@ -205,33 +219,35 @@ func sell_clothes(arguments: Dictionary, confirm: Callable) -> Dictionary:
 	# What they own already, they simply put on.
 	if not inventory.owns(part, id) and not await confirm.call(part, price):
 		return {"sold": false, "reason": "the player decided not to buy it", "item": item}
-	var why := keep_hand() if part == "hand" else keep_outfit()
+	var why := keep_outfit() if part == "outfit" else keep_thing(part)
 	if why != "":
 		return {"sold": false, "reason": why, "item": item}
 	return {"sold": true, "item": item, "price": price, "acorns_left": inventory.acorns}
 
 
-## {"part", "id", "colours"} for what a character named, `part` being "outfit" or "hand", or
-## {"error"}.
+## {"part", "id", "colours"} for what a character named, `part` being "outfit", "hand" or "accessory",
+## or {"error"}.
 func _wanted(arguments: Dictionary) -> Dictionary:
 	var said := str(arguments.get("item", "")).strip_edges()
 	var named := str(arguments.get("part", "")).strip_edges()
 	var part := "outfit"
 	var id := ""
 	if said != "":
-		id = _find(Looks.data().hands, said)
-		if id != "" and id != "none":
-			part = "hand"
-		else:
-			id = _find(Looks.data().outfits, said)
+		for listed: String in ["hand", "accessory", "outfit"]:
+			id = _find(Looks.offered(Looks.LISTS[listed]), said)
+			if id != "" and id != "none":
+				part = listed
+				break
+			id = ""
 	else:  # the thing being tried, unless the part named is the clothes'
 		if not _has_part(showing.outfit, named) and (_has_part(showing.hand, named)
 				or showing.hand != "none" and differs_in("hand")):
 			part = "hand"
 		id = showing[part]
 	if id == "":
-		return {"error": "the shop does not have that", "clothes": _names("outfits"), "things_to_hold": _names("hands")}
-	var parts: Array = Looks.dyeable(id).parts
+		return {"error": "the shop does not have that", "clothes": _names("outfits"), "things_to_hold": _names("hands"),
+			"for_the_face": _names("accessories")}
+	var parts: Array = Looks.dyeable(id).get("parts", [])
 	var at := 0
 	if named != "":
 		var found := _find(parts, named)
@@ -269,8 +285,6 @@ static func _find(choices: Array, said: String) -> String:
 		wanted = wanted.trim_prefix(article)
 	if wanted == "":
 		return ""
-	if wanted == "none":
-		wanted = "no beard"
 	for one: Dictionary in choices:
 		if wanted == one.id or wanted == str(one.name).to_lower():
 			return one.id
@@ -281,15 +295,17 @@ static func _find(choices: Array, said: String) -> String:
 
 
 static func _names(list: String) -> Array:
-	return Looks.data()[list].map(func(one: Dictionary) -> String: return one.name)
+	return Looks.offered(list).map(func(one: Dictionary) -> String: return one.name)
 
 
 func _described() -> Dictionary:
-	return {"style": Looks.entry("hair", showing.hair).name, "colour": Looks.entry("colour", showing.colour).name,
-		"beard": Looks.entry("beard", showing.beard).name, "eyes": Looks.entry("eyes", showing.eyes).name}
+	var out := {}
+	for name: String in ASKED:
+		out[name] = Looks.entry(ASKED[name], showing[ASKED[name]]).name
+	return out
 
 
-## "purple hoodie, yellow shorts", "red balloon" or "teddy bear: brown fur, red ribbon".
+## "purple hoodie, yellow shorts", "red balloon", "teddy bear: brown fur, red ribbon" or "sunglasses".
 func _described_clothes(part: String) -> String:
 	var id: String = showing[part]
 	var item: Dictionary = Looks.entry(part, id)
@@ -297,6 +313,8 @@ func _described_clothes(part: String) -> String:
 	var name_of := func(colour: String) -> String:
 		return "mixed" if colour == "" else str(Looks.tone(colour).name).to_lower()
 	var parts: Array = item.get("parts", [])
+	if parts.is_empty():
+		return str(item.name).to_lower()
 	if part == "hand" and parts.size() < 2:
 		return " ".join(parts.map(func(p: Dictionary) -> String: return name_of.call(colours[p.id]))
 			+ [str(item.name).to_lower()])

@@ -4,10 +4,11 @@ class_name LookBook
 extends CanvasLayer
 
 const WIDTH := 440.0
-const TABS := [["hair", "Hair"], ["beard", "Beard"], ["eyes", "Eyes"]]
-const RAIL_TABS := [["outfit", "Clothes"], ["hand", "Things to hold"]]
+const TABS := [["hair", "Hair"], ["beard", "Beard"], ["eye_shape", "Eyes"], ["brows", "Brows"], ["mouth", "Mouth"]]
+const RAIL_TABS := [["outfit", "Clothes"], ["hand", "To hold"], ["accessory", "Face"]]
 ## Where the tile's camera stands: height and distance, for a choice of each part.
-const EYES := {"hair": Vector2(0.77, 1.3), "beard": Vector2(0.65, 0.92), "eyes": Vector2(0.7, 0.68),
+const EYES := {"hair": Vector2(0.77, 1.3), "beard": Vector2(0.65, 0.92), "eye_shape": Vector2(0.7, 0.68),
+	"brows": Vector2(0.72, 0.68), "mouth": Vector2(0.66, 0.68), "accessory": Vector2(0.69, 0.82),
 	"outfit": Vector2(0.55, 2.3)}
 
 var wardrobe: Wardrobe
@@ -55,7 +56,7 @@ func _ready() -> void:
 	row.add_theme_constant_override("separation", 8)
 	column.add_child(row)
 	for entry: Array in RAIL_TABS if clothes else TABS:
-		var button := _toggle("tab_" + entry[0], entry[1], 16)
+		var button := _toggle("tab_" + entry[0], entry[1], 16 if clothes else 14)  # Theo's book has five
 		button.pressed.connect(show_tab.bind(entry[0]))
 		row.add_child(button)
 		_tabs[entry[0]] = button
@@ -94,9 +95,9 @@ func show_tab(next: String) -> void:
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
-	var choices: Array = Looks.data()[Looks.LISTS[tab]]
+	var choices: Array = Looks.offered(Looks.LISTS[tab])
 	_grid.columns = 4 if tab in ["hair", "outfit"] else 5 if tab == "hand" else 3
-	var picture := Vector2(122, 76)
+	var picture := Vector2(122, 66 if tab == "accessory" else 76)  # three rows of things for the face
 	if tab == "hand":
 		picture = Vector2(68, 68)
 	elif _grid.columns == 4:
@@ -137,10 +138,10 @@ func choose() -> void:
 		_buying = false
 		if not yes:
 			return
-	if buying == "hand":
-		wardrobe.keep_hand()
-	else:
+	if buying == "outfit":
 		wardrobe.keep_outfit()
+	else:
+		wardrobe.keep_thing(buying)
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
@@ -166,7 +167,7 @@ func _tile(choice: Dictionary, picture: Vector2) -> Button:
 	if tab == "hand":
 		tile.add_child(_thing(str(choice.id), picture))
 	else:
-		var view := Portrait.new(Character.dressed(_with(choice.id)), picture,
+		var view := Portrait.new(Character.of(_with(choice.id)), picture,
 			Vector3(0, EYES[tab].x, EYES[tab].y), Color.TRANSPARENT)
 		view.position = Vector2(4, 3)
 		view.size = picture
@@ -255,11 +256,12 @@ func _draw_swatches() -> void:
 	var id := str(wardrobe.showing.get(kind, ""))
 	var parts: Array = Looks.dyeable(id).get("parts", []) if clothes else []
 	_parts.visible = not parts.is_empty()
-	_swatches.visible = kind == "hair" or _parts.visible
+	var own := "eyes" if kind == "eye_shape" else "colour"  # what the swatches change, at Theo's
+	_swatches.visible = kind in ["hair", "eye_shape"] or _parts.visible
 	if not _swatches.visible:
 		return
-	var colours: Array = Looks.data().colours
-	var chosen: String = wardrobe.showing.colour
+	var colours: Array = Looks.offered(Looks.LISTS[own])
+	var chosen: String = wardrobe.showing[own]
 	_swatches.columns = colours.size()
 	if _parts.visible:
 		var dyes := Looks.dyes(wardrobe.showing, id)
@@ -297,8 +299,8 @@ func _draw_swatches() -> void:
 			swatch.draw.connect(_draw_mix.bind(swatch, 9.0 if on else 11.0))
 		var colour_part := part
 		swatch.pressed.connect(func() -> void:  # this swatch is replaced
-			if kind == "hair":
-				wardrobe.show.call_deferred({"colour": colour.id})
+			if kind in ["hair", "eye_shape"]:
+				wardrobe.show.call_deferred({own: colour.id})
 			else:
 				wardrobe.dye.call_deferred(kind, id, {colour_part: colour.id}))
 		_swatches.add_child(swatch)
@@ -326,16 +328,18 @@ func _draw_foot() -> void:
 		var owned := inventory.owns(tab, id)
 		price = wardrobe.price_of(tab, id)
 		changed = wardrobe.differs_in(tab)
-		anything = wardrobe.differs_in("hand") or wardrobe.differs_in("outfit")
+		anything = RAIL_TABS.any(func(rail: Array) -> bool: return wardrobe.differs_in(rail[0]))
 		var voucher := not owned and price == 0
 		var item: String = Looks.entry(tab, id).name
 		_note.text = "" if id == "none" else "%s · %s" % [item,
 			"yours" if owned else "free with your welcome voucher" if voucher else "%d acorns" % price]
-		var owned_words := "Wear it" if tab == "outfit" else "Keep colour" if id == inventory.look.hand else "Hold it"
-		_do_text.text = "Put it away" if id == "none" else owned_words if owned else "Take it" if voucher else "Buy"
-		_keep_text.text = "Put it back" if tab == "hand" else "Keep my clothes"
+		var owned_words := "Keep colour" if tab == "hand" and id == inventory.look.hand else "Hold it" if tab == "hand" else "Wear it"
+		var none_words := "Put it away" if tab == "hand" else "Take it off"
+		_do_text.text = none_words if id == "none" else owned_words if owned else "Take it" if voucher else "Buy"
+		_keep_text.text = "Keep my clothes" if tab == "outfit" else "Put it back"
 	else:
-		var note := {"hair": "", "beard": "Your beard and eyebrows match your hair colour.", "eyes": "Eye colour"}
+		var note := {"hair": "", "beard": "Your beard and eyebrows match your hair colour.", "eye_shape": "",
+			"brows": "Your eyebrows match your hair colour.", "mouth": ""}
 		_note.text = "Your first visit is free, with your welcome voucher." if price == 0 else note[tab]
 		_do_text.text = "Cut it" if tab == "hair" else "Do it"
 		_keep_text.text = "Keep my look"

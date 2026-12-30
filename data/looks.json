@@ -1,5 +1,5 @@
 {
-	"start": {"hair": "bob", "colour": "chestnut", "beard": "none", "eyes": "blue", "outfit": "cafe", "dyes": {}, "hand": "none"},
+	"start": {"hair": "bob", "colour": "chestnut", "beard": "none", "eyes": "blue", "eye_shape": "bright", "brows": "soft", "mouth": "neutral", "outfit": "cafe", "dyes": {}, "hand": "none", "accessory": "none"},
 	"haircut_price": 50,
 	"vouchers": {"haircut": true, "outfit": "hoodie"},
 	"hair": [
@@ -13,12 +13,12 @@
 		{"id": "bun", "name": "Bun", "ears": false}
 	],
 	"colours": [
-		{"id": "chestnut", "name": "Chestnut", "swatch": "8a4f33", "brow": "5a3220"},
-		{"id": "black", "name": "Black", "swatch": "2b2530", "brow": "241f29"},
-		{"id": "honey", "name": "Honey", "swatch": "d9a94f", "brow": "9a6e28"},
-		{"id": "auburn", "name": "Auburn", "swatch": "a3402a", "brow": "6e2618"},
-		{"id": "rose", "name": "Rose", "swatch": "d77a98", "brow": "9a4a6a"},
-		{"id": "midnight", "name": "Midnight", "swatch": "3a4a86", "brow": "222c55"}
+		{"id": "chestnut", "name": "Chestnut", "swatch": "8a4f33", "brow": "76422a"},
+		{"id": "black", "name": "Black", "swatch": "2b2530", "brow": "2c2732"},
+		{"id": "honey", "name": "Honey", "swatch": "d9a94f", "brow": "c89645"},
+		{"id": "auburn", "name": "Auburn", "swatch": "a3402a", "brow": "8a3523"},
+		{"id": "rose", "name": "Rose", "swatch": "d77a98", "brow": "c87391"},
+		{"id": "midnight", "name": "Midnight", "swatch": "3a4a86", "brow": "323d72"}
 	],
 	"beards": [
 		{"id": "none", "name": "No beard"},
@@ -35,6 +35,39 @@
 		{"id": "hazel", "name": "Hazel", "swatch": "a8762f", "iris": [42, 0.95, 0.9]},
 		{"id": "grey", "name": "Grey", "swatch": "8b95a8", "iris": [215, 0.22, 0.95]},
 		{"id": "violet", "name": "Violet", "swatch": "8a5ac2", "iris": [275, 0.85, 1.0]}
+	],
+	"eye_shapes": [
+		{"id": "bright", "name": "Bright"},
+		{"id": "gentle", "name": "Gentle"},
+		{"id": "sharp", "name": "Sharp"},
+		{"id": "sleepy", "name": "Sleepy"},
+		{"id": "round", "name": "Round"},
+		{"id": "happy", "name": "Happy closed", "blinks": false}
+	],
+	"brows": [
+		{"id": "soft", "name": "Soft"},
+		{"id": "thick", "name": "Thick"},
+		{"id": "arched", "name": "Arched"},
+		{"id": "straight", "name": "Straight"},
+		{"id": "worried", "name": "Worried"},
+		{"id": "stern", "name": "Stern"}
+	],
+	"mouths": [
+		{"id": "small", "name": "Small smile"},
+		{"id": "open", "name": "Open smile"},
+		{"id": "cat", "name": "Cat smile"},
+		{"id": "neutral", "name": "Neutral"},
+		{"id": "pout", "name": "Pout"},
+		{"id": "grin", "name": "Tooth grin"}
+	],
+	"accessories": [
+		{"id": "none", "name": "Nothing", "price": 0},
+		{"id": "glasses_round", "name": "Round gold glasses", "price": 40, "part": "extra/penny_glasses"},
+		{"id": "glasses_half", "name": "Half-moon glasses", "price": 40, "part": "extra/glasses_half"},
+		{"id": "glasses_square", "name": "Square glasses", "price": 40, "part": "extra/glasses_square"},
+		{"id": "sunglasses", "name": "Sunglasses", "price": 60, "part": "extra/sunglasses"},
+		{"id": "freckles", "name": "Freckles", "price": 10, "mark": "freckles"},
+		{"id": "plaster", "name": "Cheek plaster", "price": 5, "mark": "plaster"}
 	],
 	"outfits": [
 		{

@@ -32,13 +32,5 @@ func _ready() -> void:
 		daylight.add_lamp(spot[0], Color(spot[1]), 3.4, spot[2], spot[3])
 	darken_windows_at_night(daylight, room_model)
 	add_child(daylight)
-	add_character(Character.make(Character.BARISTA), Vector3(-3.7, 0.32, -4.12), 0.2)
-	people = [{"at": Vector2(-3.7, -4.12), "name": "Mia", "file": "res://data/npcs/mia.json"}]
-	# a few guests, so the room does not feel empty
-	for i in [1, 4, 9, 14, 20, 25]:
-		if i >= seats.size():
-			continue
-		var guest := Character.make(Character.PLAYER, Color.from_hsv(fmod(i * 0.17, 1.0), 0.3, 1.0))
-		add_child(guest)
-		guest.sit_on(seats[i])
-		taken[i] = true
+	add_staff("cafe", layout.staff)
+	add_guests([1, 4, 9, 14, 20, 25])

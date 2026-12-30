@@ -23,5 +23,11 @@
 	"pinwheel": {"name": "Pinwheel", "kind": "thing", "ipa": "/ˈpɪnwiːl/", "about": "A paper wheel that spins in the wind.", "action": "Hold", "wear": {"hand": "pinwheel"}},
 	"flowers": {"name": "Flowers", "kind": "thing", "ipa": "/ˈflaʊərz/", "about": "A small bunch wrapped in paper.", "action": "Hold", "wear": {"hand": "flowers"}},
 	"teddy": {"name": "Teddy bear", "kind": "thing", "ipa": "/ˈtedi ber/", "about": "A soft brown bear to hug.", "action": "Hold", "wear": {"hand": "teddy"}},
-	"umbrella": {"name": "Umbrella", "kind": "thing", "ipa": "/ʌmˈbrelə/", "about": "Yellow, for sun or rain.", "action": "Hold", "wear": {"hand": "umbrella"}}
+	"umbrella": {"name": "Umbrella", "kind": "thing", "ipa": "/ʌmˈbrelə/", "about": "Yellow, for sun or rain.", "action": "Hold", "wear": {"hand": "umbrella"}},
+	"glasses_round": {"name": "Round gold glasses", "kind": "thing", "ipa": "/raʊnd ɡoʊld ˈɡlæsɪz/", "about": "Big round glasses with gold rims.", "action": "Wear", "wear": {"accessory": "glasses_round"}},
+	"glasses_half": {"name": "Half-moon glasses", "kind": "thing", "ipa": "/ˈhæf muːn ˈɡlæsɪz/", "about": "Small glasses for reading.", "action": "Wear", "wear": {"accessory": "glasses_half"}},
+	"glasses_square": {"name": "Square glasses", "kind": "thing", "ipa": "/skwer ˈɡlæsɪz/", "about": "Glasses with dark square rims.", "action": "Wear", "wear": {"accessory": "glasses_square"}},
+	"sunglasses": {"name": "Sunglasses", "kind": "thing", "ipa": "/ˈsʌnˌɡlæsɪz/", "about": "Dark glasses for sunny days.", "action": "Wear", "wear": {"accessory": "sunglasses"}},
+	"freckles": {"name": "Freckles", "kind": "thing", "ipa": "/ˈfrekəlz/", "about": "Little dots across your cheeks, painted on.", "action": "Wear", "wear": {"accessory": "freckles"}},
+	"plaster": {"name": "Cheek plaster", "kind": "thing", "ipa": "/tʃiːk ˈplæstər/", "about": "A plaster for a small scratch.", "action": "Wear", "wear": {"accessory": "plaster"}}
 }

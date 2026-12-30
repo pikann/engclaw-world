@@ -1,0 +1,6 @@
+{
+	"name": "Penny",
+	"look": {"face": "penny", "head": 0.93, "hair": "penny", "colour": "penny", "outfit": "penny", "extras": ["penny_glasses"]},
+	"action": "Idle",
+	"works": {"at": "estate", "place": 0}
+}

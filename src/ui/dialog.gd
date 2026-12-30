@@ -48,8 +48,7 @@ func _build() -> void:
 	var content := HBoxContainer.new()
 	content.add_theme_constant_override("separation", 18)
 	card.add_child(content)
-	var model := conversation.npc.model
-	content.add_child(Portrait.new(Character.make(Character.BARISTA) if model == "" else Character.named(model)))
+	content.add_child(Portrait.new(Character.of(conversation.npc.look)))
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 12)
