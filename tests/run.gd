@@ -84,7 +84,9 @@ func _run() -> void:
 	_mouths()
 	await _farming()
 	await _farm_visit()
-	await _stream_visit()
+	await _waterfall_visit()
+	_fishing()
+	await _fishing_screens()
 	await _growing()
 	await _feeding_back()
 
@@ -512,13 +514,13 @@ func _talking() -> void:
 	world.go_to("cafe")
 	await process_frame
 	world.player.position = Vector3(spot.x, 0, spot.y)
-	await press.call(KEY_B)
+	await press.call(KEY_O)
 	world.use()
 	await press.call(KEY_I)
 	check("the bag stays shut while talking", world.bag == null)
 	check("the task bar hides while talking", not bar.visible)
-	await press.call(KEY_O)
-	check("its keys do nothing then", bar.shown() == "spells")
+	await press.call(KEY_B)
+	check("its keys do nothing then", bar.shown() == "friends" and world.spells == null)
 	world._end_talk()
 	check("the task bar returns after the talk", bar.visible)
 	world.use()
@@ -1357,7 +1359,7 @@ func _furniture() -> void:
 	check("and materials to start with", mine.how_many("pumpkin") == 4 and mine.how_many("lily") == 2)
 	var items: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
 	check("each sound has a plant of its own", Inventory.catalogue().melon.name == "Melon"
-		and not Inventory.catalogue().thistle.has("ipa") and Inventory.catalogue().size() == items.size() + 39 * 2)
+		and not Inventory.catalogue().thistle.has("ipa") and Inventory.catalogue().size() == items.size() + 39 * 2 + FishRun.data().fish.size())
 	var wanted := {}
 	for id: String in Furniture.data().sold:
 		for material: String in Furniture.materials_of(id):
@@ -1832,7 +1834,156 @@ func _farm_visit() -> void:
 	await process_frame
 
 
-func _stream_visit() -> void:
+func _fishing() -> void:
+	var fish: Array = FishRun.data().fish
+	var verbs := []
+	for one: Dictionary in fish:
+		check("%s's verbs are found in their sentences" % one.name,
+			one.phrases.all(func(p: Dictionary) -> bool: return FishRun.verb_at(p).size() == FishRun.words(p.verb).size()))
+		check("%s has 3 or 4 phrasal verbs with a meaning and a sentence" % one.name, one.phrases.size() in [3, 4]
+			and one.price > 0 and one.phrases.all(func(p: Dictionary) -> bool:
+				return p.meaning != "" and FishRun.words(p.sentence).has(p.verb.get_slice(" ", p.verb.get_slice_count(" ") - 1))))
+		verbs.append_array(one.phrases.map(func(p: Dictionary) -> String: return p.verb))
+	check("no phrasal verb is on two fish", verbs.all(func(v: String) -> bool: return verbs.count(v) == 1))
+	var places: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/waterfall/layout.json"))
+	var random := RandomNumberGenerator.new()
+	random.seed = 1
+	var bites := {}
+	for spot: Dictionary in places.spots:
+		for i in 200:
+			var id := FishRun.bite(spot.fish, random)
+			bites[id] = bites.get(id, 0) + 1
+	check("every place has its fish, and the rare one bites now and then",
+		bites.size() == 8 and not bites.has("") and bites.koi > 20 and bites.koi < 140)
+
+	var run := FishRun.new("minnow")
+	check("a weak try keeps the fish on the line", not run.attempt(40, "I wake up at seven.")
+		and run.step == 0 and run.misses == 1 and not run.landed())
+	check("so does a wrong particle, however high it scores", not run.attempt(95, "I wake at seven.")
+		and not run.attempt(95, "I wake on at seven.") and run.step == 0)
+	check("digits and punctuation do not matter", run.attempt(90, "i wake up at 7") and run.step == 1 and run.misses == 0)
+	check("a fish on the line has no stars", run.stars() == 0)
+	for line: String in ["I get up right away.", "Put on your coat.", "Let’s head out now."]:
+		run.attempt(80, line)
+	check("saying all of its sentences lands it", run.landed() and run.phrase().is_empty() and run.stars() == 2)
+
+	var path := "user://test_fish.json"
+	DirAccess.remove_absolute(path)
+	var inventory := Inventory.open(path)
+	check("a fish on the line is not caught", inventory.catch_fish(FishRun.new("koi")).is_empty())
+	var got := inventory.catch_fish(run)
+	var again := Inventory.open(path)
+	check("a catch is in the bag and the fish book after a restart", got.first and got.stars == 2
+		and again.how_many("minnow") == 1 and again.ids("fish") == ["minnow"]
+		and again.fish_book.minnow == {"count": 1, "stars": 2})
+	check("and is not new the next time", not again.catch_fish(run).first and again.fish_book.minnow.count == 2)
+	DirAccess.remove_absolute(path)
+
+
+## Fishing and the spell book, played against the fake Engclaw.
+func _fishing_screens() -> void:
+	var fake := FakeEngclaw.new()
+	root.add_child(fake)
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "waterfall"
+	root.add_child(world)
+	world.api.open(fake.start(), fake.token)
+	var inv: Inventory = world.inventory
+	var settle := func(done: Callable) -> void:
+		for i in 600:
+			if done.call():
+				return
+			await process_frame
+	var key := func(code: Key, pressed := true) -> void:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		for i in 3:
+			await process_frame
+	await process_frame
+	var spot: Dictionary = world.area.spots[0]
+	world.player.position = world._on_floor(Vector2(spot.at[0], spot.at[1]))
+	await process_frame
+	await process_frame
+	check("a step by the water offers to fish", world.nearby_spot() == 0
+		and world._hint.text == "E: fish here — Sunny Shallows")
+	var view: float = world._yaw
+	await key.call(KEY_E)
+	var screen: FishingScreen = world.fishing
+	check("E casts the line", screen != null and world._yaw != view and not world._taskbar.visible)
+	screen.cast("minnow")  # the rare one may have bitten
+	var title := func() -> String: return screen.find_child("title", true, false).text
+	check("an unknown fish is only a shadow", title.call() == "Something’s biting…" and not screen.known
+		and screen.find_child("gap0", true, false) == null)
+	var at: Vector3 = world.player.position
+	await key.call(KEY_W)
+	check("the player stands still while fishing", world.player.position == at)
+	await key.call(KEY_W, false)
+
+	var say := func() -> void:
+		await key.call(KEY_V)
+		await key.call(KEY_V, false)
+		await settle.call(func() -> bool: return world.fishing.recorder.busy == "")
+		await process_frame
+	fake.score = 90
+	fake.heard = "I wake at seven."
+	await say.call()
+	check("a missing particle keeps the fish, and says which", screen.run.step == 0 and screen.run.misses == 1
+		and screen.find_child("heard", true, false).text == "I heard: “I wake at seven.” — say “up” too.")
+	fake.heard = ""
+	await say.call()
+	check("silence is no try at all", screen.run.misses == 1 and screen.find_child("error", true, false) != null)
+	var lines := ["I wake up at 7.", "I get up right away.", "Put on your coat.", "Let's head out now."]
+	for i in 4:
+		fake.heard = lines[i]
+		await say.call()
+		check("sentence %d passes" % (i + 1), screen.run.step == i + 1 and screen.waiting())
+		if i == 0:
+			check("and the fish is known by name", title.call() == "Morning Minnow")
+		if i < 3:
+			await key.call(KEY_ENTER)
+	check("the fourth lands it, and it is in the bag at once", inv.how_many("minnow") == 1 and inv.fish_book.minnow.stars == 3)
+	await key.call(KEY_ENTER)
+	check("then the catch is shown", screen.showing and screen.find_child("name", true, false).text == "Morning Minnow")
+	await key.call(KEY_ENTER)
+	screen.cast("minnow")
+	check("a fish caught before hides its verb", screen.known and screen.find_child("gap0", true, false) != null
+		and screen.find_child("gap1", true, false) != null)
+	await key.call(KEY_ESCAPE)
+	check("Esc lets it go and gives the view back", world.fishing == null and world._taskbar.visible
+		and world._yaw == view and inv.how_many("minnow") == 1)
+
+	await key.call(KEY_B)
+	var book: SpellBook = world.spells
+	check("B opens the spell book at the fish caught", book != null and book.picked == "minnow"
+		and book.find_child("count", true, false).text == "1 of 8" and book.find_child("line3", true, false) != null)
+	fake.score = 40
+	fake.heard = "I get up right away."
+	await key.call(KEY_2)
+	await key.call(KEY_V)
+	await key.call(KEY_V, false)
+	await settle.call(func() -> bool: return world.spells.recorder.busy == "")
+	await process_frame
+	check("a sentence is practised, and nothing changes", book.tried.line == 1 and not book.tried.passed
+		and book.find_child("tried", true, false) != null and inv.fish_book.minnow == {"count": 1, "stars": 3})
+	await book.play(1)
+	check("and heard", fake.last_spoken.text == "I get up right away.")
+	book.pick("koi")
+	await process_frame
+	check("an uncaught fish keeps its sentences", book.find_child("line0", true, false) == null
+		and book.find_child("name", true, false).text == "???" and "any place" in book.find_child("where", true, false).text)
+	book.pick("pike")
+	check("and says where to try", book.find_child("where", true, false).text == "Try Mill Pool.")
+	await key.call(KEY_ESCAPE)
+	check("Esc shuts the book", world.spells == null)
+	world.queue_free()
+	fake.queue_free()
+	await process_frame
+
+
+func _waterfall_visit() -> void:
 	var world: Node3D = load("res://src/world/world.tscn").instantiate()
 	world.save_path = ""
 	world.first_area = "town"
@@ -1841,51 +1992,51 @@ func _stream_visit() -> void:
 	var names := func() -> Array: return world.area.people.map(func(p: Dictionary) -> String: return p.name)
 	check("Gus has left the square", not names.call().has("Gus"))
 	world.toggle_map()
-	world.map.pick("stream")
+	world.map.pick("waterfall")
 	world.map.go()
-	check("the map goes to the stream", world.area_name == "stream" and world.map == null)
-	var stream: Area = world.area
+	check("the map goes to the waterfall", world.area_name == "waterfall" and world.map == null)
+	var falls: Area = world.area
 	check("Gus is by his cabin", names.call() == ["Gus"])
-	check("the stream is as big as the square", stream.room[1] - stream.room[0] >= 56 and stream.room[3] - stream.room[2] >= 46)
-	check("it has seven places, each with its own fish", stream.spots.size() == 7
-		and stream.spots.map(func(s: Dictionary) -> String: return s.fish).reduce(
+	check("the waterfall is as big as the square", falls.room[1] - falls.room[0] >= 56 and falls.room[3] - falls.room[2] >= 46)
+	check("it has seven places, each with its own fish", falls.spots.size() == 7
+		and falls.spots.map(func(s: Dictionary) -> String: return s.fish).reduce(
 			func(seen: Array, fish: String) -> Array: return seen if seen.has(fish) else seen + [fish], []).size() == 7)
-	var ground := _walkable(stream, stream.spawn, 0.3)
-	check("Gus can be walked up to", _within(ground, stream.people[0].at, world.TALK_REACH - 0.3))
-	check("so can the way back", _within(ground, stream.doors[0].at, world.DOOR_REACH))
-	for spot: Dictionary in stream.spots:
+	var ground := _walkable(falls, falls.spawn, 0.3)
+	check("Gus can be walked up to", _within(ground, falls.people[0].at, world.TALK_REACH - 0.3))
+	check("so can the way back", _within(ground, falls.doors[0].at, world.DOOR_REACH))
+	for spot: Dictionary in falls.spots:
 		var at := Vector2(spot.at[0], spot.at[1])
 		check("%s is walked up to, at the water" % spot.name, _within(ground, at, 0.4)
-			and stream.floor_height(at) > 0.05 and stream.pushed_out(at).distance_to(at) < 0.01)
+			and falls.floor_height(at) > 0.05 and falls.pushed_out(at).distance_to(at) < 0.01)
 	check("the fence holds the player in", ground.values().all(func(p: Vector2) -> bool:
-		return Geometry2D.is_point_in_polygon(p, stream.rim) or p.distance_to(Walking._on_line(p, stream.rim)) < 0.01))
+		return Geometry2D.is_point_in_polygon(p, falls.rim) or p.distance_to(Walking._on_line(p, falls.rim)) < 0.01))
 	check("there is a way behind the big fall", _within(ground, Vector2(0, -9.3), 0.4)
-		and stream.floor_height(Vector2(0, -9.3)) > 4.0)
-	check("the camera turns all the way round", stream.yaw_limits == Vector2(-PI, PI))
-	var chest := Vector3(0, stream.floor_height(Vector2(0, -9.3)) + 0.8, -9.3)
+		and falls.floor_height(Vector2(0, -9.3)) > 4.0)
+	check("the camera turns all the way round", falls.yaw_limits == Vector2(-PI, PI))
+	var chest := Vector3(0, falls.floor_height(Vector2(0, -9.3)) + 0.8, -9.3)
 	var look := chest + Vector3(0, 2.0, 0)
-	check("and tips to see over the cliffs from behind", stream.sight_pitch(look, chest, 0.0, 0.5, 19.0) == 0.5
-		and stream.sight_pitch(look, chest, PI, 0.5, 19.0) > 0.8)
+	check("and tips to see over the cliffs from behind", falls.sight_pitch(look, chest, 0.0, 0.5, 19.0) == 0.5
+		and falls.sight_pitch(look, chest, PI, 0.5, 19.0) > 0.8)
 	var sunk := []
-	for ramp: Dictionary in stream._ramps.filter(func(r: Dictionary) -> bool: return r.has("steps")):
+	for ramp: Dictionary in falls._ramps.filter(func(r: Dictionary) -> bool: return r.has("steps")):
 		for i in 200:
 			var t := (i + 0.5) / 200.0
 			var tread: float = lerpf(ramp.za, ramp.zb, (floorf(t * ramp.steps) + 1.0) / ramp.steps)
-			if stream.floor_height(ramp.a.lerp(ramp.b, t)) < tread - 0.001:
+			if falls.floor_height(ramp.a.lerp(ramp.b, t)) < tread - 0.001:
 				sunk.append(ramp.a.lerp(ramp.b, t))
 	check("the stairs are walked on top of their steps %s" % [sunk.slice(0, 3)], sunk.is_empty())
 	check("the water is not walked into", [Vector2(0, 3), Vector2(-15.8, -6.2), Vector2(-9.2, 17.8), Vector2(0, -17.6),
-		Vector2(-10, 21)].all(func(p: Vector2) -> bool: return stream.pushed_out(p).distance_to(p) > 0.2))
+		Vector2(-10, 21)].all(func(p: Vector2) -> bool: return falls.pushed_out(p).distance_to(p) > 0.2))
 	world.toggle_map()
-	check("and the map knows the player is there", world.map.here == "stream" and world.map.picked == "square")
+	check("and the map knows the player is there", world.map.here == "waterfall" and world.map.picked == "square")
 	world.toggle_map()
-	var wheel: float = stream._wheel.rotation.x
-	var fish: Vector3 = stream._fish[0].position
-	stream._process(1.0)
-	check("the mill wheel turns", stream._wheel.rotation.x > wheel and stream._wheel.get_child_count() > 0)
-	check("fish shadows swim at every place", stream._fish.size() == 7 * StreamArea.SHADOWS
-		and stream._fish[0].position != fish)
-	world.player.position = Vector3(stream.doors[0].at.x, 0, stream.doors[0].at.y)
+	var wheel: float = falls._wheel.rotation.x
+	var fish: Vector3 = falls._fish[0].position
+	falls._process(1.0)
+	check("the mill wheel turns", falls._wheel.rotation.x > wheel and falls._wheel.get_child_count() > 0)
+	check("fish shadows swim at every place", falls._fish.size() == 7 * WaterfallArea.SHADOWS
+		and falls._fish[0].position != fish)
+	world.player.position = Vector3(falls.doors[0].at.x, 0, falls.doors[0].at.y)
 	world.use()
 	check("the gate leads back to the square", world.area_name == "town")
 	world.queue_free()

@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jtrumpcjv0mk"
-path="res://.godot/imported/stream_s_wood.png-16b8d493710af5a4fb9dd6df1189df22.ctex"
+uid="uid://dv3cchqjq56r3"
+path="res://.godot/imported/trout.png-ddfc925d0677a97afa7b3410a7ad38de.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "1388d768ca0581a53d81dde1e5defaf1"
 }
 
 [deps]
 
-source_file="res://assets/stream/stream_s_wood.png"
-dest_files=["res://.godot/imported/stream_s_wood.png-16b8d493710af5a4fb9dd6df1189df22.ctex"]
+source_file="res://assets/ui/fish/trout.png"
+dest_files=["res://.godot/imported/trout.png-ddfc925d0677a97afa7b3410a7ad38de.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

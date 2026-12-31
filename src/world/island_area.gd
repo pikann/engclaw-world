@@ -1,5 +1,5 @@
 ## A sky island out of doors, built by a script of ours: its ground, the collision shapes and the places
-## of the models that stand on it were made together. The farm and the stream are two.
+## of the models that stand on it were made together. The farm and the waterfall are two.
 class_name IslandArea
 extends Area
 

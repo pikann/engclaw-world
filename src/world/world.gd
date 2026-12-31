@@ -2,8 +2,8 @@
 ## WASD or arrows walk, Shift runs, E uses a door or a seat, drag turns, wheel zooms.
 extends Node3D
 
-var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea, "farm": FarmArea, "stream": StreamArea}
-const OPEN_AIR := ["town", "farm", "stream"]  # where people are talked with out of doors
+var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea, "farm": FarmArea, "waterfall": WaterfallArea}
+const OPEN_AIR := ["town", "farm", "waterfall"]  # where people are talked with out of doors
 const WALK := 1.5
 const RUN := 2.8
 const CLIMB := 18.0  # how quickly the player steps up on to a kerb or a doorstep, and down again
@@ -11,6 +11,10 @@ const SEAT_REACH := 0.8
 const DOOR_REACH := 0.9
 const TALK_REACH := 1.8
 const PLOT_REACH := 0.75
+const SPOT_REACH := 0.8   # from the step of a fishing place
+## The view while fishing, from the way the place faces: turned a little, above and behind.
+const FISHING_VIEW := {"turn": -0.75, "pitch": 0.54, "distance": 7.0, "ahead": 1.1}
+const FISHING_TURNS := {"Gus's Hut": 0.75}  # where a wall would be in the way, the other side
 ## Where the player stands to be looked at while choosing a new look, and the camera's turn there.
 const FITTING := {"barber": Vector3(-0.6, 1.0, 0.35), "clothing": Vector3(1.1, 2.6, 0.3)}
 
@@ -27,6 +31,8 @@ var book: CanvasLayer   # the shop's pictures, once they are asked for: a LookBo
 var arrange: ArrangeScreen  # set while the player is arranging their furniture
 var lesson: LessonScreen  # set while the player is growing a plant
 var planting: PlantPanel  # set while the player is choosing a seed
+var fishing: FishingScreen  # set while the player is fishing
+var spells: SpellBook    # set while the spell book is open
 var _plot := -1           # the plot it goes in
 var _plot_tag := PanelContainer.new()  # over the nearest plant: what it is and what it needs next
 var _tag_title := Style.label("", 17)
@@ -111,6 +117,8 @@ func _ready() -> void:
 			go_home()
 		elif id == "map":
 			toggle_map()
+		elif id == "spells":
+			toggle_spells()
 		else:
 			toggle_bag())
 	_purse = PanelContainer.new()
@@ -141,6 +149,8 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	close_bag()
 	close_map()
 	close_farm()
+	stop_fishing()
+	close_spells()
 	if area:
 		remove_child(area)
 		area.queue_free()
@@ -225,6 +235,7 @@ func talk_to(person: Dictionary) -> void:
 	close_bag()
 	close_map()
 	close_farm()
+	close_spells()
 	var npc := Npc.load_file(person.file)
 	var away: Vector2 = person.at - Vector2(player.position.x, player.position.z)
 	player.rotation.y = atan2(away.x, away.y)
@@ -406,9 +417,10 @@ func toggle_bag() -> void:
 	if bag:
 		close_bag()
 		return
-	if dialog or lesson or planting:
+	if dialog or lesson or planting or fishing:
 		return
 	close_map()
+	close_spells()
 	bag = BagScreen.new(inventory, api)
 	bag.closed.connect(close_bag)
 	add_child(bag)
@@ -430,15 +442,16 @@ func toggle_map() -> void:
 	if map:
 		close_map()
 		return
-	if dialog or lesson or planting:
+	if dialog or lesson or planting or fishing:
 		return
 	close_bag()
-	map = MapScreen.new({"home": "home", "yard": "home", "farm": "farm", "stream": "stream"}.get(area_name, "square"))
+	close_spells()
+	map = MapScreen.new({"home": "home", "yard": "home", "farm": "farm", "waterfall": "waterfall"}.get(area_name, "square"))
 	map.closed.connect(close_map)
 	map.travel.connect(func(place: String) -> void:
 		if place == "home":
 			go_home()
-		elif place in ["farm", "stream"]:  # one arrives by their west gate, facing in
+		elif place in ["farm", "waterfall"]:  # one arrives by their west gate, facing in
 			go_to(place, null, PI / 2)
 		else:
 			go_to("town"))
@@ -459,9 +472,79 @@ func close_map() -> void:
 	_purse.visible = true
 
 
+func toggle_spells() -> void:
+	if spells:
+		close_spells()
+		return
+	if dialog or lesson or planting or fishing or arrange:
+		return
+	close_bag()
+	close_map()
+	spells = SpellBook.new(inventory, api)
+	spells.closed.connect(close_spells)
+	add_child(spells)
+	_taskbar.held = "spells"
+	_purse.visible = false  # the book covers its corner
+	if seat < 0:
+		player.play("Idle")
+
+
+func close_spells() -> void:
+	if spells == null:
+		return
+	remove_child(spells)
+	spells.queue_free()
+	spells = null
+	_taskbar.held = ""
+	_purse.visible = true
+
+
+## The fishing place whose step the player is at, or -1.
+func nearby_spot() -> int:
+	if area_name != "waterfall" or seat >= 0:
+		return -1
+	var at := Vector2(player.position.x, player.position.z)
+	for i in area.spots.size():
+		var spot: Array = area.spots[i].at
+		if at.distance_to(Vector2(spot[0], spot[1])) < SPOT_REACH \
+				and absf(player.position.y - area.floor_height(Vector2(spot[0], spot[1]))) < 0.6:
+			return i
+	return -1
+
+
+## E at a step: the line goes in, and the view comes round to the water.
+func start_fishing(index: int) -> void:
+	close_bag()
+	close_map()
+	close_spells()
+	var spot: Dictionary = area.spots[index]
+	player.rotation.y = spot.facing
+	player.play("Idle")
+	_before = {"yaw": _yaw, "pitch": _pitch, "distance": _distance}
+	_yaw = wrapf(spot.facing + PI + float(FISHING_TURNS.get(spot.name, FISHING_VIEW.turn)), -PI, PI)
+	_pitch = FISHING_VIEW.pitch
+	_distance = FISHING_VIEW.distance
+	fishing = FishingScreen.new(inventory, api, spot.fish)
+	fishing.closed.connect(stop_fishing)
+	add_child(fishing)
+	_taskbar.visible = false
+
+
+func stop_fishing() -> void:
+	if fishing == null:
+		return
+	remove_child(fishing)
+	fishing.queue_free()
+	fishing = null
+	_yaw = _before.yaw
+	_pitch = _before.pitch
+	_distance = _before.distance
+	_taskbar.visible = true
+
+
 ## The Home button: in front of the player's own door.
 func go_home() -> void:
-	if dialog == null and lesson == null and planting == null:
+	if dialog == null and lesson == null and planting == null and fishing == null:
 		go_to("yard", YardArea.AT_DOOR, 0.0)
 
 
@@ -537,7 +620,7 @@ func ask_to_buy_furniture(id: String) -> bool:
 ## Arranging the furniture at home or in the yard: the view rises, and pieces are picked up and put
 ## down with the mouse, or by ringing Juno.
 func start_arranging() -> void:
-	if arrange or dialog or bag or map or lesson or planting or area.furnishings == null:
+	if arrange or dialog or bag or map or spells or lesson or planting or area.furnishings == null:
 		return
 	if seat >= 0:
 		_stand_up()
@@ -851,7 +934,7 @@ func close_farm() -> void:
 
 ## The card over the nearest plant within reach.
 func _draw_plot_tag() -> void:
-	var index := -1 if dialog or bag or map or arrange or lesson or planting else nearby_plot(true)
+	var index := -1 if dialog or bag or map or spells or arrange or lesson or planting else nearby_plot(true)
 	_plot_tag.visible = index >= 0
 	if index < 0:
 		return
@@ -866,7 +949,7 @@ func _draw_plot_tag() -> void:
 
 ## The E key: talk, stand up, use a door, plant or grow, or sit down.
 func use() -> void:
-	if dialog or bag or map or arrange or lesson or planting:
+	if dialog or bag or map or spells or arrange or lesson or planting or fishing:
 		return
 	if not nearby_npc().is_empty():
 		talk_to(nearby_npc())
@@ -881,6 +964,10 @@ func use() -> void:
 	var plot := nearby_plot()
 	if plot >= 0:
 		use_plot(plot)
+		return
+	var place := nearby_spot()
+	if place >= 0:
+		start_fishing(place)
 		return
 	var i := nearby_seat()
 	if i < 0:
@@ -908,16 +995,18 @@ func _process(delta: float) -> void:
 	if arrange:  # the same keys move the view instead
 		_pan += Vector2(x, z).rotated(-_yaw) * 5.0 * delta
 		_pan = _pan.clamp(Vector2(-9, -9), Vector2(9, 9)) if area_name == "yard" else _pan.clamp(Vector2(-3, -2.5), Vector2(3, 2.5))
-	elif dialog == null and bag == null and map == null and lesson == null and planting == null:
+	elif dialog == null and bag == null and map == null and spells == null and lesson == null and planting == null \
+			and fishing == null:
 		# the player stands still while a screen is open
 		walk(Vector2(x, z).rotated(-_yaw), _key(KEY_SHIFT), delta)  # relative to the camera
 	_ring.position = player.position + Vector3(0, 0.015, 0)
 	_ring.visible = seat < 0 and arrange == null
 	_arrange_button.visible = area.furnishings != null and arrange == null and dialog == null and bag == null \
-		and map == null and lesson == null and planting == null
+		and map == null and spells == null and lesson == null and planting == null
 	var door := nearby_door()
 	var person := nearby_npc()
-	_hint.visible = dialog == null and bag == null and map == null and lesson == null and planting == null
+	_hint.visible = dialog == null and bag == null and map == null and spells == null and lesson == null \
+		and planting == null and fishing == null
 	if arrange:
 		_hint.text = "R: turn   X: put away   Esc: let go" if not holding.is_empty() else "Click: pick up   F: done"
 	elif not person.is_empty():
@@ -928,6 +1017,8 @@ func _process(delta: float) -> void:
 		_hint.text = "E: " + door.label
 	elif nearby_plot() >= 0:
 		_hint.text = "E: grow" if area.furnishings.pieces()[nearby_plot()].has("crop") else "E: plant a seed"
+	elif nearby_spot() >= 0:
+		_hint.text = "E: fish here — " + String(area.spots[nearby_spot()].name)
 	elif nearby_seat() >= 0:
 		_hint.text = "E: sit down"
 	else:
@@ -943,6 +1034,9 @@ func _process(delta: float) -> void:
 		goal = Vector3(middle.x + _pan.x, 0.3, middle.y + _pan.y)
 	elif dialog and book == null and area_name in OPEN_AIR:  # on whoever is speaking, above the talk screen
 		goal = _listener.character.position + Vector3(0, 0.15, 0)
+	elif fishing:  # out over the water, where the float is
+		goal = player.position + Vector3(sin(player.rotation.y), 0, cos(player.rotation.y)) * FISHING_VIEW.ahead \
+			+ Vector3(0, -0.2, 0)
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
 	var wanted := area.sight_pitch(_look_at, player.position + Vector3(0, 0.35, 0), _yaw, _pitch, _zoom) - _pitch
 	_lift = lerpf(_lift, wanted, 1.0 - exp(-5.0 * delta))

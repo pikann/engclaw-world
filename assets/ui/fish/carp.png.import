@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brwy0ticmy33b"
-path="res://.godot/imported/stream_s_stone.png-dd8cd2c54e8f2334814e8b0b3a6af47c.ctex"
+uid="uid://jbywdqgv8dld"
+path="res://.godot/imported/carp.png-96f3674f0ab1c13fd05e62075b1764c2.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "8bfe71f5bb9f7c137ce333115786c3e4"
 }
 
 [deps]
 
-source_file="res://assets/stream/stream_s_stone.png"
-dest_files=["res://.godot/imported/stream_s_stone.png-dd8cd2c54e8f2334814e8b0b3a6af47c.ctex"]
+source_file="res://assets/ui/fish/carp.png"
+dest_files=["res://.godot/imported/carp.png-96f3674f0ab1c13fd05e62075b1764c2.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

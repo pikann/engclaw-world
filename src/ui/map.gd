@@ -17,7 +17,7 @@ const PLACES := {
 		"at": Rect2(654, 362, 160, 144), "plate": Vector2(734, 494), "pin": Vector2(734, 376)},
 	"farm": {"name": "Sproutsong Farm", "about": "Grandpa Moss's farm.", "icon": "farm",
 		"at": Rect2(768, 156, 248, 204), "plate": Vector2(896, 366), "pin": Vector2(896, 172)},
-	"stream": {"name": "The Stream", "about": "Seven places to fish from.", "icon": "stream",
+	"waterfall": {"name": "The Waterfall", "about": "Seven places to fish from.", "icon": "waterfall",
 		"at": Rect2(104, 150, 248, 204), "plate": Vector2(228, 360), "pin": Vector2(228, 166)},
 }
 

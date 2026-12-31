@@ -18,7 +18,7 @@ godot --path .
 **WASD** or arrows walk, **Shift** runs, **E** uses a door or a seat, drag turns, the wheel zooms and
 The bar in the corner holds the map (**Tab**), bag (**I**), spell book (**B**), friends (**O**) and home
 (**H**). The map shows the places to travel to, and Home takes you to your front door;
-besides them, only the bag works so far; `godot --path . -- --sample-bag` fills it with examples.
+besides them, the bag and the spell book work; `godot --path . -- --sample-bag` fills it with examples.
 
 A new player wakes up in their attic room. The front door leads to the yard, and the gate to the
 town square. **H** brings you home again.
@@ -27,6 +27,11 @@ town square. **H** brings you home again.
 farm on its own island, as big as the square. A stream runs from the windmill hill round a great tree
 hung with chimes and lanterns, and four bridges cross it. A dirt path winds up the hill's ledges to the windmill. Moss stands at the crossing before the west
 bridge; talk with him about growing things. The planting itself is done at home.
+
+**The Waterfall**, by the map, is where you fish. Walk on to one of its seven stone steps and press **E**: each
+fish wants four sentences with phrasal verbs, said one after another (hold **V**) to cast, hook, reel and land it.
+A weak try never loses the fish. What you catch goes in your bag and in the spell book (**B**), where its
+sentences can be heard and practised. The fish and their sentences are in `data/fish.json`.
 
 Order from Mia by voice and confirm the card to buy. A new player has 50 acorns, and earns more by
 selling what they grow. Acorns, the bag, the player's look and where the furniture stands are saved in `save.json` in

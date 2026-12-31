@@ -1,11 +1,11 @@
-## The fishing stream: tall cliffs in a horseshoe round a lake, on an island as big as the town square.
+## The fishing waterfall: tall cliffs in a horseshoe round a lake, on an island as big as the town square.
 ## Water falls from the top and from two ledges, stairs climb to them, bridges cross in front of the
 ## falls and a path runs behind. Seven places each have a step and a rod to fish with. Fishing itself is not built yet.
-class_name StreamArea
+class_name WaterfallArea
 extends IslandArea
 
-const SCENE := preload("res://assets/stream/stream.glb")
-const LAYOUT := "res://assets/stream/layout.json"
+const SCENE := preload("res://assets/waterfall/waterfall.glb")
+const LAYOUT := "res://assets/waterfall/layout.json"
 const CABIN := 0       # places among the buildings
 const MILL := 1
 const SHADOWS := 3     # fish to be seen at each place
@@ -22,8 +22,8 @@ var _fish: Array[MeshInstance3D] = []
 
 
 func _ready() -> void:
-	var stream := SCENE.instantiate()
-	add_child(stream)
+	var model := SCENE.instantiate()
+	add_child(model)
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LAYOUT))
 	circles = layout.circles
 	rects = layout.rects
@@ -35,10 +35,10 @@ func _ready() -> void:
 	_islets = layout.islets.map(func(i: Dictionary) -> Array: return [i.z, _line(i.line)])
 	_ramps = layout.ramps.map(func(r: Dictionary) -> Dictionary:
 		return r.merged({"a": Vector2(r.a[0], r.a[1]), "b": Vector2(r.b[0], r.b[1])}, true))
-	_stand(stream, layout.models)
-	add_buildings(stream, layout.buildings, "cut_%d")  # the houses, the stall and the trees
-	_pour(stream)
-	_hang_curtains(stream)
+	_stand(model, layout.models)
+	add_buildings(model, layout.buildings, "cut_%d")  # the houses, the stall and the trees
+	_pour(model)
+	_hang_curtains(model)
 	_strew(layout.strewn)
 	_wheel = _turning("paddles", _point(layout.wheel), MILL)
 	_light_the_hearth(_point(layout.smoke), CABIN)
@@ -52,7 +52,7 @@ func _ready() -> void:
 	for at: Array in layout.lamps:
 		daylight.add_lamp(_point(at), Color("ffb35c"), 3.8, 0.0, 1.4)
 	add_child(daylight)
-	add_townsfolk("stream")
+	add_townsfolk("waterfall")
 
 
 ## The ground is at several heights, so the floor is that of the bridge or deck one is on, or else of the

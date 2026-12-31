@@ -5,7 +5,7 @@ extends CanvasLayer
 
 signal chosen(id: String)  # a button that does something was clicked, or its key pressed
 
-const WORKING := ["map", "bag", "home"]  # the others only say they are coming
+const WORKING := ["map", "bag", "spells", "home"]  # the others only say they are coming
 
 const ART := "res://assets/ui/taskbar/"
 ## id (also its icon), name, key, key cap, left edge on the board

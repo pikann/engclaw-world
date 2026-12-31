@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b7bgkhvjy8wlo"
-path="res://.godot/imported/stream_h_shingle_dark.png-3fde8d1ce03942ec0f3c22f208b042fe.ctex"
+uid="uid://cu8dxj6u3kai5"
+path="res://.godot/imported/waterfall_s_earth.png-dc8afbb19717fd093358b09f02c66e04.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "e598f02dcdcc30ca22f5c5d147a0cabe"
+"md5": "f59d11b85ef3570ed0297b146de3765b"
 }
 
 [deps]
 
-source_file="res://assets/stream/stream_h_shingle_dark.png"
-dest_files=["res://.godot/imported/stream_h_shingle_dark.png-3fde8d1ce03942ec0f3c22f208b042fe.ctex"]
+source_file="res://assets/waterfall/waterfall_s_earth.png"
+dest_files=["res://.godot/imported/waterfall_s_earth.png-dc8afbb19717fd093358b09f02c66e04.ctex"]
 
 [params]
 

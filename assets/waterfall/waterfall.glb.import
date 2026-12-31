@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://4n1ph5dfx3hm"
-path="res://.godot/imported/stream.glb-c59433551f64e17cc2df4f1bd3924000.scn"
+path="res://.godot/imported/waterfall.glb-fa2b34cee0689d18d3f68198f0265add.scn"
 
 [deps]
 
-source_file="res://assets/stream/stream.glb"
-dest_files=["res://.godot/imported/stream.glb-c59433551f64e17cc2df4f1bd3924000.scn"]
+source_file="res://assets/waterfall/waterfall.glb"
+dest_files=["res://.godot/imported/waterfall.glb-fa2b34cee0689d18d3f68198f0265add.scn"]
 
 [params]
 

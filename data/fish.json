@@ -1,0 +1,47 @@
+{
+	"pass_score": 65,
+	"stars": {"two": 75, "three": 85},
+	"rare_chance": 0.05,
+	"fish": [
+		{"id": "minnow", "name": "Morning Minnow", "situation": "Daily routine", "price": 20, "phrases": [
+			{"verb": "wake up", "meaning": "stop sleeping", "sentence": "I wake up at seven."},
+			{"verb": "get up", "meaning": "get out of bed", "sentence": "I get up right away."},
+			{"verb": "put on", "meaning": "start wearing", "sentence": "Put on your coat."},
+			{"verb": "head out", "meaning": "leave", "sentence": "Let's head out now."}]},
+		{"id": "trout", "name": "Tidy Trout", "situation": "At home", "price": 20, "phrases": [
+			{"verb": "clean up", "meaning": "make a place tidy", "sentence": "Let's clean up the kitchen."},
+			{"verb": "put away", "meaning": "put back where it belongs", "sentence": "Put away your shoes."},
+			{"verb": "turn off", "meaning": "stop a light or machine", "sentence": "Please turn off the light."},
+			{"verb": "throw away", "meaning": "put in the bin", "sentence": "Don't throw away that box."}]},
+		{"id": "carp", "name": "Study Carp", "situation": "Learning", "price": 20, "phrases": [
+			{"verb": "look up", "meaning": "search for in a book or online", "sentence": "I'll look up that word."},
+			{"verb": "find out", "meaning": "learn a fact", "sentence": "Can you find out the time?"},
+			{"verb": "write down", "meaning": "put on paper", "sentence": "Write down your answer."},
+			{"verb": "go over", "meaning": "check or study again", "sentence": "Let's go over it again."}]},
+		{"id": "perch", "name": "Shopping Perch", "situation": "Shopping", "price": 20, "phrases": [
+			{"verb": "try on", "meaning": "wear to see if it fits", "sentence": "Can I try on this jacket?"},
+			{"verb": "pick up", "meaning": "get or buy on the way", "sentence": "I'll pick up some bread."},
+			{"verb": "pay for", "meaning": "give money for", "sentence": "I'd like to pay for this."},
+			{"verb": "run out of", "meaning": "have none left", "sentence": "We've run out of milk."}]},
+		{"id": "salmon", "name": "Signpost Salmon", "situation": "Getting around", "price": 20, "phrases": [
+			{"verb": "set off", "meaning": "start a journey", "sentence": "We set off early."},
+			{"verb": "get on", "meaning": "go onto a bus or train", "sentence": "Get on the next bus."},
+			{"verb": "get off", "meaning": "leave a bus or train", "sentence": "I get off at the park."},
+			{"verb": "drop off", "meaning": "take someone somewhere in a car and leave them", "sentence": "Can you drop me off here?"}]},
+		{"id": "koi", "name": "Weekend Koi", "situation": "Seeing friends", "price": 60, "rare": true, "phrases": [
+			{"verb": "hang out", "meaning": "spend free time together", "sentence": "Do you want to hang out?"},
+			{"verb": "come over", "meaning": "visit someone's home", "sentence": "Come over after lunch."},
+			{"verb": "show up", "meaning": "arrive", "sentence": "He didn't show up."},
+			{"verb": "catch up", "meaning": "share your news", "sentence": "Let's catch up soon."}]},
+		{"id": "catfish", "name": "Try-again Catfish", "situation": "Problems", "price": 20, "phrases": [
+			{"verb": "give up", "meaning": "stop trying", "sentence": "Don't give up now."},
+			{"verb": "figure out", "meaning": "understand or solve", "sentence": "I can't figure out this lock."},
+			{"verb": "calm down", "meaning": "become quiet and relaxed", "sentence": "Calm down and sit here."},
+			{"verb": "work out", "meaning": "end well", "sentence": "I'm sure it will work out."}]},
+		{"id": "pike", "name": "Meeting Pike", "situation": "Work", "price": 20, "phrases": [
+			{"verb": "carry on", "meaning": "continue", "sentence": "Please carry on."},
+			{"verb": "put off", "meaning": "move to a later time", "sentence": "Let's put off the meeting."},
+			{"verb": "fill in", "meaning": "write what a form asks", "sentence": "Can you fill in this form?"},
+			{"verb": "get back to", "meaning": "answer later", "sentence": "I'll get back to you."}]}
+	]
+}

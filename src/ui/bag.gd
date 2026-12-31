@@ -6,7 +6,7 @@ extends CanvasLayer
 signal closed
 
 const ART := "res://assets/ui/bag/"
-const TABS := [["", "All"], ["food", "Food"], ["farm", "Farm"], ["loot", "Loot"], ["outfit", "Outfits"], ["thing", "Things"], ["furniture", "Furniture"]]
+const TABS := [["", "All"], ["food", "Food"], ["farm", "Farm"], ["fish", "Fish"], ["loot", "Loot"], ["outfit", "Outfits"], ["thing", "Things"], ["furniture", "Furniture"]]
 const SIZE := Vector2(836, 622)
 const COLUMNS := 5
 const SLOTS := 20

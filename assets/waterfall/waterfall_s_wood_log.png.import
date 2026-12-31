@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b32qjojpulgid"
-path="res://.godot/imported/stream.png-7d61cf15513272b9b037d194d131da20.ctex"
+uid="uid://sjqjf6csg0dx"
+path="res://.godot/imported/waterfall_s_wood_log.png-a3075151bb5f0dcdd7cbd4f5c25b02b9.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "3209599d3f325c5b9d245b7d59d1d151"
 }
 
 [deps]
 
-source_file="res://assets/ui/taskbar/stream.png"
-dest_files=["res://.godot/imported/stream.png-7d61cf15513272b9b037d194d131da20.ctex"]
+source_file="res://assets/waterfall/waterfall_s_wood_log.png"
+dest_files=["res://.godot/imported/waterfall_s_wood_log.png-a3075151bb5f0dcdd7cbd4f5c25b02b9.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

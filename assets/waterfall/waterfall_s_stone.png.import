@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cgta61nv5jgi3"
-path="res://.godot/imported/stream_s_stone_bed.png-05e10ef6158c5ed0d3175864fb9d0c6e.ctex"
+uid="uid://brwy0ticmy33b"
+path="res://.godot/imported/waterfall_s_stone.png-78f7029f8afc59e9ceadee2c22a29f72.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "cd899e96ccbbe9c0a56b6e931fadb91d"
+"md5": "8bfe71f5bb9f7c137ce333115786c3e4"
 }
 
 [deps]
 
-source_file="res://assets/stream/stream_s_stone_bed.png"
-dest_files=["res://.godot/imported/stream_s_stone_bed.png-05e10ef6158c5ed0d3175864fb9d0c6e.ctex"]
+source_file="res://assets/waterfall/waterfall_s_stone.png"
+dest_files=["res://.godot/imported/waterfall_s_stone.png-78f7029f8afc59e9ceadee2c22a29f72.ctex"]
 
 [params]
 

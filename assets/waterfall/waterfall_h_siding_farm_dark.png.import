@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sjqjf6csg0dx"
-path="res://.godot/imported/stream_s_wood_log.png-db0692f454144c2813c0a3c46d42b9be.ctex"
+uid="uid://ba1x42ulllgl2"
+path="res://.godot/imported/waterfall_h_siding_farm_dark.png-540a2c741585ca95c6b4f3b459553663.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "3209599d3f325c5b9d245b7d59d1d151"
+"md5": "56ca1cb99c0e48085644e4dffb929d67"
 }
 
 [deps]
 
-source_file="res://assets/stream/stream_s_wood_log.png"
-dest_files=["res://.godot/imported/stream_s_wood_log.png-db0692f454144c2813c0a3c46d42b9be.ctex"]
+source_file="res://assets/waterfall/waterfall_h_siding_farm_dark.png"
+dest_files=["res://.godot/imported/waterfall_h_siding_farm_dark.png-540a2c741585ca95c6b4f3b459553663.ctex"]
 
 [params]
 

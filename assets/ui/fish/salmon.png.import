@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://fe63pdaaj7xy"
-path="res://.godot/imported/stream_ring.png-8142b4fb7a5d3d8387b44497435c1c89.ctex"
+uid="uid://bf3q4ahw6nwb6"
+path="res://.godot/imported/salmon.png-893d1637cfccf743805fa00e39f4bd9b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/ui/map/stream_ring.png"
-dest_files=["res://.godot/imported/stream_ring.png-8142b4fb7a5d3d8387b44497435c1c89.ctex"]
+source_file="res://assets/ui/fish/salmon.png"
+dest_files=["res://.godot/imported/salmon.png-893d1637cfccf743805fa00e39f4bd9b.ctex"]
 
 [params]
 

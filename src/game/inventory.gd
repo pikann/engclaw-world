@@ -18,6 +18,7 @@ var vouchers: Array = Looks.data().vouchers.keys()  # "haircut", "outfit": each 
 ## "crop" as well: {"sound": a lesson's id, "run": the lesson so far, see SoundRun.to_dict}.
 var rooms := {}
 var mastered := {}       # lesson id -> the most stars it has been harvested with
+var fish_book := {}      # fish id -> {"count": how many caught, "stars": the best}; kept when the fish is gone
 var show_mouth := true   # the mouth and tongue are shown until the player hides them
 var _path := ""  # where to save; "" keeps everything in memory
 var _counts := {}  # id -> how many, in the order they were first got
@@ -29,6 +30,7 @@ static func catalogue() -> Dictionary:
 		_catalogue = JSON.parse_string(FileAccess.get_file_as_string(FILE))
 		_catalogue.merge(Farm.seeds())  # one seed a lesson
 		_catalogue.merge(Farm.harvests())  # and what each one grows
+		_catalogue.merge(FishRun.items())
 	return _catalogue
 
 
@@ -36,6 +38,8 @@ static func catalogue() -> Dictionary:
 static func picture(id: String) -> String:
 	if Farm.is_harvest(id):
 		return "res://assets/ui/harvest/%s.png" % id
+	if not FishRun.fish_of(id).is_empty():
+		return "res://assets/ui/fish/%s.png" % id
 	return "res://assets/ui/bag/%s.png" % ("seed" if Farm.is_seed(id) else id)
 
 
@@ -72,6 +76,12 @@ static func open(path := SAVE) -> Inventory:
 			for id: String in json.data.mastered:
 				if not SoundRun.sound_of(id).is_empty() and json.data.mastered[id] is float:
 					inventory.mastered[id] = clampi(int(json.data.mastered[id]), 1, 3)
+		if json.data.get("fish_book") is Dictionary:
+			for id: String in json.data.fish_book:
+				var entry: Variant = json.data.fish_book[id]
+				if not FishRun.fish_of(id).is_empty() and entry is Dictionary and entry.get("count") is float \
+						and entry.get("stars") is float:
+					inventory.fish_book[id] = {"count": maxi(1, int(entry.count)), "stars": clampi(int(entry.stars), 1, 3)}
 		if json.data.get("rooms") is Dictionary:
 			inventory.rooms = _known_rooms(json.data.rooms)
 			if int(json.data.get("version", 1)) < 2:  # its trees and paths were then part of the yard
@@ -196,6 +206,19 @@ func harvest(room: String, index: int) -> Dictionary:
 	return earned.merged({"sound": sound, "material": material, "count": count})
 
 
+## A landed fish goes in the bag and into the fish book. {"fish", "stars", "avg_score", "first"}, or {}
+## when it is still on the line.
+func catch_fish(run: FishRun) -> Dictionary:
+	if not run.landed():
+		return {}
+	var id: String = run.fish.id
+	var first := not fish_book.has(id)
+	var entry: Dictionary = fish_book.get(id, {"count": 0, "stars": 0})
+	fish_book[id] = {"count": int(entry.count) + 1, "stars": maxi(int(entry.stars), run.stars())}
+	add(id)  # saves
+	return {"fish": id, "stars": run.stars(), "avg_score": run.average(), "first": first}
+
+
 ## Takes materials away for acorns. False, changing nothing, when there are not that many.
 func sell(material: String, count := 1) -> bool:
 	if Farm.material_price(material) == 0 or count < 1 or how_many(material) < count:
@@ -274,7 +297,8 @@ func _save() -> void:
 		push_warning("Could not save to %s" % _path)
 		return
 	file.store_string(JSON.stringify({"version": 2, "acorns": acorns, "items": _counts, "look": look, "vouchers": vouchers,
-		"rooms": rooms, "mastered": mastered, "show_mouth": show_mouth}, "\t", false))
+		"rooms": rooms, "mastered": mastered, "fish_book": fish_book,
+		"show_mouth": show_mouth}, "\t", false))
 	file.close()
 	DirAccess.rename_absolute(_path + ".new", _path)
 
