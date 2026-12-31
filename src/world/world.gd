@@ -1,5 +1,5 @@
 ## The game: the player, the follow camera, and moving between areas.
-## WASD or arrows walk, Shift runs, E uses a door or a seat, drag turns, wheel zooms.
+## WASD or arrows walk, Shift runs, E uses a door or a seat, Q held casts a learned spell, drag turns, wheel zooms.
 extends Node3D
 
 var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea, "farm": FarmArea, "waterfall": WaterfallArea,
@@ -34,6 +34,10 @@ var lesson: LessonScreen  # set while the player is growing a plant
 var planting: PlantPanel  # set while the player is choosing a seed
 var fishing: FishingScreen  # set while the player is fishing
 var spells: SpellBook    # set while the spell book is open
+## The characters the Transform spell is on, the player among them: Character -> seconds left.
+var changed := {}
+var casting: CastingScreen
+var _mark := MeshInstance3D.new()  # under whoever the spell is for, when that is not the player
 var _plot := -1           # the plot it goes in
 var _plot_tag := PanelContainer.new()  # over the nearest plant: what it is and what it needs next
 var _tag_title := Style.label("", 17)
@@ -139,12 +143,29 @@ func _ready() -> void:
 		coins.get_node("amount").text = str(inventory.acorns)
 		_dress())
 	api = Connection.open(self)
+	casting = CastingScreen.new(api, player)
+	casting.said.connect(_on_said)
+	add_child(casting)
+	var mark: MeshInstance3D = _ring.duplicate()
+	var purple := yellow.duplicate()
+	purple.albedo_color = CastingScreen.MARK
+	mark.mesh = torus.duplicate()
+	mark.mesh.material = purple
+	_mark = mark
+	_mark.visible = false
+	add_child(_mark)
 	# A new player wakes up at home.
 	go_to(first_area if first_area != "" else ("home" if inventory.is_new else "town"))
 
 
 ## Switches area, putting the player at `at` (or the area's own start).
 func go_to(name: String, at: Variant = null, facing := PI) -> void:
+	for one: Character in changed.keys():
+		if one != player:  # they are left behind, and the area with them
+			changed.erase(one)
+	if casting:
+		casting.drop()  # whoever it was for may be left behind
+	get_tree().call_group(SpellFx.GROUP, "hide")
 	stop_arranging()
 	_end_talk()
 	close_bag()
@@ -171,6 +192,145 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	_distance = area.start_view.z
 	_zoom = _distance
 	_look_at = player.position + Vector3(0, area.look_height, 0)
+	if changed.has(player):  # big things are smaller indoors, and whole again outside
+		_shape(player, player.form.get_meta("thing"))
+
+
+## Why the spell cannot be cast now: "" when it can.
+func cannot_cast() -> String:
+	if not inventory.knows_transform:
+		return "not learned"
+	if dialog or bag or map or spells or lesson or planting or fishing or arrange or card:
+		return "busy"
+	return ""
+
+
+## The character a pointer at `screen` is on: the nearest one there, else the player.
+func character_at(screen: Vector2) -> Character:
+	var from := _camera.project_ray_origin(screen)
+	var way := _camera.project_ray_normal(screen)
+	var best := player
+	var nearest := INF
+	for one: Character in [player] + area.find_children("*", "Node3D", true, false).filter(
+			func(node: Node) -> bool: return node is Character and not node.get_parent().name == "form"):
+		var feet := _feet(one)
+		var near := Geometry3D.get_closest_points_between_segments(from, from + way * 100.0,
+			feet + Vector3(0, 0.15, 0), feet + Vector3(0, one.height(), 0))
+		if near[0].distance_to(near[1]) < 0.32 and from.distance_to(near[0]) < nearest:
+			nearest = from.distance_to(near[0])
+			best = one
+	return best
+
+
+## Q goes down: the spell is for `target`, the player when the pointer is on no one else.
+func start_casting(target: Character) -> void:
+	if cannot_cast() != "":
+		return
+	casting.press(target, "" if target == player else _name_of(target))
+
+
+func _name_of(one: Character) -> String:
+	for person in area.people:
+		if person.character == one:
+			return person.name
+	return "them"
+
+
+## Marks whoever the pointer is on (or whoever is being cast at), and keeps the spell's timer.
+func _draw_casting() -> void:
+	var free := cannot_cast() == ""
+	if not free and (casting.casting() or casting.showing()):
+		casting.drop()
+	var one := player
+	if free:
+		one = casting.target if casting.casting() else character_at(get_viewport().get_mouse_position())
+	_mark.visible = one != player
+	if one == player:
+		casting.aim("")
+	else:
+		_mark.position = _feet(one) + Vector3(0, 0.015, 0)
+		casting.aim(_name_of(one), _camera.unproject_position(_feet(one) + Vector3(0, one.height() + 0.2, 0)))
+	var mine: bool = changed.has(player) and not (bag or map or spells)
+	casting.count_down(player.form.get_meta("thing").names[0] if mine else "", changed[player] if mine else 0.0)
+
+
+## A name was heard: the player casts, the spell flies to whoever it is for, and they change. A name
+## that will do nothing is answered at once.
+func _on_said(target: Character, heard: String, score: float) -> void:
+	var turn := casting.turn
+	var asked := Shapeshift.find(heard)
+	if cannot_cast() == "" and not asked.is_empty() and (asked.id != Shapeshift.BACK or changed.has(target)):
+		var away := target.global_position - player.global_position
+		if target != player and seat < 0:
+			player.rotation.y = atan2(away.x, away.z)
+		player.hop(SpellFx.WIND_UP)
+		SpellFx.swirl(self, _feet(player), player.height())
+		await get_tree().create_timer(SpellFx.WIND_UP).timeout
+		if turn != casting.turn or not is_instance_valid(target):
+			return
+		if target != player:
+			await SpellFx.bolt(self, _feet(player) + Vector3(0, player.height() * 0.6, 0),
+				_feet(target) + Vector3(0, target.height() * 0.5, 0)).landed
+			if turn != casting.turn or not is_instance_valid(target):
+				return
+	casting.show_result(cast_transform(target, heard, score), score)
+
+
+## Covers a change with a puff, and has what comes of it spring up out of it.
+func _puff(one: Character) -> void:
+	SpellFx.puff(self, _feet(one), one.height())
+	one.pop()
+
+
+## Casts the Transform spell on `target` with what was heard and its score. Returns what came of it:
+## {"done": true, "id", "seconds", "weak"}, or {"done": false, "reason"}: "not learned", "busy",
+## "unknown" for no name in what was heard, or "nothing to change back".
+func cast_transform(target: Character, heard: String, score: float) -> Dictionary:
+	var why := cannot_cast()
+	if why != "":
+		return {"done": false, "reason": why}
+	var asked := Shapeshift.find(heard)
+	if asked.is_empty():
+		return {"done": false, "reason": "unknown"}
+	if asked.id == Shapeshift.BACK:
+		if not changed.has(target):
+			return {"done": false, "reason": "nothing to change back"}
+		change_back(target)
+		return {"done": true, "id": asked.id, "seconds": 0.0, "weak": false}
+	changed[target] = Shapeshift.seconds(score, target != player)
+	_shape(target, Shapeshift.thing(asked.id))
+	_puff(target)
+	return {"done": true, "id": asked.id, "seconds": changed[target], "weak": Shapeshift.weak(score)}
+
+
+func change_back(one: Character) -> void:
+	if changed.erase(one):
+		one.change_back()
+		_puff(one)
+
+
+func _shape(one: Character, thing: Dictionary) -> void:
+	var indoors := not (area_name in OPEN_AIR or area_name == "yard")
+	var shape := Form.of(thing, float(Shapeshift.data().indoor_size) if indoors else 0.0)
+	shape.set_meta("thing", thing)
+	one.become(shape)
+	one.form.position.y = _feet(one).y - one.global_position.y
+
+
+## Where a character's feet would be if they stood: on the floor, even for one sitting down.
+func _feet(one: Character) -> Vector3:
+	var at := one.global_position
+	return Vector3(at.x, area.floor_height(Vector2(at.x, at.z)), at.z)
+
+
+## Counts the spell down, and keeps what stands in for a seated character on the floor.
+func _wear_off(delta: float) -> void:
+	for one: Character in changed.keys():
+		changed[one] -= delta
+		if changed[one] <= 0.0:
+			change_back(one)
+		else:
+			one.form.position.y = _feet(one).y - one.global_position.y
 
 
 ## One frame of movement. `wish` is a direction on the ground, in world space.
@@ -228,13 +388,16 @@ func nearby_npc() -> Dictionary:
 	var reach := TALK_REACH
 	for person in area.people:
 		var d := Vector2(player.position.x, player.position.z).distance_to(person.at)
-		if seat < 0 and d < reach:
+		if seat < 0 and d < reach and not changed.has(person.character):  # a thing cannot talk
 			best = person
 			reach = d
 	return best
 
 
 func talk_to(person: Dictionary) -> void:
+	if changed.has(person.character):
+		return
+	change_back(player)
 	close_bag()
 	close_map()
 	close_farm()
@@ -518,6 +681,7 @@ func nearby_spot() -> int:
 
 ## E at a step: the line goes in, and the view comes round to the water.
 func start_fishing(index: int) -> void:
+	change_back(player)
 	close_bag()
 	close_map()
 	close_spells()
@@ -626,6 +790,7 @@ func ask_to_buy_furniture(id: String) -> bool:
 func start_arranging() -> void:
 	if arrange or dialog or bag or map or spells or lesson or planting or area.furnishings == null:
 		return
+	change_back(player)
 	if seat >= 0:
 		_stand_up()
 	player.play("Idle")
@@ -887,6 +1052,7 @@ func nearby_plot(planted: Variant = null) -> int:
 
 ## E at a plot: grow what is in it, or choose a seed to put in it.
 func use_plot(index: int) -> void:
+	change_back(player)
 	var piece: Dictionary = area.furnishings.pieces()[index]
 	var at := Vector2(piece.x, piece.z) - Vector2(player.position.x, player.position.z)
 	if at.length() > 0.05:
@@ -994,6 +1160,7 @@ func _key(code: Key) -> bool:
 
 
 func _process(delta: float) -> void:
+	_wear_off(delta)
 	var x := float(_key(KEY_D) or _key(KEY_RIGHT)) - float(_key(KEY_A) or _key(KEY_LEFT))
 	var z := float(_key(KEY_S) or _key(KEY_DOWN)) - float(_key(KEY_W) or _key(KEY_UP))
 	if arrange:  # the same keys move the view instead
@@ -1047,6 +1214,8 @@ func _process(delta: float) -> void:
 	var back := Vector3(sin(_yaw) * cos(_pitch + _lift), sin(_pitch + _lift), cos(_yaw) * cos(_pitch + _lift))
 	_camera.look_at_from_position(_look_at + back * _zoom, _look_at)
 	area.clear_view(_look_at, _camera.position)
+	_draw_casting()
+	_hint.visible = _hint.visible and not casting.showing()
 	_draw_plot_tag()
 
 
@@ -1058,7 +1227,14 @@ func _aim_height() -> float:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
+	if event is InputEventKey and event.physical_keycode == KEY_Q:
+		if event.echo:
+			return
+		if event.pressed:
+			start_casting(character_at(get_viewport().get_mouse_position()))
+		else:
+			casting.release()
+	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.physical_keycode == KEY_E:
 			use()
 		elif event.physical_keycode == KEY_F:

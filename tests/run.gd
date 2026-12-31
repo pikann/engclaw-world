@@ -87,6 +87,8 @@ func _run() -> void:
 	await _waterfall_visit()
 	await _academy_visit()
 	_fishing()
+	await _transforming()
+	await _casting_screen()
 	await _fishing_screens()
 	await _growing()
 	await _feeding_back()
@@ -1920,6 +1922,82 @@ func _academy_visit() -> void:
 	await process_frame
 
 
+## The Transform spell, short of the key and its screen.
+func _transforming() -> void:
+	check("a name is found in what was heard", Shapeshift.find("A chair!").id == "chair"
+		and Shapeshift.find("um, couch").id == "sofa")
+	check("the longest name wins", Shapeshift.find("an apple tree").id == "apple_tree")
+	check("part of a word is not a name", Shapeshift.find("chairman").is_empty())
+	check("me changes back", Shapeshift.find("Me.").id == Shapeshift.BACK)
+	check("the score sets how long it lasts", [80, 79, 65, 50, 49].map(func(n: int) -> float:
+		return snappedf(Shapeshift.seconds(n, false), 0.1)) == [300.0, 210.0, 210.0, 120.0, 30.0])
+	check("another is changed for seconds", [90, 70, 55, 10].map(func(n: int) -> float:
+		return snappedf(Shapeshift.seconds(n, true), 0.1)) == [5.0, 3.5, 2.0, 0.5])
+
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "town"
+	root.add_child(world)
+	await process_frame
+	world.set_process(false)
+	var me: Character = world.player
+	check("it has to be learned first", world.cast_transform(me, "chair", 90).reason == "not learned")
+	world.inventory.knows_transform = true
+	for one: Dictionary in Shapeshift.data().things:
+		var cast: Dictionary = world.cast_transform(me, one.names[0], 90)
+		check("can turn into " + one.id, cast.done and cast.id == one.id and me.form != null
+			and me.form.get_child(0) != null)
+	world.cast_transform(me, "chair", 90)
+	check("an unknown word changes nothing", world.cast_transform(me, "spaceship", 90).reason == "unknown"
+		and me.form.get_meta("thing").id == "chair")
+	var from := me.position
+	world.walk(Vector2.RIGHT, false, 0.5)
+	check("a changed player walks", me.position.x > from.x and me.form != null)
+	world._wear_off(299.0)
+	check("it lasts its time", me.form != null)
+	world._wear_off(2.0)
+	check("and then wears off", me.form == null and world.changed.is_empty())
+	world.cast_transform(me, "chair", 30)
+	check("a weak word still works, briefly", world.changed[me] == 30.0)
+	world.cast_transform(me, "me", 20)
+	check("saying me changes back", me.form == null)
+	world.cast_transform(me, "theo", 90)
+	world.walk(Vector2.RIGHT, false, 0.1)
+	check("a townsperson's shape walks too", me.form.get_child(0).animation() == "Walk")
+	world.cast_transform(me, "oak", 90)
+	var tall: float = me.form.get_child(0).scale.y
+	world.go_to("cafe")
+	await process_frame
+	check("big things are shrunk indoors, and stay through doors", me.form != null and me.form.get_child(0).scale.y < tall)
+
+	world.go_to("town")
+	await process_frame
+	var person: Dictionary = world.area.people[0]
+	var other: Character = person.character
+	me.position = Vector3(person.at.x, 0, person.at.y + 1.0)
+	world._process(1.0)
+	var camera: Camera3D = world._camera
+	check("the pointer picks a character", world.character_at(camera.unproject_position(
+		other.global_position + Vector3(0, 0.6, 0))) == other)
+	check("and the player when on nobody", world.character_at(Vector2(2, 2)) == me)
+	var place := other.position
+	var animation := other.animation()
+	var cast: Dictionary = world.cast_transform(other, "teapot", 90)
+	check("another is changed", cast.seconds == 5.0 and other.form != null)
+	check("and cannot be talked to", world.nearby_npc().get("character") != other)
+	world.talk_to(person)
+	check("not even by name", world.dialog == null)
+	world._wear_off(5.1)
+	check("then they are as before", other.form == null and other.position == place
+		and other.animation() == animation and world.nearby_npc().get("character") == other)
+	world.cast_transform(me, "chair", 90)
+	world.talk_to(person)
+	check("talking changes the player back", me.form == null)
+	check("it is not cast while talking", world.cast_transform(me, "chair", 90).reason == "busy")
+	world.queue_free()
+	await process_frame
+
+
 func _fishing() -> void:
 	var fish: Array = FishRun.data().fish
 	var verbs := []
@@ -1967,6 +2045,96 @@ func _fishing() -> void:
 
 
 ## Fishing and the spell book, played against the fake Engclaw.
+func _casting_screen() -> void:
+	var fake := FakeEngclaw.new()
+	root.add_child(fake)
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "town"
+	root.add_child(world)
+	world.api.open(fake.start(), fake.token)
+	await process_frame
+	var casting: CastingScreen = world.casting
+	var me: Character = world.player
+	var frames := func() -> void:
+		for i in 3:
+			await process_frame
+	var settled := func() -> void:
+		var until := Time.get_ticks_msec() + 5000
+		while casting.casting() and Time.get_ticks_msec() < until:
+			await process_frame
+	var key := func(pressed: bool) -> void:
+		var event := InputEventKey.new()
+		event.physical_keycode = KEY_Q
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await frames.call()
+	var say := func(heard: String, score: int) -> void:
+		fake.heard = heard
+		fake.score = score
+		await key.call(true)
+		await key.call(false)
+		await settled.call()
+		await frames.call()
+	var text := func() -> String:
+		return " ".join(casting.find_child("card", true, false).find_children("*", "Label", true, false)
+			.filter(func(l: Label) -> bool: return not l.is_queued_for_deletion())
+			.map(func(l: Label) -> String: return l.text))
+	await say.call("a chair", 90)
+	check("Q does nothing before the spell is learned", me.form == null and not casting.showing())
+	world.inventory.knows_transform = true
+	await key.call(true)
+	check("holding Q listens, on yourself", casting.state == "listening" and "on yourself" in text.call()
+		and not world._hint.visible)
+	fake.heard = "a chair"
+	fake.score = 86
+	await key.call(false)
+	await settled.call()
+	await frames.call()
+	check("letting go casts what was said", me.form != null and me.form.get_meta("thing").id == "chair")
+	check("and shows the score and how long", "86" in text.call() and "chair" in text.call()
+		and "5 minutes · say “me”" in text.call())
+	var timer: Control = casting.find_child("timer", true, false)
+	check("the time left is shown", timer.visible)
+	await say.call("share", 90)
+	check("an unknown word says what was heard", me.form.get_meta("thing").id == "chair"
+		and "I heard: “share”" in text.call())
+	await say.call("", 90)
+	check("silence says so", me.form.get_meta("thing").id == "chair" and casting.state == "message")
+	fake.mistakes = [{"position": 0, "word": "teapot", "expected": "t", "heard": "d"}]
+	await say.call("teapot", 30)
+	check("a weak score works briefly, with a hint", me.form.get_meta("thing").id == "teapot"
+		and world.changed[me] < 31.0 and "/t/ came out as /d/" in text.call())
+	fake.mistakes = []
+	await say.call("me", 90)
+	check("me changes back, and the timer goes", me.form == null and not timer.visible)
+	var other: Dictionary = world.area.people[0]
+	world.player.position = world._on_floor(other.at + Vector2(0, 1.0))
+	fake.heard = "a pumpkin"
+	fake.score = 90
+	world.start_casting(other.character)
+	await frames.call()
+	check("another is named while listening", "on " + other.name in text.call())
+	await casting.release()
+	var until := Time.get_ticks_msec() + 3000
+	while get_nodes_in_group(SpellFx.GROUP).filter(func(fx: Node) -> bool: return fx.has_node("light")).is_empty() \
+			and Time.get_ticks_msec() < until:
+		await process_frame
+	check("the spell flies to them before they change", casting.casting() and other.character.form == null)
+	await settled.call()
+	await frames.call()
+	check("and is changed", other.character.form != null and me.form == null and other.name in text.call()
+		and "5 seconds" in text.call())
+	await key.call(true)
+	world.toggle_bag()
+	await frames.call()
+	check("opening a screen drops the cast", not casting.casting() and not casting.showing())
+	await key.call(false)
+	world.queue_free()
+	fake.queue_free()
+	await process_frame
+
+
 func _fishing_screens() -> void:
 	var fake := FakeEngclaw.new()
 	root.add_child(fake)

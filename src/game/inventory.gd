@@ -19,6 +19,7 @@ var vouchers: Array = Looks.data().vouchers.keys()  # "haircut", "outfit": each 
 var rooms := {}
 var mastered := {}       # lesson id -> the most stars it has been harvested with
 var fish_book := {}      # fish id -> {"count": how many caught, "stars": the best}; kept when the fish is gone
+var knows_transform := false  # whether the Transform spell has been learned
 var show_mouth := true   # the mouth and tongue are shown until the player hides them
 var _path := ""  # where to save; "" keeps everything in memory
 var _counts := {}  # id -> how many, in the order they were first got
@@ -72,6 +73,7 @@ static func open(path := SAVE) -> Inventory:
 		for id: String in json.data.items:
 			inventory.add(_renamed(id), int(json.data.items[id]))
 		inventory.show_mouth = json.data.get("show_mouth") != false
+		inventory.knows_transform = json.data.get("knows_transform") == true
 		if json.data.get("mastered") is Dictionary:
 			for id: String in json.data.mastered:
 				if not SoundRun.sound_of(id).is_empty() and json.data.mastered[id] is float:
@@ -298,7 +300,8 @@ func _save() -> void:
 		return
 	file.store_string(JSON.stringify({"version": 2, "acorns": acorns, "items": _counts, "look": look, "vouchers": vouchers,
 		"rooms": rooms, "mastered": mastered, "fish_book": fish_book,
-		"show_mouth": show_mouth}, "\t", false))
+		"show_mouth": show_mouth,
+		"knows_transform": knows_transform}, "\t", false))
 	file.close()
 	DirAccess.rename_absolute(_path + ".new", _path)
 
@@ -336,6 +339,7 @@ func ids(kind := "") -> Array:
 ## A few of everything and many acorns, to try the screens with: `godot --path . -- --sample-bag`.
 func fill_with_samples() -> void:
 	acorns = 5000  # enough to try the furniture shop
+	knows_transform = true
 	add(Farm.seed_of("th"), 2)
 	add(Farm.seed_of("p"))
 	var counts := [2, 3, 1, 1, 4, 12, 7, 5, 9, 2]

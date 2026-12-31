@@ -8,6 +8,9 @@ signal failed(code: String, take: String)                  # `take` is "" when n
 
 var api: LocalApi
 var busy := ""   # "", "listening" or "scoring"
+var transcript := ""  # what the last recording was heard as
+var result := {}      # the last score, as LocalApi.score gives it
+var _pick := Callable()
 var _line := ""
 var _recording := ""
 var _held := false
@@ -19,11 +22,14 @@ func _init(with_api: LocalApi) -> void:
 	api.event.connect(_on_event)
 
 
-func press(line: String) -> void:
+## `pick`, for when the line is not known before it is said, takes what was heard and returns the
+## line to score against; "" is no line at all, and fails with "NO_MATCH".
+func press(line: String, pick := Callable()) -> void:
 	if busy != "" or _held:
 		return
 	_held = true
 	_line = line
+	_pick = pick
 	_turn += 1
 	var turn := _turn
 	_state("listening")
@@ -71,14 +77,22 @@ func _finish() -> void:
 	if str(stopped.text).strip_edges() == "":
 		_fail("NOTHING_HEARD", id)  # there to listen to all the same: the microphone may be why
 		return
-	var result := await api.score(id, _line)
+	transcript = str(stopped.text).strip_edges()
+	var line := _line
+	if _pick.is_valid():
+		line = _pick.call(transcript)
+		if line == "":
+			_fail("NO_MATCH", id)
+			return
+	var reply := await api.score(id, line)
 	if turn != _turn:
 		return
-	if not result.ok:
-		_fail(result.error, id)
+	if not reply.ok:
+		_fail(reply.error, id)
 		return
 	busy = ""
-	scored.emit(id, float(result.score), str(result.get("heard", "")).strip_edges())
+	result = reply
+	scored.emit(id, float(reply.score), str(reply.get("heard", "")).strip_edges())
 
 
 func _state(state: String) -> void:

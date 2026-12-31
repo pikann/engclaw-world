@@ -10,6 +10,7 @@ const THINGS_MODEL := preload(FOLDER + "held.glb")  # one mesh for each thing to
 const SHADER := preload("res://src/world/character.gdshader")
 const SCALE := 0.0042
 const HIP := 59.0 * SCALE  # hip height of the model
+const HEIGHT := 1.0  # how tall one of height 1 stands, in metres
 const THIGH := 0.045       # how far the thigh sits above a seat
 const NECK := Vector3(0, 129, -8)  # what a head is scaled about, in the model's units
 const OUTLINE := "191c3b"
@@ -33,6 +34,7 @@ static var _parts := {}   # the meshes of each part's file: [[mesh, skin, on the
 static var _things := {}  # the meshes of the things to hold, by name
 
 var look := {}  # as it was given, see Looks
+var form: Node3D  # what they are seen as instead, while transformed
 
 var _whole := {}  # the same with all it leaves out
 var _model: Node3D
@@ -47,6 +49,7 @@ var _eyes: Texture2D  # the face picture with the eyes open
 var _lids: Texture2D  # and shut
 var _eye_layers: Array[Texture2D] = [null, null]  # open and shut, of a face drawn in layers
 var _shut := false
+var _pop: Tween
 var _blink_in := 0.0
 
 
@@ -173,11 +176,7 @@ func _hold(id: String) -> void:
 	_hand.thing.visible = _hand.active
 	if not _hand.active:
 		return
-	if _things.is_empty():
-		var scene := THINGS_MODEL.instantiate()
-		for mesh: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-			_things[String(mesh.name)] = mesh.mesh
-		scene.free()
+	_load_things()
 	_hand.thing.mesh = _with_rest(_things[id], 1.0)
 	for s in _hand.thing.mesh.get_surface_count():
 		# no darkening towards the feet: its own places are measured from the hand
@@ -190,6 +189,72 @@ func hold_still() -> void:
 	set_process(false)
 	_anim.seek(0.0, true)
 	_anim.pause()
+
+
+## Is seen as `shape` instead of as themselves, until `change_back`.
+func become(shape: Node3D) -> void:
+	change_back()
+	form = shape
+	_model.visible = false
+	add_child(form)
+
+
+func change_back() -> void:
+	if form == null:
+		return
+	remove_child(form)
+	form.queue_free()
+	form = null
+	_model.visible = true
+
+
+## Springs up to their size, as out of a puff of smoke.
+func pop() -> void:
+	if _pop:
+		_pop.kill()
+	scale = Vector3.ONE * 0.2
+	_pop = create_tween()
+	_pop.tween_property(self, "scale", Vector3.ONE, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## A little jump on the spot, taking `seconds`.
+func hop(seconds: float) -> void:
+	var jump := create_tween()
+	jump.tween_property(_model, "position:y", 0.22, seconds * 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	jump.tween_property(_model, "position:y", 0.0, seconds * 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+
+
+## The character they are seen as, while transformed into one.
+func _other() -> Character:
+	return form.get_child(0) as Character if form else null
+
+
+func height() -> float:
+	return _model.scale.y / SCALE * HEIGHT
+
+
+## A thing to hold on its own, painted as it is in a hand.
+static func thing_to_hold(id: String) -> MeshInstance3D:
+	var painter := Character.new()
+	painter._whole = Looks.whole({})
+	_load_things()
+	var thing := MeshInstance3D.new()
+	thing.mesh = _with_rest(_things[id], 1.0)
+	for s in thing.mesh.get_surface_count():
+		thing.set_surface_override_material(s,
+			painter._material(thing.mesh.surface_get_material(s), "hand", id, 0.0))
+	painter.free()
+	thing.scale = Vector3.ONE * SCALE
+	return thing
+
+
+static func _load_things() -> void:
+	if not _things.is_empty():
+		return
+	var scene := THINGS_MODEL.instantiate()
+	for mesh: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		_things[String(mesh.name)] = mesh.mesh
+	scene.free()
 
 
 ## `kind` and `id` say which part the mesh is of, "" for the body.
@@ -297,6 +362,8 @@ func _material(source: StandardMaterial3D, kind: String, id: String, grounding :
 
 
 func play(name: String, blend := 0.2) -> void:
+	if _other():
+		_other().play(name, blend)
 	if _anim.current_animation != name:
 		_anim.play(name, blend)
 

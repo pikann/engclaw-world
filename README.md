@@ -16,6 +16,11 @@ godot --path .
 ```
 
 **WASD** or arrows walk, **Shift** runs, **E** uses a door or a seat, drag turns, the wheel zooms and
+Once the Transform spell is learned, hold **Q**, say the name of a thing and let go to turn into it;
+point at someone first to change them for a few seconds instead. Say “me” to change back. A better said
+name lasts longer. What can be turned into is in `data/transform.json`; the lesson that teaches the spell
+is not in the game yet, so try it with `--sample-bag`.
+
 The bar in the corner holds the map (**Tab**), bag (**I**), spell book (**B**), friends (**O**) and home
 (**H**). The map shows the places to travel to, and Home takes you to your front door;
 besides them, the bag and the spell book work; `godot --path . -- --sample-bag` fills it with examples.
