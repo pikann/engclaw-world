@@ -9,19 +9,19 @@ signal travel(place: String)
 const ART := "res://assets/ui/map/"
 const SIZE := Vector2(1168, 652)
 ## id -> name, what the card says, its icon on the task bar, where its picture goes, its name plate and
-## the tip of the pin while the player is there
+## the tip of the pin while the player is there. The player's home is not on it: the task bar's Home button goes there.
 const PLACES := {
 	"square": {"name": "Wordhollow", "about": "The town square and its shops.", "icon": "map",
 		"at": Rect2(384, 230, 240, 192), "plate": Vector2(504, 422), "pin": Vector2(504, 246)},
-	"home": {"name": "Your Home", "about": "Your attic and your yard.", "icon": "home",
-		"at": Rect2(654, 362, 160, 144), "plate": Vector2(734, 494), "pin": Vector2(734, 376)},
 	"farm": {"name": "Sproutsong Farm", "about": "Grandpa Moss's farm.", "icon": "farm",
 		"at": Rect2(768, 156, 248, 204), "plate": Vector2(896, 366), "pin": Vector2(896, 172)},
 	"waterfall": {"name": "The Waterfall", "about": "Seven places to fish from.", "icon": "waterfall",
 		"at": Rect2(104, 150, 248, 204), "plate": Vector2(228, 360), "pin": Vector2(228, 166)},
+	"academy": {"name": "Coven Academia", "about": "A school in a tree, where it is always night.", "icon": "academy",
+		"at": Rect2(600, 420, 248, 204), "plate": Vector2(724, 596), "pin": Vector2(724, 438)},
 }
 
-var here := "square"  # where the player is
+var here := "square"  # where the player is: a place, or "home"
 var picked := ""  # the place on the card
 
 var _rings := {}  # id -> TextureRect
@@ -59,14 +59,15 @@ func _ready() -> void:
 	for id: String in PLACES:
 		_draw_place(board, id)
 
-	var tip: Vector2 = PLACES[here].pin
-	board.add_child(_picture(ART + "pin.png", tip - Vector2(24, 62), Vector2(48, 70)))
-	var you := _plate("You are here", 14, Vector4(12, 2, 2, 3))
-	you.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_centred(you, board, tip + Vector2(0, -96))
+	if PLACES.has(here):
+		var tip: Vector2 = PLACES[here].pin
+		board.add_child(_picture(ART + "pin.png", tip - Vector2(24, 62), Vector2(48, 70)))
+		var you := _plate("You are here", 14, Vector4(12, 2, 2, 3))
+		you.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_centred(you, board, tip + Vector2(0, -96))
 
 	board.add_child(_body)
-	pick("home" if here == "square" else "square")
+	pick("farm" if here == "square" else "square")
 
 
 func pick(id: String) -> void:

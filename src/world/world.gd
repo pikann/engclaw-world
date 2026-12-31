@@ -2,8 +2,9 @@
 ## WASD or arrows walk, Shift runs, E uses a door or a seat, drag turns, wheel zooms.
 extends Node3D
 
-var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea, "farm": FarmArea, "waterfall": WaterfallArea}
-const OPEN_AIR := ["town", "farm", "waterfall"]  # where people are talked with out of doors
+var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea, "farm": FarmArea, "waterfall": WaterfallArea,
+	"academy": AcademyArea}
+const OPEN_AIR := ["town", "farm", "waterfall", "academy"]  # where people are talked with out of doors
 const WALK := 1.5
 const RUN := 2.8
 const CLIMB := 18.0  # how quickly the player steps up on to a kerb or a doorstep, and down again
@@ -182,6 +183,7 @@ func walk(wish: Vector2, running: bool, delta: float) -> void:
 	if seat >= 0:
 		_stand_up()
 	wish = wish.normalized()
+	area.walker = player.position
 	var p := area.pushed_out(Vector2(player.position.x, player.position.z) + wish * (RUN if running else WALK) * delta)
 	player.position = Vector3(p.x, player.position.y, p.y)
 	_step(delta)
@@ -196,6 +198,7 @@ func _on_floor(spot: Vector2) -> Vector3:
 
 ## Moves the player up or down towards the floor under them.
 func _step(delta: float) -> void:
+	area.walker = player.position
 	var height := area.floor_height(Vector2(player.position.x, player.position.z))
 	player.position.y = maxf(lerpf(player.position.y, height, 1.0 - exp(-CLIMB * delta)), height - area.max_sink)
 
@@ -446,13 +449,14 @@ func toggle_map() -> void:
 		return
 	close_bag()
 	close_spells()
-	map = MapScreen.new({"home": "home", "yard": "home", "farm": "farm", "waterfall": "waterfall"}.get(area_name, "square"))
+	map = MapScreen.new({"home": "home", "yard": "home", "farm": "farm", "waterfall": "waterfall",
+		"academy": "academy"}.get(area_name, "square"))
 	map.closed.connect(close_map)
 	map.travel.connect(func(place: String) -> void:
-		if place == "home":
-			go_home()
-		elif place in ["farm", "waterfall"]:  # one arrives by their west gate, facing in
+		if place in ["farm", "waterfall"]:  # one arrives by their west gate, facing in
 			go_to(place, null, PI / 2)
+		elif place == "academy":  # off its bridge, on the east side
+			go_to(place, null, -PI / 2)
 		else:
 			go_to("town"))
 	add_child(map)

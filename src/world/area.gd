@@ -20,12 +20,13 @@ var doors: Array[Dictionary] = []
 ## {"at": Vector2, "name": String, "file": path to the character's data, "character": Character}
 var people: Array[Dictionary] = []
 var spawn := Vector2.ZERO
+var walker := Vector3.ZERO  # where the player stands, for an area with one floor over another
 var yaw_limits := Vector2(-PI, PI)
 var start_view := Vector3(0.42, 0.6, 9.0)  # the camera's turn, tilt and distance on arriving
 var look_height := 0.6  # how far above the player's feet the camera aims on arriving
 ## {"frame": Transform3D, "boxes": Array of AABB in that frame, "meshes": Array of MeshInstance3D (all but the base),
-## "edges": whether it is also cut down for standing at the side of the picture, "cut": bool, and "piece"
-## for one the player can move}
+## "edges": whether it is also cut down for standing at the side of the picture, "cut": bool, "piece"
+## for one the player can move, and "near" for one that also goes when the camera is that close to it}
 var buildings: Array[Dictionary] = []
 var keep_pieces := false  # while arranging, the pieces are all shown
 var _floors: Array = []  # [Rect2 on the ground, Transform3D of the mesh, its inverse, TriangleMesh]
@@ -104,7 +105,7 @@ func clear_view(from: Vector3, to: Vector3) -> void:
 		var camera := own * to
 		var sides: Array = edges.map(func(edge: Vector3) -> Vector3: return own * edge) if building.edges else []
 		var hides: bool = not (keep_pieces and building.has("piece")) and building.boxes.any(func(box: AABB) -> bool:
-			return box.has_point(camera) or box.intersects_segment(player, camera) != null \
+			return box.grow(building.get("near", 0.0)).has_point(camera) or box.intersects_segment(player, camera) != null \
 				or sides.any(func(edge: Vector3) -> bool: return box.intersects_segment(camera, edge) != null))
 		if hides != building.cut:
 			building.cut = hides

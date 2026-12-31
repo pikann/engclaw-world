@@ -85,6 +85,7 @@ func _run() -> void:
 	await _farming()
 	await _farm_visit()
 	await _waterfall_visit()
+	await _academy_visit()
 	_fishing()
 	await _fishing_screens()
 	await _growing()
@@ -485,7 +486,7 @@ func _talking() -> void:
 	await tap.call(world.bag.find_child("close", true, false))
 	check("the Close button closes the bag", world.bag == null)
 	await press.call(KEY_TAB)
-	check("Tab opens the map", world.map != null and world.map.here == "square" and world.map.picked == "home")
+	check("Tab opens the map", world.map != null and world.map.here == "square" and world.map.picked == "farm")
 	world.use()
 	check("E waits while the map is open", world.dialog == null)
 	await press.call(KEY_I)
@@ -497,8 +498,9 @@ func _talking() -> void:
 	check("there is no way to where the player already is", world.map.find_child("go", true, false) == null)
 	await press.call(KEY_ENTER)
 	check("Enter goes nowhere then", world.map != null and world.area_name == "cafe")
-	await tap.call(world.map.find_child("plate_home", true, false))
-	check("clicking a name picks it", world.map.picked == "home")
+	await tap.call(world.map.find_child("plate_farm", true, false))
+	check("clicking a name picks it", world.map.picked == "farm")
+	check("the player's home is not on the map", world.map.find_child("island_home", true, false) == null)
 	await press.call(KEY_ESCAPE)
 	check("Esc closes the map", world.map == null and bar.held == "")
 	await press.call(KEY_TAB)
@@ -506,9 +508,11 @@ func _talking() -> void:
 	check("the Close button closes the map", world.map == null)
 	await press.call(KEY_TAB)
 	await tap.call(world.map.find_child("go", true, false))
-	check("Go there takes the player home", world.area_name == "yard" and world.map == null)
+	check("Go there takes the player to the farm", world.area_name == "farm" and world.map == null)
+	world.go_home()
+	await process_frame
 	await press.call(KEY_TAB)
-	check("the map knows the player is home", world.map.here == "home" and world.map.picked == "square")
+	check("the map opens at home too, with the square picked", world.map.here == "home" and world.map.picked == "square")
 	await press.call(KEY_ENTER)
 	check("Enter goes to the square", world.area_name == "town" and world.map == null)
 	world.go_to("cafe")
@@ -1830,6 +1834,72 @@ func _farm_visit() -> void:
 	check("the map goes to the farm", world.area_name == "farm" and world.map == null)
 	world.toggle_map()
 	check("and knows the player is there", world.map.here == "farm" and world.map.picked == "square")
+	world.queue_free()
+	await process_frame
+
+
+## The Coven Academia: there by the map, up the stairs and over the rope bridges, and home again.
+func _academy_visit() -> void:
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "town"
+	root.add_child(world)
+	await process_frame
+	world.toggle_map()
+	world.map.pick("academy")
+	world.map.go()
+	check("the map goes to the Coven Academia", world.area_name == "academy" and world.map == null)
+	world.toggle_map()
+	check("and knows the player is there", world.map.here == "academy" and world.map.picked == "square")
+	world.close_map()
+	world.set_process(false)
+	var school: Area = world.area
+	var seen := {"jump": 0.0}
+	# walks straight at each place in turn, as a player holding the keys would
+	var walk := func(places: Array) -> Vector3:
+		for to: Vector2 in places:
+			for i in 600:
+				var here := Vector2(world.player.position.x, world.player.position.z)
+				if here.distance_to(to) < 0.3:
+					break
+				var before: float = world.player.position.y
+				world.walk(to - here, false, 1.0 / 60.0)
+				seen.jump = maxf(seen.jump, absf(world.player.position.y - before))
+		return world.player.position
+	var at := func(p: Vector3, x: float, z: float, height: float) -> bool:
+		return Vector2(p.x, p.z).distance_to(Vector2(x, z)) < 0.4 and absf(p.y - height) < 0.15
+	var lower: Array = [Vector2(16, 4.6), Vector2(11, 5.6), Vector2(6, 5.2), Vector2(0, 5.4), Vector2(-0.6, 4.2), Vector2(-0.2, 3.3)]
+	for turn in [0, 30, 60, 90, 120, 150, 170]:
+		lower.append(Vector2(1.2 + 2.5 * sin(deg_to_rad(turn)), 0.8 + 2.5 * cos(deg_to_rad(turn))))
+	check("the curved stair leads up to the first floor", at.call(walk.call(lower + [Vector2(0.9, -1.65)]), 0.9, -1.65, 6.0))
+	var rails := true
+	var start: Vector3 = walk.call([Vector2(-1.0, 0.2)])  # the middle of the floor
+	for turn in 8:
+		world.player.position = start
+		for i in 60:
+			world.walk(Vector2.from_angle(TAU * turn / 8.0), true, 1.0 / 60.0)
+			rails = rails and world.player.position.y > 5.5
+	check("and its rails keep the player from falling", rails)
+	world.player.position = start
+	var upper := [Vector2(0.8, 0.2), Vector2(1.8, 0.2), Vector2(3.2, 0.2), Vector2(4.5, -0.55), Vector2(5.1, -2.0),
+		Vector2(4.9, -3.3), Vector2(3.8, -3.9), Vector2(2.8, -3.5), Vector2(2.0, -2.8)]
+	check("the next stair goes on to the top", at.call(walk.call(upper), 2.0, -2.8, 10.6))
+	check("a rope bridge crosses to the east tower",
+		at.call(walk.call([Vector2(2.6, -1.4), Vector2(5.8, -2.1), Vector2(9.0, -2.9), Vector2(10.2, -2.4)]), 10.2, -2.4, 10.6))
+	var back := upper.duplicate()
+	back.reverse()
+	walk.call([Vector2(9.0, -2.9), Vector2(2.7, -1.35)] + back)
+	check("and another to the west tower",
+		at.call(walk.call([Vector2(-4.2, 0.5), Vector2(-6.8, -1.1), Vector2(-9.0, -2.55), Vector2(-10.2, -2.3)]), -10.2, -2.3, 9.0))
+	walk.call([Vector2(-8.9, -2.5), Vector2(-4.4, 0.45), Vector2(0.9, -1.65)])
+	lower.reverse()
+	check("the way down ends on the grass", at.call(walk.call(lower), 16.0, 4.6, 0.0))
+	check("no step of it is a jump", seen.jump < 0.3)
+	school.walker = Vector3.ZERO
+	check("there is no climbing on to the first floor from the ground", school.floor_height(Vector2(-3, 0)) == 0.0)
+	world.player.position = Vector3(school.doors[0].at.x, 0, school.doors[0].at.y)
+	world.use()
+	check("the bridge leads back to the square", world.area_name == "town")
 	world.queue_free()
 	await process_frame
 

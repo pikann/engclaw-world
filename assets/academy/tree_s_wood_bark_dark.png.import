@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cs1pfx430ja0j"
-path="res://.godot/imported/home_ring.png-baede7ece305a5640ad28f79049daf86.ctex"
+uid="uid://sbghqsyuynb5"
+path="res://.godot/imported/tree_s_wood_bark_dark.png-a486a84b0cd7e8887d5878ef61828428.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "2964a44b6740977170048aa33f37fdea"
 }
 
 [deps]
 
-source_file="res://assets/ui/map/home_ring.png"
-dest_files=["res://.godot/imported/home_ring.png-baede7ece305a5640ad28f79049daf86.ctex"]
+source_file="res://assets/academy/tree_s_wood_bark_dark.png"
+dest_files=["res://.godot/imported/tree_s_wood_bark_dark.png-a486a84b0cd7e8887d5878ef61828428.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

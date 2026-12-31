@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://sdb261jr6lox"
-path="res://.godot/imported/home.png-d24c5308b2cdd60de86f8a4488c23627.ctex"
+uid="uid://bwec2qe8pwfka"
+path="res://.godot/imported/tree_s_stone.png-baea9f95821d08ba3d4706b3eaf76c32.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "8bfe71f5bb9f7c137ce333115786c3e4"
 }
 
 [deps]
 
-source_file="res://assets/ui/map/home.png"
-dest_files=["res://.godot/imported/home.png-d24c5308b2cdd60de86f8a4488c23627.ctex"]
+source_file="res://assets/academy/tree_s_stone.png"
+dest_files=["res://.godot/imported/tree_s_stone.png-baea9f95821d08ba3d4706b3eaf76c32.ctex"]
 
 [params]
 
@@ -24,7 +27,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

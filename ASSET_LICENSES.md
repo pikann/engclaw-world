@@ -35,3 +35,11 @@ Code is GPL-3.0-or-later (see `LICENSE`); assets keep their own licences.
 | `assets/ui/harvest/*` | Engclaw World | Generated with Google Gemini from our prompts | CC0 1.0 | Cut into one picture for each plant |
 | `assets/ui/mouth/*` | Engclaw World | Generated with Google Gemini from our prompts | CC0 1.0 | Cut into one picture for each mouth shape and retouched |
 | `assets/town/*` | Engclaw World | Modelled and textured with our own scripts; warm European street-cafe style after a reference picture, no files reused | CC0 1.0 | — |
+| `assets/academy/island.glb`, `assets/academy/tree.glb` (but for its bark picture, below), `assets/academy/landmarks.glb`, `assets/academy/*.json` | Engclaw World | Modelled with our own scripts after our design picture, no files reused | CC0 1.0 | — |
+| `assets/academy/greattree.glb`, `assets/academy/lantern-tree.glb` | iGauravRajput | [Low poly big old tree 3d model free](https://sketchfab.com/3d-models/none-0fa336169ce544cd9125cb8103cc228c) on Sketchfab (labelled there as generated with AI) | CC BY 4.0 | Resized, crown drawn in, leaves turned golden, lanterns added, split for the camera, its hollow filled and roots added in its own bark; a small lighter copy for the young trees |
+| The bark picture on the boughs in `assets/academy/tree.glb` (`assets/academy/tree_s_greatbark.png`) | iGauravRajput | The same tree as the row above | CC BY 4.0 | Warmed, laid on our own boughs |
+| `assets/academy/props/witchs_broom.glb` | KIRE | [Witch's Broom](https://sketchfab.com/3d-models/none-a70a046e8a594298b15a99b4d4bfdbd9) on Sketchfab | CC BY 4.0 | Resized, textures shrunk |
+| `assets/academy/props/teapot.glb` | dendromery | [Teapot](https://sketchfab.com/3d-models/none-720803dc59a54590be644537b462befa) on Sketchfab | CC BY 4.0 | Resized, textures shrunk |
+| `assets/academy/props/stylized_telescope.glb` | Aartee | [Stylized telescope](https://sketchfab.com/3d-models/none-f6cb6b9adfcc4814881e6e6b23382288) on Sketchfab | CC BY 4.0 | Resized, textures shrunk |
+| `assets/academy/props/lily_pad.glb` | Evie <3 | [Lily pad and Lotus flower](https://sketchfab.com/3d-models/none-30ec9edca36f49ee91ce0773e545bac8) on Sketchfab | CC BY 4.0 | Resized, textures shrunk |
+| `assets/academy/props/cauldron.glb` | Quaternius | [Cauldron](https://poly.pizza/m/QaWJOPa6Gt) on Poly Pizza | CC0 1.0 | Resized |
