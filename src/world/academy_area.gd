@@ -111,6 +111,7 @@ func _ready() -> void:
 	_light()
 	for swarm: Array in FIREFLIES:
 		_fireflies(swarm[0], swarm[1], swarm[2])
+	add_townsfolk("academy")
 
 
 func _read(file: String) -> Dictionary:

@@ -1089,7 +1089,7 @@ func _parts_of_everyone() -> void:
 					flat.append("%s/%s/%s" % [list, choice.id, material])
 	check("flat hair colours that follow the hair colour are on the model: %s" % [flat], flat.is_empty())
 
-	check("there are twenty-one townsfolk", npcs.size() == 21)
+	check("there are twenty-three townsfolk", npcs.size() == 23)
 	var unmade := []
 	for npc in npcs:
 		var character := Character.of(npc.look)
