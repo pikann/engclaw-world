@@ -114,7 +114,7 @@ func _process(delta: float) -> void:
 		_notes[i].position.y += cos(_time * 1.2 + i * 1.7) * 0.22 * delta
 		_notes[i].rotation.y += delta * (0.6 if i % 2 else -0.5)
 	_sails.rotation.z += delta * 0.45
-	_wheel.rotation.x += delta * 0.7
+	_wheel.rotation.x -= delta * 0.7  # its foot goes with the stream, to the front
 	for i in _hens.size():
 		var busy := maxf(0.0, sin(_time * 0.9 + i * 2.3))  # pecking comes in bouts
 		_hens[i].rotation.x = busy * absf(sin(_time * 7.0 + i)) * 0.45

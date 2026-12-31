@@ -144,7 +144,7 @@ func _hang_curtains(model: Node) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	_smoke()
-	_wheel.rotation.x += delta * 0.7
+	_wheel.rotation.x -= delta * 0.7  # its foot goes with the stream, to the front
 	_swim()
 
 

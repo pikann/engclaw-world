@@ -1816,9 +1816,10 @@ func _farm_visit() -> void:
 		and Vector2(world.player.position.x, world.player.position.z).distance_to(Vector2(path[-1][0], path[-1][1])) < 0.5)
 	check("there are no plots to plant in there", farm.furnishings == null)
 	var sails: float = farm._sails.rotation.z
+	var paddles: float = farm._wheel.rotation.x
 	farm._process(1.0)
-	check("the windmill turns", farm._sails.rotation.z > sails and farm._sails.get_child_count() > 0
-		and farm._wheel.get_child_count() > 0)
+	check("the windmill and the water wheel turn", farm._sails.rotation.z > sails and farm._sails.get_child_count() > 0
+		and farm._wheel.rotation.x < paddles and farm._wheel.get_child_count() > 0)
 	var tree: Dictionary = farm.buildings[FarmArea.TREE]
 	farm.clear_view(Vector3(-1.5, 1.8, -9), Vector3(-1.5, 6, 8))
 	check("the great tree is cut away when it is in the way", tree.cut)
@@ -2103,7 +2104,7 @@ func _waterfall_visit() -> void:
 	var wheel: float = falls._wheel.rotation.x
 	var fish: Vector3 = falls._fish[0].position
 	falls._process(1.0)
-	check("the mill wheel turns", falls._wheel.rotation.x > wheel and falls._wheel.get_child_count() > 0)
+	check("the mill wheel turns", falls._wheel.rotation.x < wheel and falls._wheel.get_child_count() > 0)
 	check("fish shadows swim at every place", falls._fish.size() == 7 * WaterfallArea.SHADOWS
 		and falls._fish[0].position != fish)
 	world.player.position = Vector3(falls.doors[0].at.x, 0, falls.doors[0].at.y)
