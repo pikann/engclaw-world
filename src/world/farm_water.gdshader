@@ -8,6 +8,7 @@ uniform vec3 deep : source_color = vec3(0.17, 0.50, 0.62);
 uniform vec3 shallow : source_color = vec3(0.45, 0.78, 0.84);
 uniform vec3 foam : source_color = vec3(0.93, 0.98, 1.0);
 uniform float ends_at = -100.0;  // how low a fall reaches, where it has all turned to spray
+uniform float veil = 1.0;        // below one while a fall is thinned, to see through it
 
 varying vec3 place;
 
@@ -36,6 +37,6 @@ void fragment() {
 		c = mix(c, foam, 0.3 * step(2.4, light));
 	}
 	ALBEDO = c;
-	ALPHA = alpha;
+	ALPHA = alpha * veil;
 	ROUGHNESS = 0.2;
 }

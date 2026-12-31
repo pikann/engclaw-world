@@ -84,6 +84,7 @@ func _run() -> void:
 	_mouths()
 	await _farming()
 	await _farm_visit()
+	await _stream_visit()
 	await _growing()
 	await _feeding_back()
 
@@ -1827,6 +1828,66 @@ func _farm_visit() -> void:
 	check("the map goes to the farm", world.area_name == "farm" and world.map == null)
 	world.toggle_map()
 	check("and knows the player is there", world.map.here == "farm" and world.map.picked == "square")
+	world.queue_free()
+	await process_frame
+
+
+func _stream_visit() -> void:
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "town"
+	root.add_child(world)
+	await process_frame
+	var names := func() -> Array: return world.area.people.map(func(p: Dictionary) -> String: return p.name)
+	check("Gus has left the square", not names.call().has("Gus"))
+	world.toggle_map()
+	world.map.pick("stream")
+	world.map.go()
+	check("the map goes to the stream", world.area_name == "stream" and world.map == null)
+	var stream: Area = world.area
+	check("Gus is by his cabin", names.call() == ["Gus"])
+	check("the stream is as big as the square", stream.room[1] - stream.room[0] >= 56 and stream.room[3] - stream.room[2] >= 46)
+	check("it has seven places, each with its own fish", stream.spots.size() == 7
+		and stream.spots.map(func(s: Dictionary) -> String: return s.fish).reduce(
+			func(seen: Array, fish: String) -> Array: return seen if seen.has(fish) else seen + [fish], []).size() == 7)
+	var ground := _walkable(stream, stream.spawn, 0.3)
+	check("Gus can be walked up to", _within(ground, stream.people[0].at, world.TALK_REACH - 0.3))
+	check("so can the way back", _within(ground, stream.doors[0].at, world.DOOR_REACH))
+	for spot: Dictionary in stream.spots:
+		var at := Vector2(spot.at[0], spot.at[1])
+		check("%s is walked up to, at the water" % spot.name, _within(ground, at, 0.4)
+			and stream.floor_height(at) > 0.05 and stream.pushed_out(at).distance_to(at) < 0.01)
+	check("the fence holds the player in", ground.values().all(func(p: Vector2) -> bool:
+		return Geometry2D.is_point_in_polygon(p, stream.rim) or p.distance_to(Walking._on_line(p, stream.rim)) < 0.01))
+	check("there is a way behind the big fall", _within(ground, Vector2(0, -9.3), 0.4)
+		and stream.floor_height(Vector2(0, -9.3)) > 4.0)
+	check("the camera turns all the way round", stream.yaw_limits == Vector2(-PI, PI))
+	var chest := Vector3(0, stream.floor_height(Vector2(0, -9.3)) + 0.8, -9.3)
+	var look := chest + Vector3(0, 2.0, 0)
+	check("and tips to see over the cliffs from behind", stream.sight_pitch(look, chest, 0.0, 0.5, 19.0) == 0.5
+		and stream.sight_pitch(look, chest, PI, 0.5, 19.0) > 0.8)
+	var sunk := []
+	for ramp: Dictionary in stream._ramps.filter(func(r: Dictionary) -> bool: return r.has("steps")):
+		for i in 200:
+			var t := (i + 0.5) / 200.0
+			var tread: float = lerpf(ramp.za, ramp.zb, (floorf(t * ramp.steps) + 1.0) / ramp.steps)
+			if stream.floor_height(ramp.a.lerp(ramp.b, t)) < tread - 0.001:
+				sunk.append(ramp.a.lerp(ramp.b, t))
+	check("the stairs are walked on top of their steps %s" % [sunk.slice(0, 3)], sunk.is_empty())
+	check("the water is not walked into", [Vector2(0, 3), Vector2(-15.8, -6.2), Vector2(-9.2, 17.8), Vector2(0, -17.6),
+		Vector2(-10, 21)].all(func(p: Vector2) -> bool: return stream.pushed_out(p).distance_to(p) > 0.2))
+	world.toggle_map()
+	check("and the map knows the player is there", world.map.here == "stream" and world.map.picked == "square")
+	world.toggle_map()
+	var wheel: float = stream._wheel.rotation.x
+	var fish: Vector3 = stream._fish[0].position
+	stream._process(1.0)
+	check("the mill wheel turns", stream._wheel.rotation.x > wheel and stream._wheel.get_child_count() > 0)
+	check("fish shadows swim at every place", stream._fish.size() == 7 * StreamArea.SHADOWS
+		and stream._fish[0].position != fish)
+	world.player.position = Vector3(stream.doors[0].at.x, 0, stream.doors[0].at.y)
+	world.use()
+	check("the gate leads back to the square", world.area_name == "town")
 	world.queue_free()
 	await process_frame
 

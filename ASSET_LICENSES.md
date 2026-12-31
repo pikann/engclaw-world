@@ -12,7 +12,7 @@ Code is GPL-3.0-or-later (see `LICENSE`); assets keep their own licences.
 | `assets/cafe/*` | Engclaw World | Modelled with our own script | CC0 1.0 | — |
 | `assets/shops/*` | Engclaw World | Modelled with our own scripts, after reference pictures, no files reused | CC0 1.0 | — |
 | `assets/ui/taskbar/*` | Engclaw World | Drawn by us as vector art and exported as images | CC0 1.0 | — |
-| `assets/ui/map/*` | Engclaw World | Drawn by us as vector art, the islands after this project's own town, yard and farm, and exported as images | CC0 1.0 | — |
+| `assets/ui/map/*` | Engclaw World | Drawn by us as vector art, the islands after this project's own town, yard, farm and stream, and exported as images | CC0 1.0 | — |
 | `assets/ui/bag/*` | Engclaw World | Drawn by us as vector art, or pictures of our own models, exported as images | CC0 1.0 | — |
 | `assets/ui/acorn.png` | Engclaw World | Drawn by us and exported as an image | CC0 1.0 | — |
 | `assets/home/*` | Engclaw World | Modelled by us in Blender | CC0 1.0 | — |
@@ -30,6 +30,7 @@ Code is GPL-3.0-or-later (see `LICENSE`); assets keep their own licences.
 | `assets/sproutsong/models/lamp-post.glb`, `assets/sproutsong/models/lantern.glb`, `assets/sproutsong/models/crate.glb` | Kay Lousberg | [Post Lantern](https://poly.pizza/m/ZSQ65S4lEu), [Lantern](https://poly.pizza/m/CtHBJ1ufeW), [Crate of Carrots](https://poly.pizza/m/Z3cyOIofjy) on Poly Pizza | CC0 1.0 | Resized |
 | `assets/furniture/*` | Engclaw World | Modelled by us in Blender | CC0 1.0 | — |
 | `assets/farm/*`, `assets/ui/farm/*` | Engclaw World | Modelled with our own script after our design pictures, no files reused; the pictures are renders of the models | CC0 1.0 | — |
+| `assets/stream/*` | Engclaw World | Modelled with our own scripts after our design pictures; the spring and the fallen tree after the look of low-poly models by SimplePolygon and neon_dust, no files reused | CC0 1.0 | — |
 | `assets/ui/harvest/*` | Engclaw World | Generated with Google Gemini from our prompts | CC0 1.0 | Cut into one picture for each plant |
 | `assets/ui/mouth/*` | Engclaw World | Generated with Google Gemini from our prompts | CC0 1.0 | Cut into one picture for each mouth shape and retouched |
 | `assets/town/*` | Engclaw World | Modelled and textured with our own scripts; warm European street-cafe style after a reference picture, no files reused | CC0 1.0 | — |

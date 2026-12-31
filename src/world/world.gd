@@ -2,8 +2,8 @@
 ## WASD or arrows walk, Shift runs, E uses a door or a seat, drag turns, wheel zooms.
 extends Node3D
 
-var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea, "farm": FarmArea}
-const OPEN_AIR := ["town", "farm"]  # where people are talked with out of doors
+var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea, "farm": FarmArea, "stream": StreamArea}
+const OPEN_AIR := ["town", "farm", "stream"]  # where people are talked with out of doors
 const WALK := 1.5
 const RUN := 2.8
 const CLIMB := 18.0  # how quickly the player steps up on to a kerb or a doorstep, and down again
@@ -53,6 +53,7 @@ var _hint := Label.new()
 var _taskbar := Taskbar.new()
 var _yaw := 0.42
 var _pitch := 0.6
+var _lift := 0.0  # tilt added while the ground hides the player
 var _distance := 9.0  # where the zoom is set
 var _zoom := 9.0      # where the camera is, easing towards it
 var _look_at := Vector3.ZERO
@@ -186,7 +187,7 @@ func _on_floor(spot: Vector2) -> Vector3:
 ## Moves the player up or down towards the floor under them.
 func _step(delta: float) -> void:
 	var height := area.floor_height(Vector2(player.position.x, player.position.z))
-	player.position.y = lerpf(player.position.y, height, 1.0 - exp(-CLIMB * delta))
+	player.position.y = maxf(lerpf(player.position.y, height, 1.0 - exp(-CLIMB * delta)), height - area.max_sink)
 
 
 ## The door within reach, or {}.
@@ -432,13 +433,13 @@ func toggle_map() -> void:
 	if dialog or lesson or planting:
 		return
 	close_bag()
-	map = MapScreen.new({"home": "home", "yard": "home", "farm": "farm"}.get(area_name, "square"))
+	map = MapScreen.new({"home": "home", "yard": "home", "farm": "farm", "stream": "stream"}.get(area_name, "square"))
 	map.closed.connect(close_map)
 	map.travel.connect(func(place: String) -> void:
 		if place == "home":
 			go_home()
-		elif place == "farm":
-			go_to("farm", null, PI / 2)
+		elif place in ["farm", "stream"]:  # one arrives by their west gate, facing in
+			go_to(place, null, PI / 2)
 		else:
 			go_to("town"))
 	add_child(map)
@@ -943,7 +944,9 @@ func _process(delta: float) -> void:
 	elif dialog and book == null and area_name in OPEN_AIR:  # on whoever is speaking, above the talk screen
 		goal = _listener.character.position + Vector3(0, 0.15, 0)
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
-	var back := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
+	var wanted := area.sight_pitch(_look_at, player.position + Vector3(0, 0.35, 0), _yaw, _pitch, _zoom) - _pitch
+	_lift = lerpf(_lift, wanted, 1.0 - exp(-5.0 * delta))
+	var back := Vector3(sin(_yaw) * cos(_pitch + _lift), sin(_pitch + _lift), cos(_yaw) * cos(_pitch + _lift))
 	_camera.look_at_from_position(_look_at + back * _zoom, _look_at)
 	area.clear_view(_look_at, _camera.position)
 	_draw_plot_tag()

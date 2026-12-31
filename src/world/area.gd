@@ -83,6 +83,15 @@ func add_buildings(model: Node, list: Array, holder: String) -> void:
 		buildings.append({"frame": frame, "boxes": boxes, "meshes": meshes, "edges": entry.get("edges", true), "cut": false})
 
 
+## How far under the floor the player may trail while being moved up to it.
+var max_sink := INF
+
+
+## The camera's tilt, for an area whose own ground can stand between it and the player.
+func sight_pitch(_look: Vector3, _chest: Vector3, _yaw: float, pitch: float, _far: float) -> float:
+	return pitch
+
+
 ## Cuts a building down to its base while it stands between `from` (the player) and `to` (the camera),
 ## or pokes into the view close to the camera.
 func clear_view(from: Vector3, to: Vector3) -> void:
