@@ -135,6 +135,15 @@ func _place(layout: Dictionary) -> void:
 		piece.rotation.y = at[3]
 		piece.scale *= float(at[4])
 		add_child(piece)
+		if at[0] == "yard:park_bench":
+			_seat_bench(Vector2(at[1], at[2]), at[3], at[5])
+
+
+## A bench to sit on. Its own shape takes the place of the layout's round one, which would keep a body
+## too far off to reach the seats from the front.
+func _seat_bench(at: Vector2, turn: float, height: float) -> void:
+	circles = circles.filter(func(c: Array) -> bool: return not Vector2(c[0], c[1]).is_equal_approx(at))
+	add_piece(Furniture.shape("park_bench"), at, turn, height)
 
 
 ## A model the game has for the farm, the home or the yard, or one of the Academia's own.

@@ -1855,6 +1855,21 @@ func _academy_visit() -> void:
 	world.close_map()
 	world.set_process(false)
 	var school: Area = world.area
+	var arrived: Vector3 = world.player.position
+	check("the Coven Academia's three benches seat two each", school.seats.size() == 6)
+	for i in school.seats.size():
+		# walks up to the seat from in front of the bench, as a player would
+		var seat: Array = school.seats[i]
+		var middle := Vector2(seat[0], seat[1])
+		var front := Vector2.from_angle(PI / 2.0 - seat[2])
+		world.player.position = world._on_floor(school.pushed_out(middle + front * 1.5))
+		for step in 90:
+			world.walk(-front, false, 1.0 / 60.0)
+		world.use()
+		check("seat %d of the Academia's benches can be sat on from the front" % i,
+			world.seat == i and world.player.animation() == "Sit")
+		world.walk(front, false, 1.0 / 60.0)
+	world.player.position = arrived
 	var seen := {"jump": 0.0}
 	# walks straight at each place in turn, as a player holding the keys would
 	var walk := func(places: Array) -> Vector3:

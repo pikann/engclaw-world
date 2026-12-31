@@ -152,6 +152,18 @@ func _can_talk(npc: Npc, character: Character) -> void:
 		"file": npc.file, "character": character})
 
 
+## Makes a piece of furniture solid and its seats ones to sit on: `shape` as Furniture.shape gives it,
+## turned by `turn` at `at`, standing at `height`.
+func add_piece(shape: Dictionary, at: Vector2, turn: float, height: float) -> void:
+	if not shape.flat:
+		var half := Vector2(shape.size[0], shape.size[1]) / 2.0
+		var centre := Vector2(shape.centre[0], shape.centre[1])
+		rects.append([centre.x - half.x, centre.x + half.x, centre.y - half.y, centre.y + half.y, at.x, at.y, turn])
+	for seat: Array in shape.seats:
+		var spot := at + Vector2(seat[0], seat[1]).rotated(-turn)
+		seats.append([spot.x, spot.y, seat[2] + turn, seat[3] + height])
+
+
 ## A few guests in these seats, so the room does not feel empty.
 func add_guests(wanted: Array) -> void:
 	var crowd := _crowd()

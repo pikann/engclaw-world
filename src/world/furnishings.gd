@@ -113,14 +113,7 @@ func refresh() -> void:
 			area.buildings.append({"frame": node.transform, "edges": false, "cut": false, "piece": true,
 				"boxes": [AABB(Vector3(view[0], view[4], view[2]), Vector3(view[1] - view[0], view[5] - view[4], view[3] - view[2]))],
 				"meshes": meshes})
-		if not shape.flat:
-			var half := Vector2(shape.size[0], shape.size[1]) / 2.0
-			var centre := Vector2(shape.centre[0], shape.centre[1])
-			area.rects.append([centre.x - half.x, centre.x + half.x, centre.y - half.y, centre.y + half.y,
-				at.x, at.y, turn])
-		for seat: Array in shape.seats:
-			var spot := at + Vector2(seat[0], seat[1]).rotated(-turn)
-			area.seats.append([spot.x, spot.y, seat[2] + turn, seat[3] + node.position.y])
+		area.add_piece(shape, at, turn, node.position.y)
 		for lamp: Array in shape.lamps:
 			if area.daylight.lamps.size() >= MAX_LAMPS[room]:
 				break
