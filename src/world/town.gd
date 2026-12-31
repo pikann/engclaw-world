@@ -12,6 +12,8 @@ const SHOPS := [
 	["clothing", "clothes shop", 1.3, 4.6], ["library", "library", 0.0, 5.2], ["seeds", "seed shop", -1.3, 4.6],
 	["furniture", "furniture shop", -1.3, 4.6], ["estate", "estate agent's", 1.3, 4.6],
 ]
+const TO_FARM := Vector2(26.4, 0)    # under the Sproutsong arch, on the east side
+const FROM_FARM := Vector2(25.0, 0)  # where the player stands on coming back through it
 
 
 ## Where the player stands on leaving a shop, and which way they look: {"at": Vector2, "facing": float}
@@ -47,6 +49,7 @@ func _ready() -> void:
 		if shop[0] == "cafe":
 			door.spawn = Vector2(1.6, 4.0)
 		doors.append(door)
+	doors.append({"at": TO_FARM, "to": "farm", "label": "go to Sproutsong Farm", "facing": PI / 2})
 	var daylight := Daylight.new()
 	for at: Array in layout.lamps:
 		daylight.add_lamp(Vector3(at[0], at[1], at[2]), Color("ffb35c"), 4.5, 0.0, 1.6)

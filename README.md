@@ -23,6 +23,11 @@ besides them, only the bag works so far; `godot --path . -- --sample-bag` fills 
 A new player wakes up in their attic room. The front door leads to the yard, and the gate to the
 town square. **H** brings you home again.
 
+**Sproutsong Farm**, through the arch on the east side of the square or by the map, is Grandpa Moss's
+farm on its own island, as big as the square. A stream runs from the windmill hill round a great tree
+hung with chimes and lanterns, and four bridges cross it. A dirt path winds up the hill's ledges to the windmill. Moss stands at the crossing before the west
+bridge; talk with him about growing things. The planting itself is done at home.
+
 Order from Mia by voice and confirm the card to buy. A new player has 50 acorns, and earns more by
 selling what they grow. Acorns, the bag, the player's look and where the furniture stands are saved in `save.json` in
 Godot's user folder.
@@ -57,7 +62,7 @@ it by speaking: hear a word and pick which of two it was, say each word, then a 
 **Mouth & tongue** shows how each sound is made, and **T** puts it away. The plant grows as you go and waits
 as long as you like; harvest it for one to three stars and two to four of its plant. Each sound has a
 plant of its own: thistles for “th”, strawberries for “s”. A sound you have harvested
-once needs only two words and the sentence. **Grandpa Moss** in the town square explains it all. Judging a
+once needs only two words and the sentence. **Grandpa Moss** at Sproutsong Farm explains it all. Judging a
 sound needs an Engclaw that can score one (ENGC-361), which is not released yet; the fake server can.
 
 To do it by voice, ring Juno with **J**, hold **V** and say where things go, such as "put the sofa under

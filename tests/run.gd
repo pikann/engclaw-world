@@ -83,6 +83,7 @@ func _run() -> void:
 	_sound_lessons()
 	_mouths()
 	await _farming()
+	await _farm_visit()
 	await _growing()
 	await _feeding_back()
 
@@ -1759,6 +1760,77 @@ func _mouths() -> void:
 
 
 ## Seeds, plots, the harvest and what survives a restart.
+func _farm_visit() -> void:
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "town"
+	root.add_child(world)
+	await process_frame
+	var names := func() -> Array: return world.area.people.map(func(p: Dictionary) -> String: return p.name)
+	check("Moss has left the square", not names.call().has("Grandpa Moss"))
+	var square := _walkable(world.area, world.area.spawn, 0.4)
+	check("the arch to the farm can be walked to", _within(square, TownArea.TO_FARM, world.DOOR_REACH))
+	world.player.position = Vector3(TownArea.TO_FARM.x, 0, TownArea.TO_FARM.y)
+	world.use()
+	check("it leads to Sproutsong Farm", world.area_name == "farm")
+	var farm: Area = world.area
+	check("Grandpa Moss is on his farm", names.call() == ["Grandpa Moss"])
+	check("it is as big as the square", farm.room[1] - farm.room[0] >= 56 and farm.room[3] - farm.room[2] >= 46)
+	var spots := _walkable(farm, farm.spawn, 0.5)
+	check("and can be walked up to", _within(spots, farm.people[0].at, world.TALK_REACH))
+	check("so can the way back", _within(spots, farm.doors[0].at, world.DOOR_REACH))
+	check("and the barn yard, the orchard and the far side of the stream",
+		[Vector2(17, 8), Vector2(-18, -10), Vector2(10, 14), Vector2(-8, 13)].all(
+			func(p: Vector2) -> bool: return _within(spots, p, 1.0)))
+	check("the fence holds the player in", spots.values().all(func(p: Vector2) -> bool:
+		return Geometry2D.is_point_in_polygon(p, farm.rim) or p.distance_to(Walking._on_line(p, farm.rim)) < 0.01))
+	check("the stream is not walked into", [Vector2(3.8, 13), Vector2(-1.5, 2.6), Vector2(8.1, -10.8)].all(
+		func(p: Vector2) -> bool: return farm.pushed_out(p).distance_to(p) > 0.3))
+	var decks := [Vector2(2.9, 7.9), Vector2(5.2, -7.77), Vector2(-6.57, -0.95), Vector2(3.39, -0.52)]
+	check("but its four bridges are crossed", decks.all(func(p: Vector2) -> bool:
+		return farm.pushed_out(p).distance_to(p) < 0.01 and farm.floor_height(p) > 0.05))
+	check("the windmill's hill is not climbed by its sides", [Vector2(16.0, -10.1), Vector2(13.0, -10.45), Vector2(15.0, -19.3)].all(
+		func(p: Vector2) -> bool: return farm.pushed_out(p).distance_to(p) > 0.2))
+	check("but its path leads up to the windmill", _within(spots, Vector2(17.6, -14.9), 0.6)
+		and farm.floor_height(Vector2(17.6, -14.9)) > 2.4 and farm.floor_height(Vector2(18.1, -9.4)) > 0.4
+		and farm.floor_height(Vector2(18.1, -9.4)) < 1.0)
+	var path: Array = farm._hill.path
+	world.player.position = Vector3(path[0][0], 0, path[0][1])
+	var steepest := 0.0
+	for at: Array in path:  # walking along it, up the hill
+		for i in 60:
+			var here := Vector2(world.player.position.x, world.player.position.z)
+			if here.distance_to(Vector2(at[0], at[1])) < 0.2:
+				break
+			var height := farm.floor_height(here)
+			world.walk(Vector2(at[0], at[1]) - here, false, 1.0 / 60.0)
+			steepest = maxf(steepest, absf(farm.floor_height(Vector2(world.player.position.x, world.player.position.z)) - height))
+	check("and the player walks up it, with no jumps", world.player.position.y > 2.2 and steepest < 0.25
+		and Vector2(world.player.position.x, world.player.position.z).distance_to(Vector2(path[-1][0], path[-1][1])) < 0.5)
+	check("there are no plots to plant in there", farm.furnishings == null)
+	var sails: float = farm._sails.rotation.z
+	farm._process(1.0)
+	check("the windmill turns", farm._sails.rotation.z > sails and farm._sails.get_child_count() > 0
+		and farm._wheel.get_child_count() > 0)
+	var tree: Dictionary = farm.buildings[FarmArea.TREE]
+	farm.clear_view(Vector3(-1.5, 1.8, -9), Vector3(-1.5, 6, 8))
+	check("the great tree is cut away when it is in the way", tree.cut)
+	farm.clear_view(Vector3(-1.5, 1.8, 6), Vector3(-1.5, 8, 20))
+	check("and whole again when it is not", not tree.cut)
+	world.player.position = Vector3(farm.doors[0].at.x, 0, farm.doors[0].at.y)
+	world.use()
+	check("the gate leads back to the square", world.area_name == "town"
+		and Vector2(world.player.position.x, world.player.position.z).distance_to(TownArea.FROM_FARM) < 0.5)
+	world.toggle_map()
+	world.map.pick("farm")
+	world.map.go()
+	check("the map goes to the farm", world.area_name == "farm" and world.map == null)
+	world.toggle_map()
+	check("and knows the player is there", world.map.here == "farm" and world.map.picked == "square")
+	world.queue_free()
+	await process_frame
+
+
 func _farming() -> void:
 	var catalogue := Inventory.catalogue()
 	var seeds: Array = catalogue.keys().filter(Farm.is_seed)

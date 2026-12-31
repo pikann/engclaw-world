@@ -15,6 +15,8 @@ const PLACES := {
 		"at": Rect2(384, 230, 240, 192), "plate": Vector2(504, 422), "pin": Vector2(504, 246)},
 	"home": {"name": "Your Home", "about": "Your attic and your yard.", "icon": "home",
 		"at": Rect2(654, 362, 160, 144), "plate": Vector2(734, 494), "pin": Vector2(734, 376)},
+	"farm": {"name": "Sproutsong Farm", "about": "Grandpa Moss's farm.", "icon": "farm",
+		"at": Rect2(768, 156, 248, 204), "plate": Vector2(896, 366), "pin": Vector2(896, 172)},
 }
 
 var here := "square"  # where the player is

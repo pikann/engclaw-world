@@ -2,7 +2,8 @@
 ## WASD or arrows walk, Shift runs, E uses a door or a seat, drag turns, wheel zooms.
 extends Node3D
 
-var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea}
+var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea, "farm": FarmArea}
+const OPEN_AIR := ["town", "farm"]  # where people are talked with out of doors
 const WALK := 1.5
 const RUN := 2.8
 const CLIMB := 18.0  # how quickly the player steps up on to a kerb or a doorstep, and down again
@@ -231,7 +232,7 @@ func talk_to(person: Dictionary) -> void:
 	_listener = {"character": character, "facing": character.rotation.y,
 		"yaw": _yaw, "pitch": _pitch, "distance": _distance}
 	character.rotation.y = atan2(-away.x, -away.y)  # they turn to the player
-	if area_name == "town":  # out in the open the camera comes in, over the player's shoulder
+	if area_name in OPEN_AIR:  # out in the open the camera comes in, over the player's shoulder
 		_yaw = wrapf(character.rotation.y + 0.65, -PI, PI)
 		_pitch = 0.25
 		_distance = 5.5
@@ -386,7 +387,7 @@ func _end_talk() -> void:
 			arrange.calling = false
 		return
 	_listener.character.rotation.y = _listener.facing
-	if area_name == "town":  # the camera came in for this talk
+	if area_name in OPEN_AIR:  # the camera came in for this talk
 		_yaw = _listener.yaw
 		_pitch = _listener.pitch
 		_distance = _listener.distance
@@ -431,11 +432,13 @@ func toggle_map() -> void:
 	if dialog or lesson or planting:
 		return
 	close_bag()
-	map = MapScreen.new("home" if area_name in ["home", "yard"] else "square")
+	map = MapScreen.new({"home": "home", "yard": "home", "farm": "farm"}.get(area_name, "square"))
 	map.closed.connect(close_map)
 	map.travel.connect(func(place: String) -> void:
 		if place == "home":
 			go_home()
+		elif place == "farm":
+			go_to("farm", null, PI / 2)
 		else:
 			go_to("town"))
 	add_child(map)
@@ -937,7 +940,7 @@ func _process(delta: float) -> void:
 	if arrange:  # on the middle of the room, or round the player in the yard
 		var middle := Vector2.ZERO if area_name == "home" else Vector2(player.position.x, player.position.z)
 		goal = Vector3(middle.x + _pan.x, 0.3, middle.y + _pan.y)
-	elif dialog and book == null and area_name == "town":  # on whoever is speaking, above the talk screen
+	elif dialog and book == null and area_name in OPEN_AIR:  # on whoever is speaking, above the talk screen
 		goal = _listener.character.position + Vector3(0, 0.15, 0)
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
 	var back := Vector3(sin(_yaw) * cos(_pitch), sin(_pitch), cos(_yaw) * cos(_pitch))
