@@ -281,20 +281,21 @@ func set_show_mouth(shown: bool) -> void:
 ## Takes the price in acorns and materials and stores the piece. False, changing nothing, when
 ## either falls short.
 func buy_furniture(id: String) -> bool:
-	if not Furniture.sold(id) or acorns < Furniture.price_of(id) or not Furniture.missing(id, self).is_empty():
+	return Furniture.sold(id) and buy(id, Furniture.price_of(id), Furniture.materials_of(id))
+
+
+## Takes the price, and any materials or fish ({id: count}), and adds the item. False, changing
+## nothing, when any of them falls short.
+func buy(id: String, price: int, materials := {}) -> bool:
+	if price < 0 or acorns < price or not catalogue().has(id):
 		return false
-	var materials := Furniture.materials_of(id)
+	for material: String in materials:
+		if how_many(material) < int(materials[material]):
+			return false
 	for material: String in materials:
 		_counts[material] -= int(materials[material])
 		if _counts[material] == 0:
 			_counts.erase(material)
-	return buy(id, Furniture.price_of(id))
-
-
-## Takes the price and adds the item. False, changing nothing, when there are not enough acorns.
-func buy(id: String, price: int) -> bool:
-	if price < 0 or acorns < price or not catalogue().has(id):
-		return false
 	acorns -= price
 	add(id)
 	return true

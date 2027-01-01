@@ -155,6 +155,9 @@ func _chat(messages: Array, tools: Array) -> Dictionary:
 		return {"text": "First, a seed from Barnaby."}
 	if last.role == "tool" and last.result.has("crops"):
 		return {"text": "You have %d growing." % last.result.crops.size()}
+	if last.role == "tool" and last.result.has("ordered"):
+		return {"text": "Excellent choice! Is that all?" if last.result.ordered
+			else "I'm sorry, %s." % last.result.reason}
 	if last.role == "tool" and last.result.has("sold"):
 		return {"text": "Here is your %s. Enjoy!" % last.result.item if last.result.sold
 			else "No problem. Can I get you anything else?"}
@@ -174,6 +177,16 @@ func _chat(messages: Array, tools: Array) -> Dictionary:
 		return _furniture_chat(said, call, phone)
 	var has := func(name: String) -> bool: return tools.any(func(one: Dictionary) -> bool: return one.name == name)
 	var bare := said.replace("?", "").replace(".", "").replace("!", "")
+	if has.call("take_order"):  # Marco
+		if "show me" in bare:
+			return call.call("show_book", {})
+		if "bill" in bare:
+			return call.call("serve_bill", {})
+		for dish: String in ["minnow fritters", "lemon trout", "fish and chips", "salmon soup", "pike fishcakes",
+				"fisher's pie", "weekend feast"]:
+			if dish in bare:
+				return call.call("take_order", {"item": dish})
+		return call.call("get_menu", {})
 	if has.call("sell_seed") and "buy" in bare and "seed" in bare:
 		return call.call("sell_seed", {"sound": bare.get_slice("seed", 0).get_slice("buy", 1).strip_edges()
 			.trim_prefix("a ").trim_prefix("the ")})

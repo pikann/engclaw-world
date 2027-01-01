@@ -1,4 +1,13 @@
 {
 	"starting_acorns": 50,
-	"cafe": {"espresso": 12, "cappuccino": 18, "matcha": 20, "croissant": 15}
+	"cafe": {"espresso": 12, "cappuccino": 18, "matcha": 20, "croissant": 15},
+	"restaurant": {
+		"minnow_fritters": {"acorns": 10, "fish": {"minnow": 2}},
+		"lemon_trout": {"acorns": 15, "fish": {"trout": 1}},
+		"fish_and_chips": {"acorns": 18, "fish": {"perch": 1}},
+		"salmon_soup": {"acorns": 20, "fish": {"salmon": 1}},
+		"pike_fishcakes": {"acorns": 22, "fish": {"pike": 1}},
+		"fishers_pie": {"acorns": 30, "fish": {"carp": 1, "catfish": 1}},
+		"weekend_feast": {"acorns": 50, "fish": {"koi": 1, "salmon": 1}}
+	}
 }

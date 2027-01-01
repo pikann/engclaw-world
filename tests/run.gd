@@ -589,6 +589,8 @@ func _talking() -> void:
 	trade_result = await shop.sell("croissant", buyer, no)
 	check("too few acorns are told, without asking", not trade_result.sold and buyer.acorns == 5 and offered.is_empty())
 
+	_restaurant()
+
 	var path := "user://test-save.json"
 	for file: String in [path, path + ".damaged"]:
 		DirAccess.remove_absolute(file)
@@ -698,12 +700,62 @@ func _talking() -> void:
 	await key.call(KEY_ESCAPE)
 	await settle.call(func() -> bool: return trade_talk.state == Conversation.State.SPEAKING)
 	check("Esc says not now and stays in the talk", world.dialog != null and world.inventory.acorns == 32 and world.inventory.how_many("espresso") == 0)
+	# The menu on screen: opened by asking, and ordered from with a click.
+	trade_talk.npc.handlers.show_book.call({})
+	var menu: MenuBook = world.book
+	check("the coffee menu opens with every drink", menu != null and menu._tiles.size() == 4)
+	world.inventory.acorns = 100
+	menu.pick("matcha")
+	menu.choose()
+	await settle.call(func() -> bool: return world.card != null)
+	check("ordering from the menu asks first", world.card != null and world.inventory.acorns == 100)
+	await key.call(KEY_ENTER)
+	await settle.call(func() -> bool: return world.card == null)
+	check("and a yes serves it", world.inventory.acorns == 80 and world.inventory.how_many("matcha") == 1)
+	await key.call(KEY_ESCAPE)
+	check("Esc shuts the menu and stays in the talk", world.book == null and world.dialog != null)
+	world.inventory.acorns = 32
 	await order.call("A croissant, please.")
 	world._end_talk()
 	for i in 10:
 		await process_frame
 	check("leaving buys nothing", world.card == null and world.inventory.acorns == 32)
 	world.queue_free()
+
+
+## Marco's dishes cost acorns and fish, and nothing is taken until the bill is confirmed.
+func _restaurant() -> void:
+	var kitchen := Shop.open("restaurant")
+	var guest := Inventory.open("")
+	guest.acorns = 100
+	var yes := func(_id: String, _price: int) -> bool: return true
+	var no := func(_id: String, _price: int) -> bool: return false
+	var good := func(id: String) -> bool:
+		if Inventory.catalogue()[id].kind != "food" or not ResourceLoader.exists(Inventory.picture(id)):
+			return false
+		return kitchen.fish[id].keys().all(func(one: String) -> bool: return not FishRun.fish_of(one).is_empty())
+	check("every dish is food with a picture, and takes known fish",
+		kitchen.prices.size() == 7 and kitchen.prices.keys().all(good))
+	check("the menu names the fish", kitchen.menu().items[0] == {"name": "minnow fritters", "price": 10,
+		"fish": {"morning minnow": 2}})
+	check("no bill before an order", not (await kitchen.serve_bill(guest, yes)).sold)
+	guest.add("carp")
+	var answer := kitchen.take_order("fisher's pie", guest)
+	check("a missing fish is named, and nothing is taken", not answer.ordered
+		and answer.fish_missing == {"try-again catfish": 1} and guest.acorns == 100 and guest.how_many("carp") == 1)
+	guest.add("catfish")
+	answer = kitchen.take_order("the fisher's pie", guest)
+	check("an order takes nothing yet", answer.ordered and guest.acorns == 100 and guest.how_many("carp") == 1)
+	check("saying no keeps the fish", not (await kitchen.serve_bill(guest, no)).sold and guest.how_many("carp") == 1
+		and guest.acorns == 100)
+	kitchen.take_order("fisher's pie", guest)
+	answer = await kitchen.serve_bill(guest, yes)
+	check("paying takes both and serves the dish", answer.sold and guest.acorns == 70 and guest.how_many("carp") == 0
+		and guest.how_many("catfish") == 0 and guest.how_many("fishers_pie") == 1)
+	guest.add("trout")
+	guest.acorns = 5
+	answer = kitchen.take_order("lemon trout", guest)
+	check("too few acorns are told", not answer.ordered and "acorns" in answer.reason and guest.how_many("trout") == 1)
 
 
 ## The barber and the boutique: what can be chosen, what it costs, what is kept.

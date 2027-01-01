@@ -15,6 +15,7 @@ Code is GPL-3.0-or-later (see `LICENSE`); assets keep their own licences.
 | `assets/ui/map/*` | Engclaw World | Drawn by us as vector art, the islands after this project's own town, yard, farm, waterfall, academy and barracks, and exported as images | CC0 1.0 | — |
 | `assets/ui/fish/*` | Engclaw World | Generated with Google Gemini from our prompts | CC0 1.0 | Cut into one picture for each fish |
 | `assets/ui/bag/*` | Engclaw World | Drawn by us as vector art, or pictures of our own models, exported as images | CC0 1.0 | — |
+| `assets/ui/bag/{espresso,cappuccino,matcha,croissant,minnow_fritters,lemon_trout,fish_and_chips,salmon_soup,pike_fishcakes,fishers_pie,weekend_feast}.png` | Engclaw World | Generated with Google Gemini from our prompts | CC0 1.0 | Cut into one picture for each drink and dish |
 | `assets/ui/acorn.png` | Engclaw World | Drawn by us and exported as an image | CC0 1.0 | — |
 | `assets/home/*` | Engclaw World | Modelled by us in Blender | CC0 1.0 | — |
 | `assets/yard/*` | Engclaw World | Modelled by us in Blender | CC0 1.0 | — |

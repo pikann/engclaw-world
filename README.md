@@ -48,9 +48,11 @@ own. They are for show until fighting arrives. Lessons there and registering spe
 still to come. The
 gate on the east side leads back to the square.
 
-Order from Mia by voice and confirm the card to buy. A new player has 50 acorns, and earns more by
-selling what they grow. Acorns, the bag, the player's look and where the furniture stands are saved in `save.json` in
-Godot's user folder.
+Order from Mia by voice and confirm the card to buy. At the restaurant, order a dish from Marco and
+ask for the bill: a dish takes acorns and fish you have caught. Ask either of them to show you the
+menu to see it with pictures and order with a click. A new player has 50 acorns, and earns more by
+selling what they grow. Acorns, the bag, the player's look and where the furniture stands are saved
+in `save.json` in Godot's user folder.
 
 **Theo** at the barber's changes skin tone, hair, hair colour, beard, eyes, eyebrows and mouth, and **Lulu** at the
 boutique sells outfits, things to hold, such as a balloon or a teddy bear, and things for the face,

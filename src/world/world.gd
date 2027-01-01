@@ -61,6 +61,7 @@ var _pan := Vector2.ZERO     # how far the view has been moved while arranging
 var _pressed_at := Vector2.INF  # where the mouse button went down, to tell a click from a drag
 var _arrange_button: Button
 var _shop := ""          # whose wardrobe it is
+var _menu: Shop          # what is on sale in the talk, for its menu
 var _before := {}       # where the player and the camera were before
 var _listener := {}     # who is being talked with, and which way they faced before
 var save_path := Inventory.SAVE  # "" keeps nothing
@@ -460,7 +461,8 @@ func _talk_yaw(character: Character, out: float) -> float:
 ## A character can do what the tools in their data name. What a tool does is the game's: it fixes the
 ## prices and asks the player, whoever the character is.
 func _give_tools(npc: Npc) -> void:
-	var shop := Shop.open(npc.shop) if npc.has_tool("get_menu") or npc.has_tool("sell_item") else null
+	var shop := Shop.open(npc.shop) if npc.has_tool("get_menu") or npc.has_tool("sell_item") or npc.has_tool("take_order") else null
+	_menu = shop
 	var registration := Registration.new(inventory, func() -> Dictionary:
 		return {"take": dialog.conversation.take_id, "text": dialog.conversation.heard} if dialog else {"take": "", "text": ""})
 	var can := {
@@ -475,11 +477,17 @@ func _give_tools(npc: Npc) -> void:
 			if answer.registered and dialog:
 				_show_new_spell(inventory.spell(Idioms.key_of(answer.idiom)))
 			return answer,
-		"get_menu": func(_arguments: Dictionary) -> Dictionary: return shop.menu(),
+		"get_menu": func(_arguments: Dictionary) -> Dictionary: return shop.menu(inventory),
+		"take_order": func(arguments: Dictionary) -> Dictionary:
+			return shop.take_order(str(arguments.get("item", "")), inventory),
+		"serve_bill": func(_arguments: Dictionary) -> Dictionary:
+			return await shop.serve_bill(inventory, ask_to_buy.bind(shop.fish.get(shop.order, {}))),
 		"sell_item": func(arguments: Dictionary) -> Dictionary:
 			return await shop.sell(str(arguments.get("item", "")), inventory, ask_to_buy),
 		"show_book": func(_arguments: Dictionary) -> Dictionary:
 			_open_book()
+			if shop:
+				return {"open": true, "next": "Say the menu is open and recommend one thing on it."}
 			return {"open": true, "next": "Advise them: suggest one choice that suits what they have on, and say why. Do not ask what they want."},
 		"preview_hair": func(arguments: Dictionary) -> Dictionary:
 			_open_book()  # they asked to see something on themselves
@@ -538,6 +546,13 @@ func _open_book() -> void:
 		return
 	if _shop == "furniture":
 		book = FurnitureBook.new(inventory, ask_to_buy_furniture)
+		book.closed.connect(_close_book)
+		book.visible = not dialog.is_showing_feedback()
+		add_child(book)
+		dialog.set_book(_close_book)
+		return
+	if _shop in ["cafe", "restaurant"]:
+		book = MenuBook.new("Coffee menu" if _shop == "cafe" else "Restaurant menu", _menu, inventory, ask_to_buy)
 		book.closed.connect(_close_book)
 		book.visible = not dialog.is_showing_feedback()
 		add_child(book)
@@ -854,12 +869,14 @@ func go_home() -> void:
 		go_to("yard", YardArea.AT_DOOR, 0.0)
 
 
-## The confirm card for something from the menu.
-func ask_to_buy(id: String, price: int) -> bool:
+## The confirm card for something from the menu; `fish` is what a dish takes besides acorns.
+func ask_to_buy(id: String, price: int, fish := {}) -> bool:
 	var item: Dictionary = Inventory.catalogue()[id]
 	var name: String = item.name.to_lower()
 	var article := "an" if name.left(1) in ["a", "e", "i", "o", "u"] else "a"
-	return await _ask(id, "Buy %s %s?" % [article, name], item.about, price, "Buy", name)
+	var title := "Buy %s %s?" % [article, name] if fish.is_empty() else "Pay for the %s?" % name
+	return await _ask(id, title, item.about, price, "Buy" if fish.is_empty() else "Pay", name, false,
+		MenuBook.fish_marks(fish, inventory))
 
 
 ## The confirm card for a new hairstyle, beard or face.
