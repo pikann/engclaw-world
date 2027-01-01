@@ -21,6 +21,21 @@ const DECK_RISE := 0.3   # the jetty's walk over its shore
 const LOG_TOP := 1.6
 const SEAT_TOP := 0.38  # how high the camp's logs are to sit on, as the barracks' are
 const TREE_REACH := 12.0  # how far about the Watchtree's foot its steps and landings are
+## Where the Mumbles stand, all in the Great Hush: [x, z, which way it faces]. Each kind has its own part,
+## side by side from the east, where the path comes in, to the west.
+const MUMBLES := {
+	# on the right
+	Mumble.Kind.MURMUR: [[58.5, -29.5, -2.33], [51.5, -50.0, -0.34], [37.0, -55.0, -0.01], [43.5, -40.5, -0.86],
+		[60.5, -43.0, -1.31], [34.0, -45.0, -0.71], [52.5, -38.0, -0.69], [43.0, -49.0, -0.68],
+		[44.0, -56.5, -0.49], [62.0, -36.0, -0.93]],
+	# in the middle
+	Mumble.Kind.HUSH: [[15.0, -58.0, -0.54], [14.0, -42.5, -2.80], [6.5, -70.0, -0.63], [25.0, -61.5, -0.65],
+		[22.0, -49.5, -0.75], [6.0, -56.5, -0.82], [12.0, -50.5, 0.39], [22.0, -41.5, 2.30],
+		[6.0, -43.0, -2.49]],
+	# on the left
+	Mumble.Kind.GRUMBLE: [[-21.5, -56.0, 1.71], [-10.5, -63.5, -0.21], [-11.5, -47.5, -2.86], [-3.0, -50.0, 2.57],
+		[-26.5, -49.5, 1.64], [-3.5, -67.5, 0.04], [-9.0, -55.0, 2.90], [-19.5, -48.5, 2.30]],
+}
 const DAY := {"angle": Vector3(-0.8, 0.75, 0), "sky": Color("8fc0dc"), "ambient": Color("cfd2e4"), "ambient_energy": 0.5,
 	"white": 1.8, "sun": Color("ffeccb"), "sun_energy": 1.0, "fill": Color("ffe3c4"), "fill_energy": 0.35, "glow": 0.0}
 ## species -> [how far it thins from the sight line for a size of one, from how high, how it sways, how far off
@@ -89,6 +104,7 @@ func _ready() -> void:
 	add_townsfolk("forest")
 	for person: Dictionary in people:  # solid in the forest's own grid too
 		_solid(person.at, 0.25)
+	_stand_the_mumbles()
 	# what a talk's camera goes round rather than look through
 	posts.append(Vector3(layout.fire[0], layout.fire[2], 1.2))
 	for lamp: Array in layout.lamps:
@@ -391,6 +407,25 @@ func _stand_the_rest() -> void:
 	_block(_flat(layout.tent), Vector2(2.9, 2.35), deg_to_rad(-30.0))
 	_solid(_flat(layout.fire), 1.35)
 	_solid(_flat(layout.sign), 0.3)
+
+
+func _stand_the_mumbles() -> void:
+	for kind: Mumble.Kind in MUMBLES:
+		for spot: Array in MUMBLES[kind]:
+			var at := Vector2(spot[0], spot[1])
+			var mumble := Mumble.new(kind)
+			mumble.position = Vector3(at.x, floor_height(at), at.y)
+			mumble.rotation.y = spot[2]
+			add_child(mumble)
+			match kind:
+				Mumble.Kind.HUSH:  # long in the body: solid at the shoulder and at the hip
+					var ahead := Vector2(sin(spot[2]), cos(spot[2])) * 0.22
+					_solid(at + ahead, 0.25)
+					_solid(at - ahead, 0.25)
+				Mumble.Kind.GRUMBLE:
+					_solid(at, 0.6)
+				_:
+					_solid(at, 0.22)
 
 
 # ------------------------------------------------------------------ what hangs in the air
