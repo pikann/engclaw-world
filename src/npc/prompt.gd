@@ -1,11 +1,14 @@
-## What the AI provider is told: the rules every character follows (data/rules.json) and how the
-## history and the reply are tidied. Engclaw passes all of it on as it is.
+## What the AI provider is told: the rules every character follows (data/rules.json), what the
+## one who knows the world is told (data/lore.json), and how the history
+## and the reply are tidied. Engclaw passes all of it on as it is.
 class_name Prompt
 extends RefCounted
 
 const RULES := "res://data/rules.json"
+const LORE := "res://data/lore.json"
 const LANGUAGES := {"en": "English", "zh": "Mandarin Chinese, written in Simplified characters"}
 const MAX_SPOKEN := 500  # what /v1/speak takes
+const MAX_SYSTEM := 8000  # what /v1/chat takes
 
 
 static func _rules() -> Dictionary:
@@ -17,6 +20,11 @@ static func system(npc: Npc, language: String) -> String:
 	var rules := _rules()
 	var values := {"language": LANGUAGES.get(language, language), "level": rules.level}
 	var lines: Array = [npc.role] + rules.system.map(func(line: String) -> String: return line.format(values))
+	if npc.knows_world:
+		var lore: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LORE))
+		lines += lore.history + lore.guide + [lore.unknown]
+	else:
+		lines.append(rules.ask_quill)
 	if npc.context.is_valid():
 		lines.append(npc.context.call())  # read anew each turn: the player may have clicked something
 	return "\n".join(lines.filter(func(line: String) -> bool: return line != ""))

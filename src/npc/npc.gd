@@ -13,6 +13,7 @@ var works := {}     # {"at": area name, "place": which staff place of its layout
 					# {"at": area name, "spot": [x, z, facing]}; {} for nowhere yet
 var title := ""
 var role := ""  # the prompt that says who they are; "" for those with nothing to say
+var knows_world := false  # whether they are told data/lore.json; the others send the player to them
 var voice := {}     # {"id": a voice of Engclaw, "speed": 1 is its own pace, "pitch": 1 is as recorded,
 					# "waver": how far the pitch trembles, for the old}
 var asking := {}  # language -> what they say while the player decides on {item} at {price}
@@ -35,6 +36,7 @@ static func load_file(path: String) -> Npc:
 	npc.works = data.get("works", {})
 	npc.title = data.get("title", "")
 	npc.role = data.get("role", "")
+	npc.knows_world = data.get("knows_world", false)
 	npc.voice = data.get("voice", {})
 	npc.asking = data.get("asking", {})
 	npc.asking_free = data.get("asking_free", {})

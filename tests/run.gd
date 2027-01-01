@@ -295,6 +295,23 @@ func _within(spots: Dictionary, of: Vector2, reach: float) -> bool:
 
 
 ## Everyone can be met, and no two sound the same.
+## Only the librarian is told the world's history; everyone else sends the player to him.
+func _what_they_know() -> void:
+	var quill := Prompt.system(Npc.load_file("res://data/npcs/quill.json"), "en")
+	check("Mr. Quill knows the history", "seven great mages" in quill and not "ask Mr. Quill" in quill)
+	for npc in Npc.everyone():
+		var told := Prompt.system(npc, "zh")
+		check("%s's prompt fits Engclaw" % npc.name, told.length() <= Prompt.MAX_SYSTEM)
+		if npc.knows_world:
+			continue
+		check("%s sends what they do not know to Mr. Quill" % npc.name,
+			"ask Mr. Quill at the library" in told and not "seven great mages" in told)
+		check("Mr. Quill can point to %s" % npc.name, npc.name in quill)
+		if not npc.phone.is_empty():
+			check("%s fits Engclaw on the phone" % npc.name,
+				Prompt.system(npc.on_the_phone(), "zh").length() <= Prompt.MAX_SYSTEM)
+
+
 func _everyone() -> void:
 	var voices := {}
 	var waiting := {}  # name -> area, of those nobody has walked up to yet
@@ -391,6 +408,7 @@ func _talking() -> void:
 	var system := Prompt.system(npc, "en")
 	check("the prompt is the game's: character, language and level",
 		system.begins_with(npc.role) and "English" in system and "A2" in system and not "{" in system)
+	_what_they_know()
 	var call := {"id": "c", "name": "get_menu", "arguments": {}}
 	var cut := Prompt.history([{"role": "assistant", "toolCall": call},
 		{"role": "tool", "toolCallId": "c", "result": {}}, {"role": "assistant", "content": "Hello"}], 2)

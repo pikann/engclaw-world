@@ -86,6 +86,10 @@ released yet; the fake server has a short script instead. Each character's own v
 always read by the system's voice. Either way the game raises or lowers the pitch for children, the old and
 the big.
 
+Each character knows only their own life and work. Ask them about anything else and they send you to
+**Mr. Quill** at the library, who knows the world: its history (told only when you ask) and whom to see
+for what. That is in `data/lore.json`; update its guide when a character or place is added.
+
 To try speaking, open the developer screen with `godot --path . res://src/dev/main.tscn`, then hold
 **V**, speak and release.
 
@@ -129,6 +133,7 @@ godot --headless --path . --export-release Linux build/EngclawWorld.x86_64
 | --- | --- |
 | `data/npcs` | The townsfolk, one file each: their look, what they are doing, where they work or stand, who they are and how they talk, their voice and their tools |
 | `data/sounds.json`, `data/articulation.json` | The 39 sound lessons, and how the mouth and tongue move, written by `bun tools/build_sounds.ts` from Engclaw's |
+| `data/lore.json` | What Mr. Quill knows: the history of the world and a guide to its people and places |
 | `data/looks.json` | What the player can look like, and what each costs |
 | `data/parts.json` | How the character parts are built, and those only the townsfolk wear |
 | `data/crowd.json` | How the guests and stand-ins look |
