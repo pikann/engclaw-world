@@ -19,6 +19,8 @@ var vouchers: Array = Looks.data().vouchers.keys()  # "haircut", "outfit": each 
 var rooms := {}
 var mastered := {}       # lesson id -> the most stars it has been harvested with
 var fish_book := {}      # fish id -> {"count": how many caught, "stars": the best}; kept when the fish is gone
+## The registered idiom spells, oldest first: {"idiom", "meaning", "type", "stat", "animation"}.
+var spells: Array[Dictionary] = []
 var knows_transform := false  # whether the Transform spell has been learned
 var show_mouth := true   # the mouth and tongue are shown until the player hides them
 var _path := ""  # where to save; "" keeps everything in memory
@@ -84,6 +86,9 @@ static func open(path := SAVE) -> Inventory:
 				if not FishRun.fish_of(id).is_empty() and entry is Dictionary and entry.get("count") is float \
 						and entry.get("stars") is float:
 					inventory.fish_book[id] = {"count": maxi(1, int(entry.count)), "stars": clampi(int(entry.stars), 1, 3)}
+		if json.data.get("spells") is Array:
+			for entry: Variant in json.data.spells:
+				inventory._learn(entry)
 		if json.data.get("rooms") is Dictionary:
 			inventory.rooms = _known_rooms(json.data.rooms)
 			if int(json.data.get("version", 1)) < 2:  # its trees and paths were then part of the yard
@@ -221,6 +226,40 @@ func catch_fish(run: FishRun) -> Dictionary:
 	return {"fish": id, "stars": run.stars(), "avg_score": run.average(), "first": first}
 
 
+## The registered spell with this key (see Idioms.key_of), or {}.
+func spell(key: String) -> Dictionary:
+	for one in spells:
+		if Idioms.key_of(one.idiom) == key:
+			return one
+	return {}
+
+
+## Keeps a new spell. False, changing nothing, for an idiom already registered: a spell is never
+## rolled again.
+func add_spell(entry: Dictionary) -> bool:
+	if not _learn(entry):
+		return false
+	_save()
+	changed.emit()
+	return true
+
+
+## Takes a spell as the save or a registration gives it, when it is whole and new.
+func _learn(entry: Variant) -> bool:
+	if not (entry is Dictionary and entry.get("idiom") is String and entry.get("meaning") is String
+			and entry.get("type") is String and entry.get("animation") is String
+			and typeof(entry.get("stat")) in [TYPE_INT, TYPE_FLOAT]):
+		return false
+	var kind := Idioms.type_of(entry.type)
+	var key := Idioms.key_of(entry.idiom)
+	if kind.is_empty() or key == "" or not spell(key).is_empty():
+		return false
+	spells.append({"idiom": entry.idiom, "meaning": entry.meaning, "type": entry.type,
+		"stat": clampi(int(entry.stat), int(kind.min), int(kind.max)),
+		"animation": Idioms.animation(entry.type, entry.animation, key)})
+	return true
+
+
 ## Takes materials away for acorns. False, changing nothing, when there are not that many.
 func sell(material: String, count := 1) -> bool:
 	if Farm.material_price(material) == 0 or count < 1 or how_many(material) < count:
@@ -299,7 +338,7 @@ func _save() -> void:
 		push_warning("Could not save to %s" % _path)
 		return
 	file.store_string(JSON.stringify({"version": 2, "acorns": acorns, "items": _counts, "look": look, "vouchers": vouchers,
-		"rooms": rooms, "mastered": mastered, "fish_book": fish_book,
+		"rooms": rooms, "mastered": mastered, "fish_book": fish_book, "spells": spells,
 		"show_mouth": show_mouth,
 		"knows_transform": knows_transform}, "\t", false))
 	file.close()

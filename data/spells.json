@@ -1,0 +1,134 @@
+{
+	"pass_score": 80,
+	"weak_below": 50,
+	"missed_share": 0.8,
+	"fizzle_share": 0.3,
+	"types": [
+		{
+			"id": "strike",
+			"name": "Strike",
+			"does": "damages a monster",
+			"stat": "damage",
+			"min": 200,
+			"max": 500,
+			"team": false
+		},
+		{
+			"id": "guard",
+			"name": "Guard",
+			"does": "shields you and everyone in your team",
+			"stat": "shield",
+			"min": 150,
+			"max": 400,
+			"team": true
+		},
+		{
+			"id": "support",
+			"name": "Support",
+			"does": "heals you and everyone in your team",
+			"stat": "healing",
+			"min": 150,
+			"max": 400,
+			"team": true
+		},
+		{
+			"id": "tactics",
+			"name": "Tactics",
+			"does": "weakens a monster's next attack",
+			"stat": "weaken",
+			"min": 20,
+			"max": 50,
+			"team": false
+		}
+	],
+	"animations": {
+		"strike": [
+			{
+				"id": "fire_burst",
+				"about": "Flames burst up under the target. For anger, heat, making things worse."
+			},
+			{
+				"id": "hammer",
+				"about": "A great glowing hammer falls. For being exactly right or hitting hard."
+			},
+			{
+				"id": "lightning",
+				"about": "A bolt of lightning strikes. For surprise, speed, sudden news."
+			},
+			{
+				"id": "star_volley",
+				"about": "A volley of sharp stars flies. For boldness, effort, many small hits."
+			},
+			{
+				"id": "wave",
+				"about": "A crashing wave sweeps over. For being overwhelmed, water, storms."
+			}
+		],
+		"guard": [
+			{
+				"id": "stone_wall",
+				"about": "A ring of stones rises. For standing firm, not moving."
+			},
+			{
+				"id": "bubble",
+				"about": "A soft shining bubble closes round. For keeping safe, staying calm."
+			},
+			{
+				"id": "shield",
+				"about": "A knight's shield of light appears. For defending, bravery."
+			},
+			{
+				"id": "vines",
+				"about": "Thick vines weave a screen. For patience, growing, waiting."
+			},
+			{
+				"id": "ice_ring",
+				"about": "A ring of ice crystals turns. For cold, holding back, pausing."
+			}
+		],
+		"support": [
+			{
+				"id": "hearts",
+				"about": "Warm hearts float up. For love, kindness, friendship."
+			},
+			{
+				"id": "healing_rain",
+				"about": "A gentle golden rain falls. For recovery, rest, feeling better."
+			},
+			{
+				"id": "lantern",
+				"about": "Little lanterns circle and glow. For hope, guidance, company."
+			},
+			{
+				"id": "sprout",
+				"about": "Leaves and flowers bloom round their feet. For a new start, growth."
+			},
+			{
+				"id": "feathers",
+				"about": "White feathers drift down. For comfort, ease, lightness."
+			}
+		],
+		"tactics": [
+			{
+				"id": "smoke",
+				"about": "A grey-violet smoke curls round. For secrets, hiding, being unclear."
+			},
+			{
+				"id": "eye",
+				"about": "A watching eye of light opens above. For watching, noticing, care."
+			},
+			{
+				"id": "chains",
+				"about": "Glowing links wrap round. For being stuck, sharing trouble, holding."
+			},
+			{
+				"id": "clock",
+				"about": "Clock hands spin overhead. For time, stopping, the last moment."
+			},
+			{
+				"id": "cards",
+				"about": "Playing cards whirl round. For tricks, plans, taking a chance."
+			}
+		]
+	}
+}

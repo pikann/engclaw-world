@@ -13,6 +13,13 @@ const DOOR_REACH := 0.9
 const TALK_REACH := 1.8
 const PLOT_REACH := 0.75
 const SPOT_REACH := 0.8   # from the step of a fishing place
+const YARD := Vector2(0, 1.0)  # the barracks' training yard: its middle
+const YARD_REACH := 5.6
+const PRACTICE_SPOT := Vector2(-0.9, 0.3)  # where one stands to practise, facing the dummies
+const DUMMY := Vector2(0, -3.2)           # the one the spells are tried on
+const DUMMY_TALL := 1.45
+const PRACTICE_VIEW := {"yaw": 0.0, "pitch": 0.42, "distance": 9.5, "aim": -0.4}  # aim: under the ground, to clear the panel
+const TALK_TURNS: Array[float] = [0.65, -0.65, 1.15, -1.15]  # of the camera from whoever one talks with, out of doors
 ## The view while fishing, from the way the place faces: turned a little, above and behind.
 const FISHING_VIEW := {"turn": -0.75, "pitch": 0.54, "distance": 7.0, "ahead": 1.1}
 const FISHING_TURNS := {"Gus's Hut": 0.75}  # where a wall would be in the way, the other side
@@ -35,6 +42,9 @@ var lesson: LessonScreen  # set while the player is growing a plant
 var planting: PlantPanel  # set while the player is choosing a seed
 var fishing: FishingScreen  # set while the player is fishing
 var spells: SpellBook    # set while the spell book is open
+var practice: PracticeScreen  # set while the player practises spells in the yard
+var spell_card: SpellCard     # set while a spell being learned from Ivy is on show
+var _target := MeshInstance3D.new()  # under whoever a practised spell is for
 ## The characters the Transform spell is on, the player among them: Character -> seconds left.
 var changed := {}
 var casting: CastingScreen
@@ -155,6 +165,9 @@ func _ready() -> void:
 	_mark = mark
 	_mark.visible = false
 	add_child(_mark)
+	_target.mesh = _mark.mesh
+	_target.visible = false
+	add_child(_target)
 	# A new player wakes up at home.
 	go_to(first_area if first_area != "" else ("home" if inventory.is_new else "town"))
 
@@ -173,6 +186,7 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	close_map()
 	close_farm()
 	stop_fishing()
+	stop_practice()
 	close_spells()
 	if area:
 		remove_child(area)
@@ -201,7 +215,7 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 func cannot_cast() -> String:
 	if not inventory.knows_transform:
 		return "not learned"
-	if dialog or bag or map or spells or lesson or planting or fishing or arrange or card:
+	if dialog or bag or map or spells or lesson or planting or fishing or practice or arrange or card:
 		return "busy"
 	return ""
 
@@ -412,9 +426,9 @@ func talk_to(person: Dictionary) -> void:
 		"yaw": _yaw, "pitch": _pitch, "distance": _distance}
 	character.rotation.y = atan2(-away.x, -away.y)  # they turn to the player
 	if area_name in OPEN_AIR:  # out in the open the camera comes in, over the player's shoulder
-		_yaw = wrapf(character.rotation.y + 0.65, -PI, PI)
 		_pitch = 0.25
 		_distance = 5.5
+		_yaw = _talk_yaw(character, _distance * cos(_pitch))
 	_shop = npc.shop
 	_give_tools(npc)
 	dialog = Dialog.new(Conversation.new(api, npc))
@@ -427,11 +441,40 @@ func talk_to(person: Dictionary) -> void:
 	_taskbar.visible = false
 
 
+## Over the player's shoulder, or, where something would stand in the way, from further round.
+func _talk_yaw(character: Character, out: float) -> float:
+	var at := Vector2(character.position.x, character.position.z)
+	for turn in TALK_TURNS:
+		var yaw := wrapf(character.rotation.y + turn, -PI, PI)
+		var camera := at + Vector2(sin(yaw), cos(yaw)) * out
+		# Nor from over higher ground, whose bushes and walls would be all there was to see.
+		var clear := area.floor_height(camera) - character.position.y < 0.6
+		for post in area.posts:
+			var foot := Vector2(post.x, post.y)
+			clear = clear and Geometry2D.get_closest_point_to_segment(foot, at, camera).distance_to(foot) > post.z
+		if clear:
+			return yaw
+	return wrapf(character.rotation.y + TALK_TURNS[0], -PI, PI)
+
+
 ## A character can do what the tools in their data name. What a tool does is the game's: it fixes the
 ## prices and asks the player, whoever the character is.
 func _give_tools(npc: Npc) -> void:
 	var shop := Shop.open(npc.shop) if npc.has_tool("get_menu") or npc.has_tool("sell_item") else null
+	var registration := Registration.new(inventory, func() -> Dictionary:
+		return {"take": dialog.conversation.take_id, "text": dialog.conversation.heard} if dialog else {"take": "", "text": ""})
 	var can := {
+		# Lambdas, which keep the registration alive for as long as the character can be asked.
+		"check_idiom": func(arguments: Dictionary) -> Dictionary:
+			var answer := registration.check(arguments)
+			if answer.ok and dialog:
+				_offer_spell({"idiom": answer.idiom, "meaning": answer.meaning, "type": answer.type})
+			return answer,
+		"register_spell": func(arguments: Dictionary) -> Dictionary:
+			var answer := registration.register(arguments)
+			if answer.registered and dialog:
+				_show_new_spell(inventory.spell(Idioms.key_of(answer.idiom)))
+			return answer,
 		"get_menu": func(_arguments: Dictionary) -> Dictionary: return shop.menu(),
 		"sell_item": func(arguments: Dictionary) -> Dictionary:
 			return await shop.sell(str(arguments.get("item", "")), inventory, ask_to_buy),
@@ -558,6 +601,7 @@ func _end_talk() -> void:
 	if dialog == null:
 		return
 	dialog.conversation.leave()
+	_close_spell_card()
 	if _listener.is_empty():  # a call: there is nobody standing there
 		if card:
 			card.answer(false)
@@ -587,7 +631,7 @@ func toggle_bag() -> void:
 	if bag:
 		close_bag()
 		return
-	if dialog or lesson or planting or fishing:
+	if dialog or lesson or planting or fishing or practice:
 		return
 	close_map()
 	close_spells()
@@ -612,7 +656,7 @@ func toggle_map() -> void:
 	if map:
 		close_map()
 		return
-	if dialog or lesson or planting or fishing:
+	if dialog or lesson or planting or fishing or practice:
 		return
 	close_bag()
 	close_spells()
@@ -648,7 +692,7 @@ func toggle_spells() -> void:
 	if spells:
 		close_spells()
 		return
-	if dialog or lesson or planting or fishing or arrange:
+	if dialog or lesson or planting or fishing or practice or arrange:
 		return
 	close_bag()
 	close_map()
@@ -659,6 +703,95 @@ func toggle_spells() -> void:
 	_purse.visible = false  # the book covers its corner
 	if seat < 0:
 		player.play("Idle")
+
+
+## The yard's open ground, where idiom spells are practised.
+func in_yard() -> bool:
+	return area_name == "barracks" and seat < 0 \
+		and Vector2(player.position.x, player.position.z).distance_to(YARD) < YARD_REACH
+
+
+## E in the training yard: the player faces the dummies, and picks a spell.
+func start_practice() -> void:
+	change_back(player)
+	close_bag()
+	close_map()
+	close_spells()
+	player.position = _on_floor(PRACTICE_SPOT)
+	player.rotation.y = atan2(DUMMY.x - PRACTICE_SPOT.x, DUMMY.y - PRACTICE_SPOT.y)
+	player.play("Idle")
+	_before = {"yaw": _yaw, "pitch": _pitch, "distance": _distance}
+	_yaw = PRACTICE_VIEW.yaw
+	_pitch = PRACTICE_VIEW.pitch
+	_distance = PRACTICE_VIEW.distance
+	practice = PracticeScreen.new(inventory, api)
+	practice.closed.connect(stop_practice)
+	practice.aimed.connect(_aim_practice)
+	practice.cast.connect(_cast_practice)
+	add_child(practice)
+	_taskbar.visible = false
+
+
+func stop_practice() -> void:
+	if practice == null:
+		return
+	get_tree().call_group(SpellFx.GROUP, "queue_free")
+	remove_child(practice)
+	practice.queue_free()
+	practice = null
+	_target.visible = false
+	_yaw = _before.yaw
+	_pitch = _before.pitch
+	_distance = _before.distance
+	_taskbar.visible = true
+
+
+## Puts the ring under whoever the picked spell is for.
+func _aim_practice(team: bool) -> void:
+	_target.position = (player.position if team else _on_floor(DUMMY)) + Vector3(0, 0.02, 0)
+	_target.visible = true
+
+
+## A practised spell takes effect: on the player for a team's spell, else on the dummy, with what it
+## gave rising from there.
+func _cast_practice(spell: Dictionary, power: int, fizzled: bool) -> void:
+	var team := Idioms.for_team(spell.type)
+	var at := player.position if team else _on_floor(DUMMY)
+	var tall := player.height() if team else DUMMY_TALL
+	get_tree().call_group(SpellFx.GROUP, "queue_free")
+	# A blow such as the star volley flies in from the caster; a spell on oneself has nowhere to come from.
+	IdiomFx.play(self, spell.animation, at, tall, player.position if not team else at, fizzled)
+	var amount := SpellCard.number(spell.type, power)
+	SpellFx.number(self, "+" + amount if spell.type == "support" else amount, SpellCard.COLOURS[spell.type].lightened(0.45),
+		at + Vector3(0, tall, 0) + _camera.global_basis.x * 0.75, 0.6 if fizzled else 1.0)
+
+
+## While the spell is not yet theirs, Ivy's check shows it at the side.
+func _offer_spell(offer: Dictionary) -> void:
+	_close_spell_card()
+	spell_card = SpellCard.new(offer, false)
+	add_child(spell_card)
+
+
+## The new spell, with the strength the game rolled for it.
+func _show_new_spell(spell: Dictionary) -> void:
+	_close_spell_card()
+	spell_card = SpellCard.new(spell, true)
+	spell_card.closed.connect(_close_spell_card)
+	spell_card.book_asked.connect(func() -> void:
+		_end_talk()
+		toggle_spells()
+		spells.spell = Idioms.key_of(spell.idiom)
+		spells.turn_to("Idioms"))
+	add_child(spell_card)
+
+
+func _close_spell_card() -> void:
+	if spell_card == null:
+		return
+	remove_child(spell_card)
+	spell_card.queue_free()
+	spell_card = null
 
 
 func close_spells() -> void:
@@ -717,7 +850,7 @@ func stop_fishing() -> void:
 
 ## The Home button: in front of the player's own door.
 func go_home() -> void:
-	if dialog == null and lesson == null and planting == null and fishing == null:
+	if dialog == null and lesson == null and planting == null and fishing == null and practice == null:
 		go_to("yard", YardArea.AT_DOOR, 0.0)
 
 
@@ -1124,7 +1257,7 @@ func _draw_plot_tag() -> void:
 
 ## The E key: talk, stand up, use a door, plant or grow, or sit down.
 func use() -> void:
-	if dialog or bag or map or spells or arrange or lesson or planting or fishing:
+	if dialog or bag or map or spells or arrange or lesson or planting or fishing or practice:
 		return
 	if not nearby_npc().is_empty():
 		talk_to(nearby_npc())
@@ -1143,6 +1276,9 @@ func use() -> void:
 	var place := nearby_spot()
 	if place >= 0:
 		start_fishing(place)
+		return
+	if in_yard():
+		start_practice()
 		return
 	var i := nearby_seat()
 	if i < 0:
@@ -1172,17 +1308,18 @@ func _process(delta: float) -> void:
 		_pan += Vector2(x, z).rotated(-_yaw) * 5.0 * delta
 		_pan = _pan.clamp(Vector2(-9, -9), Vector2(9, 9)) if area_name == "yard" else _pan.clamp(Vector2(-3, -2.5), Vector2(3, 2.5))
 	elif dialog == null and bag == null and map == null and spells == null and lesson == null and planting == null \
-			and fishing == null:
+			and fishing == null and practice == null:
 		# the player stands still while a screen is open
 		walk(Vector2(x, z).rotated(-_yaw), _key(KEY_SHIFT), delta)  # relative to the camera
 	_ring.position = player.position + Vector3(0, 0.015, 0)
-	_ring.visible = seat < 0 and arrange == null
+	_ring.visible = seat < 0 and arrange == null and not (practice and _target.visible
+		and _target.position.distance_to(_ring.position) < 0.1)
 	_arrange_button.visible = area.furnishings != null and arrange == null and dialog == null and bag == null \
 		and map == null and spells == null and lesson == null and planting == null
 	var door := nearby_door()
 	var person := nearby_npc()
 	_hint.visible = dialog == null and bag == null and map == null and spells == null and lesson == null \
-		and planting == null and fishing == null
+		and planting == null and fishing == null and practice == null
 	if arrange:
 		_hint.text = "R: turn   X: put away   Esc: let go" if not holding.is_empty() else "Click: pick up   F: done"
 	elif not person.is_empty():
@@ -1195,6 +1332,8 @@ func _process(delta: float) -> void:
 		_hint.text = "E: grow" if area.furnishings.pieces()[nearby_plot()].has("crop") else "E: plant a seed"
 	elif nearby_spot() >= 0:
 		_hint.text = "E: fish here — " + String(area.spots[nearby_spot()].name)
+	elif in_yard():
+		_hint.text = "E: practise spells"
 	elif nearby_seat() >= 0:
 		_hint.text = "E: sit down"
 	else:
@@ -1213,6 +1352,8 @@ func _process(delta: float) -> void:
 	elif fishing:  # out over the water, where the float is
 		goal = player.position + Vector3(sin(player.rotation.y), 0, cos(player.rotation.y)) * FISHING_VIEW.ahead \
 			+ Vector3(0, -0.2, 0)
+	elif practice:  # between the player and the dummy, above the panel
+		goal = player.position.lerp(_on_floor(DUMMY), 0.5) + Vector3(0, PRACTICE_VIEW.aim, 0)
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
 	var wanted := area.sight_pitch(_look_at, player.position + Vector3(0, 0.35, 0), _yaw, _pitch, _zoom) - _pitch
 	_lift = lerpf(_lift, wanted, 1.0 - exp(-5.0 * delta))

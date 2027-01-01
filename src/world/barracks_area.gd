@@ -7,6 +7,8 @@ extends IslandArea
 const SCENE := preload("res://assets/barracks/barracks.glb")
 const LAYOUT := "res://assets/barracks/layout.json"
 const FORGE_DOOR := Vector2(11.1, 10.35)  # before the door of the blue-roofed house by the lean-to
+const LAMP_ROOM := 0.9    # how near the camera's line a lamp hides who is there
+const CROWN_ROOM := 1.7   # and a full-grown tree
 
 
 ## The town fountain's floating crystal, on its own over the spell circle's pedestal.
@@ -36,6 +38,9 @@ func _ready() -> void:
 	_height = layout.terrace.h
 	_dais = layout.dais
 	_stand(barracks, layout.models)
+	for model: Array in layout.models:  # [name, x, y, z, turn, scale, building]
+		if String(model[0]).ends_with("tree") or String(model[0]).ends_with("pine"):
+			posts.append(Vector3(model[1], model[3], CROWN_ROOM * float(model[5])))
 	add_buildings(barracks, layout.buildings, "cut_%d")
 	_strew(layout.strewn)
 	_light_the_hearth(_point(layout.smoke), 0)
@@ -47,6 +52,7 @@ func _ready() -> void:
 	daylight = Daylight.new()
 	for at: Array in layout.lamps:
 		daylight.add_lamp(_point(at), Color("ffb35c"), 4.0, 0.0, 1.5)
+		posts.append(Vector3(at[0], at[2], LAMP_ROOM))
 	_float_crystal()
 	add_child(daylight)
 	add_townsfolk("barracks")

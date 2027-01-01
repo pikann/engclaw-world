@@ -12,6 +12,7 @@ var room: Array = [0, 0, 0, 0]
 var rim := PackedVector2Array()  # the edge of ground that is not a rectangle, if the area has one
 var holes: Array = []  # PackedVector2Arrays round places nobody can go, such as a stream
 var seats: Array = []    # [x, z, facing, height]
+var posts: Array[Vector3] = []  # (x, z, room) of lamps and trees, that can stand in the way of a talk
 var daylight: Daylight   # set by the areas that furniture can stand in
 var furnishings: Furnishings  # the player's furniture, at home and in the yard
 var taken := {}          # seat index -> true

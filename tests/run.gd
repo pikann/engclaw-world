@@ -88,9 +88,13 @@ func _run() -> void:
 	await _academy_visit()
 	await _barracks_visit()
 	_fishing()
+	_idiom_spells()
+	_registering()
 	await _transforming()
 	await _casting_screen()
 	await _fishing_screens()
+	await _spell_screens()
+	await _spell_effects()
 	await _growing()
 	await _feeding_back()
 
@@ -1992,6 +1996,14 @@ func _barracks_visit() -> void:
 	var step: float = barracks.floor_height(Vector2(0, -7.6))
 	check("with a stair up to it", step > 0.3 and step < 1.2)
 	check("the spell circle steps up to its pedestal", barracks.floor_height(Vector2(-13, -6.5)) > 0.4)
+	for person: Dictionary in barracks.people:
+		if person.name == "Ivy":
+			world.talk_to(person)
+	var ivy: Npc = world.dialog.conversation.npc
+	var checked: Dictionary = await ivy.run_tool("check_idiom", {"idiom": "break the ice", "type": "support"})
+	check("talking with Ivy, the game answers her spell tools", checked.get("ok") == true
+		and not (await ivy.run_tool("register_spell", {"idiom": "break the ice", "type": "support"})).registered)
+	world._end_talk()
 	await _forge_visit(world)
 	barracks = world.area
 	world.player.position = Vector3(barracks.doors[0].at.x, 0, barracks.doors[0].at.y)
@@ -2597,6 +2609,189 @@ func _farming() -> void:
 
 
 ## The whole loop in the game: plant, listen, say, harvest, and the seed counter.
+## Learning from Ivy, the spell book's Idioms chapter and practice in the barracks yard.
+func _spell_screens() -> void:
+	var fake := FakeEngclaw.new()
+	root.add_child(fake)
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "barracks"
+	root.add_child(world)
+	world.api.open(fake.start(), fake.token)
+	var inv: Inventory = world.inventory
+	var settle := func(done: Callable) -> void:
+		for i in 600:
+			if done.call():
+				return
+			await process_frame
+	var key := func(code: Key, pressed := true) -> void:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		for i in 3:
+			await process_frame
+	await process_frame
+
+	await key.call(KEY_B)
+	var book: SpellBook = world.spells
+	await _tap(book.find_child("mark_Idioms", true, false))
+	check("the Idioms tab opens its chapter, empty at first", book.chapter == "Idioms"
+		and book.find_child("none", true, false) != null and book.find_child("talk", true, false) == null)
+	await _tap(book.find_child("mark_Fish", true, false))
+	check("and Fish goes back", book.chapter == "Fish" and book.find_child("line0", true, false) == null
+		and book.find_child("count", true, false).text == "0 of 8")
+	await key.call(KEY_ESCAPE)
+
+	world.player.position = world._on_floor(world.YARD + Vector2(0, 1.5))
+	await process_frame
+	await process_frame
+	check("the training yard offers practice", world.in_yard() and world._hint.text == "E: practise spells")
+	await key.call(KEY_E)
+	check("with no spell yet, it says where to get one", world.practice != null
+		and world.practice.find_child("none", true, false) != null)
+	await key.call(KEY_ESCAPE)
+
+	# Learning one from Ivy: the tools show the cards.
+	for person: Dictionary in world.area.people:
+		if person.name == "Ivy":
+			world.player.position = world._on_floor(person.at + Vector2(0.8, 0.8))
+			world.talk_to(person)
+	var ivy: Npc = world.dialog.conversation.npc
+	await ivy.run_tool("check_idiom", {"idiom": "break the ice", "type": "support", "meaning": "help people start talking"})
+	check("an idiom Ivy takes shows at the side, not yet the player's", world.spell_card != null
+		and not world.spell_card.learned and world.spell_card.find_child("idiom", true, false).text == "break the ice")
+	check("and the card says what is still to do", "sentence" in world.spell_card.find_child("next", true, false).text)
+	world.dialog.conversation.take_id = "own"
+	world.dialog.conversation.heard = "I told a joke to break the ice at work."
+	await ivy.run_tool("register_spell", {"idiom": "break the ice", "type": "support",
+		"meaning": "help people start talking", "animation": "lantern"})
+	await process_frame
+	var learned: SpellCard = world.spell_card
+	check("registering shows the new spell and the strength rolled", inv.spells.size() == 1 and learned != null
+		and learned.learned and learned.find_child("stat", true, false).text == str(inv.spells[0].stat))
+	await key.call(KEY_B)
+	check("B goes from the card to the spell in the book", world.dialog == null and world.spell_card == null
+		and world.spells != null and world.spells.chapter == "Idioms"
+		and world.spells.find_child("name", true, false).text == "break the ice")
+	book = world.spells
+	fake.score = 82
+	fake.heard = "Break the ice."
+	await key.call(KEY_V)
+	await key.call(KEY_V, false)
+	await settle.call(func() -> bool: return world.spells.recorder.busy == "")
+	await process_frame
+	check("it is practised in the book", "Well said!" in book.find_child("tried", true, false).text)
+	await key.call(KEY_ESCAPE)
+
+	inv.add_spell({"idiom": "hit the nail on the head", "meaning": "be exactly right", "type": "strike", "stat": 342,
+		"animation": "hammer"})
+	world.player.position = world._on_floor(world.YARD + Vector2(0, 1.5))
+	var view: float = world._yaw
+	world.start_practice()
+	await process_frame
+	var screen: PracticeScreen = world.practice
+	check("practice puts the ring under whom the spell is for", screen.spell().idiom == "break the ice"
+		and world._target.visible and world._target.position.distance_to(world.player.position) < 0.1
+		and not world._taskbar.visible)
+	var say := func() -> void:
+		await key.call(KEY_V)
+		await key.call(KEY_V, false)
+		await settle.call(func() -> bool: return world.practice.recorder.busy == "")
+		await process_frame
+	var numbers := func() -> Array: return world.get_children().filter(
+		func(node: Node) -> bool: return node is Label3D and not node.is_queued_for_deletion())
+	var effects := func() -> Array: return world.get_children().filter(
+		func(node: Node) -> bool: return node is IdiomFx and not node.is_queued_for_deletion())
+	fake.score = 91
+	fake.heard = "break the ice"
+	await say.call()
+	var stat: int = inv.spells[0].stat
+	check("a Support spell said well heals the player in full", screen.last.power == stat
+		and screen.find_child("on", true, false) != null and numbers.call().size() == 1
+		and numbers.call()[0].text == "+%d" % stat
+		and absf(numbers.call()[0].position.x - world.player.position.x) < 1.0)
+	check("and its animation plays on them", effects.call().size() == 1
+		and effects.call()[0].position.distance_to(world.player.position) < 0.1
+		and effects.call()[0].scale == Vector3.ONE)
+	await key.call(KEY_2)
+	check("another spell, aimed at a dummy", screen.picked == 1 and screen.last.is_empty()
+		and world._target.position.distance_to(world.player.position) > 2.0)
+	fake.score = 38
+	fake.heard = "hit the neck on the head"
+	await say.call()
+	check("a weak try fizzles and says what was heard", screen.last.fizzled and screen.last.power == 103
+		and "fizzled" in screen.find_child("note", true, false).text
+		and "neck" in screen.find_child("heard", true, false).text
+		and numbers.call().size() == 1 and numbers.call()[0].text == "103")
+	check("with a small animation on the dummy", effects.call().size() == 1
+		and effects.call()[0].position.distance_to(world.player.position) > 2.0
+		and is_equal_approx(effects.call()[0].scale.x, IdiomFx.FIZZLED))
+	fake.score = 88
+	fake.heard = "hit the head"
+	await say.call()
+	check("a word left out is named", screen.last.power == 274 and "nail" in screen.find_child("note", true, false).text)
+	await key.call(KEY_P)
+	await key.call(KEY_R)
+	await settle.call(func() -> bool: return fake.last_spoken.get("text", "") == "hit the nail on the head")
+	check("it can be heard", fake.last_spoken.text == "hit the nail on the head")
+	var at: Vector3 = world.player.position
+	await key.call(KEY_W)
+	check("the player stands still while practising", world.player.position == at)
+	await key.call(KEY_W, false)
+	await key.call(KEY_ESCAPE)
+	check("Esc ends practice and gives the view back", world.practice == null and world._taskbar.visible
+		and not world._target.visible and world._yaw == view)
+	world.queue_free()
+	fake.queue_free()
+	await process_frame
+
+
+## Every animation a spell can have draws something, runs from start to end and fades out.
+func _spell_effects() -> void:
+	var named: Array = []
+	for type: String in ["strike", "guard", "support", "tactics"]:
+		named.append_array(Idioms.animations(type).map(func(one: Dictionary) -> String: return one.id))
+	check("each animation in the data has its effect", named.size() == 20 and named.size() == IdiomFx.ALL.size()
+		and named.all(func(id: String) -> bool: return id in IdiomFx.ALL))
+	var blank: Array = []
+	var left: Array = []
+	for id: String in IdiomFx.ALL:
+		var fx := IdiomFx.make(root, id, Vector3.ZERO, 1.45, Vector3(0, 0, 3))
+		var parts := fx.find_children("*", "GeometryInstance3D", true, false)
+		if parts.is_empty():
+			blank.append(id)
+		for i in 11:
+			fx.at_time(i / 10.0)
+		for part: GeometryInstance3D in parts:
+			var material := part.material_override
+			var solid: float = material.albedo_color.a if material is StandardMaterial3D \
+				else float((material as ShaderMaterial).get_shader_parameter("fade"))
+			if solid > 0.01 and id not in left:
+				left.append(id)
+		fx.queue_free()
+	check("all of them draw something %s" % [blank], blank.is_empty())
+	check("and have faded out at the end %s" % [left], left.is_empty())
+	var gone := IdiomFx.play(root, "hammer", Vector3.ZERO, 1.45, Vector3(0, 0, 3))
+	var ref: WeakRef = weakref(gone)
+	await create_timer(IdiomFx.SECONDS + 0.4).timeout
+	check("an effect takes itself away", ref.get_ref() == null)
+	await process_frame
+
+
+## Clicks the middle of a control.
+func _tap(control: Control) -> void:
+	var at := control.get_global_rect().get_center()  # the click may replace the node
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = pressed
+		click.position = root.get_final_transform() * at
+		Input.parse_input_event(click)
+		for i in 3:
+			await process_frame
+
+
 func _growing() -> void:
 	var fake := FakeEngclaw.new()
 	root.add_child(fake)
@@ -2866,3 +3061,79 @@ func _feeding_back() -> void:
 	fake.queue_free()
 	api.queue_free()
 	await process_frame
+
+
+func _idiom_spells() -> void:
+	check("forms of an idiom are one", Idioms.key_of("Spill the beans") == Idioms.key_of("spilled the beans")
+		and Idioms.key_of("spill the beans") == Idioms.key_of("Spilling the beans."))
+	check("whoever's it is", Idioms.key_of("have someone's back") == Idioms.key_of("have my back"))
+	check("irregular forms too", Idioms.key_of("break the ice") == Idioms.key_of("broke the ice")
+		and Idioms.key_of("lie low") == Idioms.key_of("lying low"))
+	check("and different idioms are not", Idioms.key_of("break the ice") != Idioms.key_of("break a leg"))
+	check("a sentence of one's own", Idioms.used_in("break the ice", "I told a joke to break the ice.")
+		and Idioms.used_in("spill the beans", "Tom spilled all the beans yesterday"))
+	check("the idiom alone is not", not Idioms.used_in("break the ice", "break the ice")
+		and not Idioms.used_in("break the ice", "I like ice cream a lot"))
+	var random := RandomNumberGenerator.new()
+	random.seed = 7
+	var inside := true
+	for type: Dictionary in Idioms.rules().types:
+		for i in 200:
+			var stat := Idioms.roll(type.id, random)
+			inside = inside and stat >= int(type.min) and stat <= int(type.max)
+	check("a stat is rolled inside its range", inside)
+	var line := "spill the beans"
+	check("80 and above gives it all", Idioms.power(line, 342, 80, "Spill the beans.") == 342)
+	check("a missed word takes a fifth", Idioms.power(line, 342, 91, "spill the") == 274)
+	check("a middling score gives that share", Idioms.power(line, 342, 50, line) == 171
+		and Idioms.power(line, 342, 79, line) == 270)
+	check("below 50 it fizzles", Idioms.power(line, 342, 49, line) == 103 and Idioms.fizzled(49)
+		and not Idioms.fizzled(50))
+	check("each type has animations to choose from", Idioms.rules().types.all(func(type: Dictionary) -> bool:
+		return Idioms.animations(type.id).size() >= 5))
+	check("guard and support are for the whole team", Idioms.for_team("guard") and Idioms.for_team("support"))
+	check("strike and tactics are for a monster", not Idioms.for_team("strike") and not Idioms.for_team("tactics"))
+	var fallback := Idioms.animation("guard", "no_such", "x")
+	check("an unknown animation falls back to one of the type",
+		Idioms.animations("guard").any(func(one: Dictionary) -> bool: return one.id == fallback))
+
+	var path := "user://test_spells.json"
+	DirAccess.remove_absolute(path)
+	var inventory := Inventory.open(path)
+	var spell := {"idiom": "spill the beans", "meaning": "tell a secret", "type": "tactics", "stat": 30,
+		"animation": "cards"}
+	check("a spell is kept", inventory.add_spell(spell) and inventory.spells.size() == 1)
+	check("and never rolled again", not inventory.add_spell(spell.merged({"idiom": "spilled the beans", "stat": 50}, true)))
+	check("the save keeps it", Inventory.open(path).spells == inventory.spells)
+	DirAccess.remove_absolute(path)
+
+
+## Ivy's two tools, as the game answers them.
+func _registering() -> void:
+	var inventory := Inventory.open("")
+	var said := {"take": "1", "text": "I want to learn let the cat out of the bag"}
+	var desk := Registration.new(inventory, func() -> Dictionary: return said)
+	var asked := {"idiom": "Let the cat out of the bag", "type": "tactics", "meaning": "tell a secret",
+		"animation": "smoke"}
+	check("registering needs the check first", not desk.register(asked).registered)
+	check("one word is no idiom", not desk.check({"idiom": "cat", "type": "tactics"}).ok)
+	check("nor a type there is not", not desk.check({"idiom": "break the ice", "type": "fire"}).ok)
+	var checked := desk.check(asked)
+	check("a new idiom gets its type's animations", checked.ok and checked.animations == Idioms.animations("tactics"))
+	check("the sentence comes after the check", not desk.register(asked).registered)
+	said.take = "2"
+	said.text = "let the cat out of the bag"
+	check("the idiom alone will not do", not desk.register(asked).registered and inventory.spells.is_empty())
+	said.take = "3"
+	said.text = "Sam let the cat out of the bag about the party"
+	check("asking about it again is allowed", desk.check(asked).ok)
+	var done := desk.register(asked.merged({"stat": 9999}))
+	var kind := Idioms.type_of("tactics")
+	check("then it is registered, with the game's own stat", done.registered and inventory.spells.size() == 1
+		and inventory.spells[0].stat >= int(kind.min) and inventory.spells[0].stat <= int(kind.max)
+		and inventory.spells[0].animation == "smoke")
+	check("and not twice", not desk.check(asked).ok and not desk.register(asked).registered)
+	var ivy := Npc.load_file("res://data/npcs/ivy.json")
+	check("Ivy can check and register", ivy.has_tool("check_idiom") and ivy.has_tool("register_spell"))
+	check("and what she is told fits the chat's limits", ivy.role.length() < 6000
+		and ivy.tools.all(func(tool: Dictionary) -> bool: return tool.description.length() <= 1000))

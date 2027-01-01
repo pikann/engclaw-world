@@ -92,6 +92,32 @@ static func puff(parent: Node, at: Vector3, tall: float) -> SpellFx:
 	return fx
 
 
+## A number that rises from `at` and fades: what a spell gave.
+static func number(parent: Node, text: String, colour: Color, at: Vector3, size := 1.0) -> Label3D:
+	var label := Label3D.new()
+	label.text = text
+	label.font = Style.font()
+	label.font_size = 96
+	label.outline_size = 28
+	label.outline_modulate = Style.INK
+	label.modulate = colour
+	label.pixel_size = 0.004 * size
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.render_priority = 11
+	label.outline_render_priority = 10
+	label.position = at
+	label.add_to_group(GROUP)
+	parent.add_child(label)
+	var tween := label.create_tween()
+	tween.tween_property(label, "position:y", at.y + 0.3, 0.4).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(1.8)
+	tween.tween_property(label, "modulate:a", 0.0, 0.3)
+	tween.parallel().tween_property(label, "outline_modulate:a", 0.0, 0.3)
+	tween.tween_callback(label.queue_free)
+	return label
+
+
 static func _new(parent: Node, at: Vector3) -> SpellFx:
 	var fx := SpellFx.new()
 	fx.position = at
