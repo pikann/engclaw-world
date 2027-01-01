@@ -150,23 +150,24 @@
 		}
 	],
 	"palette": [
-		{"id": "white", "name": "White", "swatch": "f7f3ea"},
+		{"id": "white", "name": "White", "swatch": "f7f3ea", "glow": "eef2ff"},
 		{"id": "grey", "name": "Grey", "swatch": "8d8d96"},
 		{"id": "black", "name": "Black", "swatch": "33303a"},
 		{"id": "brown", "name": "Brown", "swatch": "8a5a38"},
 		{"id": "beige", "name": "Beige", "swatch": "cdab74"},
-		{"id": "red", "name": "Red", "swatch": "c8403c"},
+		{"id": "red", "name": "Red", "swatch": "c8403c", "glow": "ff4a3d"},
 		{"id": "coral", "name": "Coral", "swatch": "ee7f6c"},
-		{"id": "orange", "name": "Orange", "swatch": "ec8a35"},
-		{"id": "yellow", "name": "Yellow", "swatch": "f0c44a"},
-		{"id": "green", "name": "Green", "swatch": "55934c"},
+		{"id": "orange", "name": "Orange", "swatch": "ec8a35", "glow": "ff9b26"},
+		{"id": "yellow", "name": "Yellow", "swatch": "f0c44a", "glow": "ffd83a"},
+		{"id": "green", "name": "Green", "swatch": "55934c", "glow": "62e05c"},
 		{"id": "mint", "name": "Mint", "swatch": "8cc7a1"},
-		{"id": "teal", "name": "Teal", "swatch": "3f8f8a"},
-		{"id": "sky", "name": "Sky blue", "swatch": "7fb0da"},
+		{"id": "teal", "name": "Teal", "swatch": "3f8f8a", "glow": "30d8c0"},
+		{"id": "sky", "name": "Sky blue", "swatch": "7fb0da", "glow": "4fc3ff"},
 		{"id": "navy", "name": "Navy", "swatch": "33446a"},
-		{"id": "purple", "name": "Purple", "swatch": "7d5aa6"},
-		{"id": "pink", "name": "Pink", "swatch": "e58aa6"}
+		{"id": "purple", "name": "Purple", "swatch": "7d5aa6", "glow": "b478ff"},
+		{"id": "pink", "name": "Pink", "swatch": "e58aa6", "glow": "ff75bd"}
 	],
+	"glows": ["red", "orange", "yellow", "green", "teal", "sky", "purple", "pink", "white"],
 	"hands": [
 		{"id": "none", "name": "Empty hands", "price": 0},
 		{
@@ -231,6 +232,14 @@
 			"name": "Umbrella",
 			"price": 90,
 			"parts": [{"id": "canopy", "name": "Canopy", "colour": "yellow", "paints": ["f2c44a", "d9a838"], "tints": {"f7d266": 0.2, "8a6a2a": -0.45}}]
-		}
+		},
+		{"id": "wand", "name": "Wand", "price": 50, "shop": "forge", "parts": [{"id": "runes", "name": "Runes", "colour": "orange", "glows": true, "paints": ["gem_rune"]}]},
+		{"id": "sword", "name": "Sword", "price": 120, "shop": "forge", "parts": [{"id": "runes", "name": "Runes", "colour": "orange", "glows": true, "paints": ["gem_rune"]}]},
+		{"id": "bow", "name": "Bow", "price": 140, "shop": "forge", "parts": [{"id": "runes", "name": "Runes", "colour": "orange", "glows": true, "paints": ["gem_rune"]}]},
+		{"id": "spell_book", "name": "Spell book", "price": 160, "shop": "forge", "parts": [{"id": "runes", "name": "Runes", "colour": "orange", "glows": true, "paints": ["gem_rune"]}]},
+		{"id": "staff", "name": "Staff", "price": 180, "shop": "forge", "parts": [{"id": "runes", "name": "Runes", "colour": "orange", "glows": true, "paints": ["gem_rune"]}, {"id": "crystal", "name": "Crystal", "colour": "orange", "glows": true, "paints": ["gem_ember"], "tints": {"gem_core": 0.55}}]},
+		{"id": "crystal_ball", "name": "Crystal ball", "price": 220, "shop": "forge", "parts": [{"id": "runes", "name": "Runes", "colour": "orange", "glows": true, "paints": ["gem_rune"]}, {"id": "crystal", "name": "Crystal", "colour": "orange", "glows": true, "paints": ["gem_orb"], "tints": {"gem_core": 0.55}}]},
+		{"id": "war_hammer", "name": "War hammer", "price": 260, "shop": "forge", "parts": [{"id": "runes", "name": "Runes", "colour": "orange", "glows": true, "paints": ["gem_rune"]}]},
+		{"id": "blunderbuss", "name": "Shotgun", "price": 300, "shop": "forge", "parts": [{"id": "runes", "name": "Runes", "colour": "orange", "glows": true, "paints": ["gem_rune"]}]}
 	]
 }

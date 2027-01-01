@@ -86,6 +86,7 @@ func _run() -> void:
 	await _farm_visit()
 	await _waterfall_visit()
 	await _academy_visit()
+	await _barracks_visit()
 	_fishing()
 	await _transforming()
 	await _casting_screen()
@@ -716,10 +717,12 @@ func _looks() -> void:
 	_faces()
 	_skins()
 	check("there are sixteen colours to dye clothes", Looks.data().palette.size() == 16)
-	var held_model: Node = Character.THINGS_MODEL.instantiate()
-	var things: Array = held_model.find_children("*", "MeshInstance3D", true, false).map(
-		func(mesh: Node) -> String: return String(mesh.name))
-	held_model.free()
+	var things: Array = []
+	for model: PackedScene in [Character.THINGS_MODEL, Character.WEAPONS_MODEL]:
+		var made := model.instantiate()
+		things.append_array(made.find_children("*", "MeshInstance3D", true, false).map(
+			func(mesh: Node) -> String: return String(mesh.name)))
+		made.free()
 	check("every thing to hold has its model", Looks.data().hands.all(
 		func(thing: Dictionary) -> bool: return thing.id == "none" or thing.id in things))
 
@@ -732,15 +735,19 @@ func _looks() -> void:
 				if material not in painted:
 					unpainted.append(outfit.id + "/" + part.id + "/" + material)
 	check("every part's colour is on the model: %s" % [unpainted], unpainted.is_empty())
-	held_model = Character.THINGS_MODEL.instantiate()
+	var held_model := Character.THINGS_MODEL.instantiate()
+	var weapon_model := Character.WEAPONS_MODEL.instantiate()
 	for thing: Dictionary in Looks.data().hands:
 		var mesh: MeshInstance3D = held_model.find_child(thing.id, true, false)
+		if mesh == null:
+			mesh = weapon_model.find_child(thing.id, true, false)
 		for part: Dictionary in thing.get("parts", []):
 			var materials := range(mesh.mesh.get_surface_count()).map(func(s: int) -> String:
 				return mesh.mesh.surface_get_material(s).resource_name.get_slice(".", 0))
 			check("the %s of the %s is on its model" % [part.id, thing.id],
 				(part.paints + part.get("tints", {}).keys()).all(func(m: String) -> bool: return m in materials))
 	held_model.free()
+	weapon_model.free()
 	var dyed := Looks.start().merged({"outfit": "hoodie", "dyes": {"hoodie": {"hoodie": "purple"}}}, true)
 	check("a chosen colour repaints its part and shades it", Looks.paint(dyed, "hoodie", "7fb0da") == "7d5aa6"
 		and Looks.paint(dyed, "hoodie", "5d90bd") == Color("7d5aa6").darkened(0.22).to_html(false))
@@ -749,7 +756,7 @@ func _looks() -> void:
 		check("there is hair of the colour " + colour.id,
 			ResourceLoader.exists(Character.FOLDER + "hair_colours/%s.png" % colour.id))
 
-	var odd := Looks.known({"hair": "mohawk", "colour": "rose", "outfit": "hoodie", "eyes": 7, "hand": "sword",
+	var odd := Looks.known({"hair": "mohawk", "colour": "rose", "outfit": "hoodie", "eyes": 7, "hand": "trident",
 		"dyes": {"hoodie": {"hoodie": "gold", "shorts": "pink", "hat": "red"}, "toga": {"toga": "red"}}})
 	check("what the game does not have falls back", odd.hair == "bob" and odd.colour == "rose" and odd.eyes == "blue"
 		and odd.hand == "none" and odd.dyes == {"hoodie": {"shorts": "pink"}})
@@ -846,6 +853,40 @@ func _looks() -> void:
 	check("one colour takes over the mixed flowers", Looks.paint(mixed, "flowers", "7aa6de") == "7d5aa6"
 		and Looks.paint(mixed, "flowers", "ec86a4") == "7d5aa6" and Looks.paint(mixed, "flowers", "dcb98e") == ""
 		and Looks.paint(Looks.start(), "flowers", "7aa6de") == "")
+
+	# Brokk's weapons: sold at the forge and nowhere else.
+	var buyer := Inventory.open("")
+	var stall := Wardrobe.new(buyer, "forge")
+	check("the forge has its eight weapons and no sweets", stall.hands().size() == 9
+		and stall.list_clothes().weapons.size() == 8 and not stall.list_clothes().has("clothes"))
+	check("the boutique sells no weapons", Wardrobe.new(buyer, "clothing").hands().size() == 9
+		and Wardrobe.new(buyer, "clothing").try_on({"item": "sword"}).has("error"))
+	result = stall.try_on({"item": "lollipop"})
+	check("and the forge no lollipops", result.has("error") and "Sword" in result.weapons)
+	result = stall.try_on({"item": "hoodie"})
+	check("nor clothes", result.has("error"))
+	result = await stall.sell_clothes({"item": "a war hammer"}, buy)
+	check("a war hammer is too dear for a new player", not result.sold and result.price == 260 and buyer.acorns == 50)
+	asked.clear()
+	result = await stall.sell_clothes({"item": "a wand"}, refuse)
+	check("saying no to a weapon costs nothing", not result.sold and buyer.acorns == 50 and buyer.look.hand == "none")
+	result = await stall.sell_clothes({"item": "the wand"}, buy)
+	check("a wand is bought and held", result.sold and asked == [50] and buyer.acorns == 0 and buyer.look.hand == "wand"
+		and buyer.how_many("wand") == 1)
+	check("the smith is told what is held", "Right now they hold: Wand." in stall.scene(false, ""))
+	result = await stall.sell_clothes({"colour": "blue"}, refuse)
+	check("a weapon of theirs changes colour for free", result.sold and result.price == 0
+		and buyer.look.dyes.wand == {"runes": "sky"})
+	check("its runes are painted to glow, not the cloth's blue", Looks.paint(buyer.look, "wand", "gem_rune") == "4fc3ff"
+		and Looks.paint(Looks.start(), "wand", "gem_rune") == "")
+	result = stall.try_on({"item": "staff", "colour": "red"})
+	check("a colour alone is for runes and crystal", stall.showing.dyes.staff == {"runes": "red", "crystal": "red"})
+	result = stall.try_on({"part": "crystal", "colour": "teal"})
+	check("or for the part named", stall.showing.dyes.staff == {"runes": "red", "crystal": "teal"}
+		and result.wearing_to_look == "staff with red runes and teal crystal")
+	check("and nothing glows brown", stall.try_on({"colour": "brown"}).has("error"))
+	check("every weapon is held in its own way", stall.hands().slice(1).all(
+		func(one: Dictionary) -> bool: return HandHold.HOLDS.has(one.id)))
 
 	# Kept after a restart.
 	var path := "user://test-save.json"
@@ -1144,7 +1185,8 @@ func _parts_of_everyone() -> void:
 		and Looks.known({"hair": "theo", "colour": "rowan", "outfit": "bram", "beard": "gus"}) == Looks.start())
 
 	var places := {}
-	for area: String in ["cafe", "barber", "clothing", "restaurant", "furniture", "estate", "seeds", "library"]:
+	for area: String in ["cafe", "barber", "clothing", "restaurant", "furniture", "estate", "seeds", "library",
+			"forge"]:
 		var folder := "res://assets/cafe/" if area == "cafe" else "res://assets/shops/"
 		var file := folder + ("layout.json" if area == "cafe" else area + ".json")
 		places[area] = JSON.parse_string(FileAccess.get_file_as_string(file)).staff.size()
@@ -1356,6 +1398,67 @@ func _fittings() -> void:
 	await key.call(KEY_ENTER)
 	check("and the hoodie again, in its colours", world.player.look.outfit == "hoodie"
 		and world.player.look.dyes.hoodie.shorts == "pink")
+
+	world.close_bag()
+	world.go_to("forge")
+	await process_frame
+	var brokk: Vector2 = world.area.people[0].at
+	var counter: Vector2 = world.area.pushed_out(brokk + Vector2(-0.4, 1.4))
+	world.player.position = Vector3(counter.x, 0, counter.y)
+	world.inventory.acorns = 200
+	world.use()
+	check("E starts a talk with Brokk, weapons not shown yet", world.dialog != null and world.book == null)
+	var smith: Conversation = world.dialog.conversation
+	var tell := func(words: String) -> void:
+		smith.messages.append({"role": "user", "content": words})
+		smith._answer(smith._turn)
+	await settle.call(func() -> bool: return smith.state == Conversation.State.SPEAKING)
+	await tell.call("Show me the weapons, please.")
+	await settle.call(func() -> bool: return world.book != null)
+	check("asking Brokk opens his weapons", world.book != null and world.book.weapons
+		and world.book.find_child("choice_sword", true, false) != null
+		and world.book.find_child("choice_lollipop", true, false) == null
+		and Vector2(world.player.position.x, world.player.position.z).distance_to(Vector2(3.85, 1.85)) < 0.01)
+	world.book.find_child("choice_bow", true, false).pressed.emit()
+	for i in 3:
+		await process_frame
+	var grip: HandHold = world.player.find_child("hand", true, false)
+	check("the bow goes in the other hand", grip != null and grip.id == "bow" and grip.thing.position.x > 0.0)
+	world.book.find_child("choice_sword", true, false).pressed.emit()
+	for i in 3:
+		await process_frame
+	check("a click puts the sword in the hand to try", grip != null and grip.active and grip.thing.mesh != null
+		and world.player.look.hand == "sword" and world.inventory.look.hand == "umbrella")
+	world.book.find_child("swatch_sky", true, false).pressed.emit()
+	await process_frame
+	check("a swatch colours its runes", world.player.look.dyes.sword == {"runes": "sky"})
+	world.book.find_child("do", true, false).pressed.emit()
+	await settle.call(func() -> bool: return world.card != null)
+	await key.call(KEY_ENTER)
+	await process_frame
+	check("and buying it keeps it", world.inventory.look.hand == "sword" and world.inventory.acorns == 80
+		and world.inventory.look.dyes.sword == {"runes": "sky"})
+	await settle.call(func() -> bool: return smith.state == Conversation.State.SPEAKING)
+	await tell.call("I want to buy the wand.")
+	await settle.call(func() -> bool: return world.card != null)
+	check("a weapon asked for by voice is confirmed first", world.card != null and world.inventory.acorns == 80)
+	await key.call(KEY_ENTER)
+	await settle.call(func() -> bool: return world.inventory.look.hand == "wand")
+	check("then it is theirs", world.inventory.acorns == 30 and world.inventory.how_many("sword") == 1)
+	await settle.call(func() -> bool: return smith.state == Conversation.State.SPEAKING)
+	await tell.call("I will take the wand with pink runes.")
+	await settle.call(func() -> bool: return world.inventory.look.dyes.wand.runes == "pink")
+	check("a colour asked for by voice is kept, free", world.inventory.look.dyes.wand == {"runes": "pink"}
+		and world.inventory.acorns == 30)
+	await key.call(KEY_ESCAPE)
+	await key.call(KEY_ESCAPE)
+	check("leaving the forge's talk keeps what was bought", world.dialog == null and world.player.look == world.inventory.look)
+	await key.call(KEY_I)
+	world.bag.show_tab("thing")
+	world.bag.pick("sword")
+	await key.call(KEY_ENTER)
+	await process_frame
+	check("the sword can be taken up again from the bag", world.inventory.look.hand == "sword")
 
 	for id: String in Inventory.catalogue():
 		world.inventory.add(id)
@@ -1857,6 +1960,76 @@ func _farm_visit() -> void:
 	check("and knows the player is there", world.map.here == "farm" and world.map.picked == "square")
 	world.queue_free()
 	await process_frame
+
+
+## The knights' barracks: there by the map, round the yard and up to the keep, and home by the gate.
+func _barracks_visit() -> void:
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "town"
+	root.add_child(world)
+	await process_frame
+	world.toggle_map()
+	world.map.pick("barracks")
+	world.map.go()
+	check("the map goes to the knights' barracks", world.area_name == "barracks" and world.map == null)
+	world.toggle_map()
+	check("and knows the player is there", world.map.here == "barracks" and world.map.picked == "square")
+	world.close_map()
+	var barracks: Area = world.area
+	check("the barracks is as big as the square", barracks.room[1] - barracks.room[0] >= 40 and barracks.room[3] - barracks.room[2] >= 32)
+	var knights: Array = barracks.people.map(func(p: Dictionary) -> String: return p.name)
+	knights.sort()
+	check("Rowan, Bram and Ivy are at the barracks", knights == ["Bram", "Ivy", "Rowan"])
+	check("and can be walked up to", barracks.people.all(func(p: Dictionary) -> bool:
+		return _within(_walkable(barracks, barracks.spawn, 0.25), p.at, 1.0)))
+	var yard := _walkable(barracks, barracks.spawn, 0.25)
+	for place: Array in [["gate", barracks.doors[0].at], ["keep door", Vector2(0, -10.6)], ["spell circle", Vector2(-13, -7)],
+			["forge", Vector2(11.1, 10.7)], ["campfire", Vector2(11.2, -3.4)], ["archery range", Vector2(-10.6, 9.4)]]:
+		check("the barracks' %s can be walked to" % place[0], _within(yard, place[1], 0.5))
+	check("the player cannot walk off the island", not _within(yard, Vector2(-23, 0), 1.0))
+	check("the keep stands on a terrace", barracks.floor_height(Vector2(0, -10)) > 1.4 and barracks.floor_height(Vector2(0, 0)) == 0.0)
+	var step: float = barracks.floor_height(Vector2(0, -7.6))
+	check("with a stair up to it", step > 0.3 and step < 1.2)
+	check("the spell circle steps up to its pedestal", barracks.floor_height(Vector2(-13, -6.5)) > 0.4)
+	await _forge_visit(world)
+	barracks = world.area
+	world.player.position = Vector3(barracks.doors[0].at.x, 0, barracks.doors[0].at.y)
+	world.use()
+	check("the gate leads back to the square", world.area_name == "town")
+	world.queue_free()
+	await process_frame
+
+
+## Brokk's forge: in by its door at the barracks, up to his counter, round the room and out again.
+func _forge_visit(world: Node3D) -> void:
+	var door: Dictionary = world.area.doors[1]
+	check("the forge door can be walked to",
+		_within(_walkable(world.area, world.area.spawn, 0.25), door.at, world.DOOR_REACH))
+	world.player.position = Vector3(door.at.x, 0, door.at.y)
+	world.use()
+	await process_frame
+	check("the door leads into the forge", world.area_name == "forge")
+	var forge: Area = world.area
+	var at := Vector2(world.player.position.x, world.player.position.z)
+	check("arrives on free ground in the forge", forge.pushed_out(at).distance_to(at) < 0.01 and world.nearby_door().is_empty())
+	var floor_of := _walkable(forge, at, 0.15)
+	check("Brokk is in his forge", forge.people.size() == 1 and forge.people[0].name == "Brokk")
+	check("and can be talked to over the counter", _within(floor_of, forge.people[0].at, world.TALK_REACH))
+	for place: Array in [["anvil", Vector2(-3.35, -0.8)], ["weapon wall", Vector2(0.6, -3.4)], ["trying spot", Vector2(3.85, 1.85)],
+			["work bench", Vector2(-4.1, 0.35)]]:
+		check("the forge's %s can be walked up to" % place[0], _within(floor_of, place[1], 0.4))
+	check("its bench seats can be reached", range(forge.seats.size()).all(func(i: int) -> bool:
+		return _within(floor_of, Vector2(forge.seats[i][0], forge.seats[i][1]), world.SEAT_REACH)))
+	world.toggle_map()
+	check("the map knows the forge is at the barracks", world.map.here == "barracks")
+	world.close_map()
+	world.player.position = Vector3(forge.doors[0].at.x, 0, forge.doors[0].at.y)
+	world.use()
+	await process_frame
+	at = Vector2(world.player.position.x, world.player.position.z)
+	check("and its door leads back out to the barracks", world.area_name == "barracks"
+		and at.distance_to(door.at) < 2.0 and world.nearby_door().is_empty())
 
 
 ## The Coven Academia: there by the map, up the stairs and over the rope bridges, and home again.

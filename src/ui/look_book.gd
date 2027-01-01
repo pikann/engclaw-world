@@ -1,4 +1,4 @@
-## Theo's style book and Lulu's clothes rail: every choice with its picture, beside the talk. A
+## Theo's style book, Lulu's clothes rail and Brokk's weapons: every choice with its picture, beside the talk. A
 ## click puts a choice on the player, as asking for it aloud does, so both shops work without an AI.
 class_name LookBook
 extends CanvasLayer
@@ -15,6 +15,7 @@ const EYES := {"skin": Vector2(0.69, 1.0), "hair": Vector2(0.77, 1.3), "beard": 
 
 var wardrobe: Wardrobe
 var clothes := false  # Lulu's rail rather than Theo's book
+var weapons := false  # or Brokk's, which has things to hold and nothing else
 var tab := "hair"
 var part := ""  # the part of the outfit or thing whose colour the swatches change
 var _confirm: Callable  # asks the player before clothes are bought
@@ -36,8 +37,9 @@ func _init(for_wardrobe: Wardrobe, sells_clothes := false, confirm := Callable()
 	wardrobe = for_wardrobe
 	clothes = sells_clothes
 	_confirm = confirm
+	weapons = for_wardrobe.stall == "forge"
 	if clothes:
-		tab = "outfit"
+		tab = "hand" if weapons else "outfit"
 
 
 func _ready() -> void:
@@ -55,7 +57,7 @@ func _ready() -> void:
 	card.add_child(column)
 	var head := HBoxContainer.new()
 	column.add_child(head)
-	var title := Style.label("Lulu's clothes rail" if clothes else "Theo's style book", 22)
+	var title := Style.label("Brokk's weapons" if weapons else "Lulu's clothes rail" if clothes else "Theo's style book", 22)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var close := Style.button([Style.label("Close", 15), Style.key("Esc")], Color.WHITE)
@@ -65,6 +67,7 @@ func _ready() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	column.add_child(row)
+	row.visible = not weapons  # one kind of thing needs no tabs
 	for entry: Array in RAIL_TABS if clothes else TABS:
 		var button := _toggle("tab_" + entry[0], entry[1], 16 if clothes else 13)  # Theo's book has six
 		button.pressed.connect(show_tab.bind(entry[0]))
@@ -105,7 +108,7 @@ func show_tab(next: String) -> void:
 	for child in _grid.get_children():
 		_grid.remove_child(child)
 		child.queue_free()
-	var choices: Array = Looks.offered(Looks.LISTS[tab])
+	var choices: Array = wardrobe.hands() if tab == "hand" else Looks.offered(Looks.LISTS[tab])
 	_grid.columns = 4 if tab in ["skin", "hair", "outfit"] else 5 if tab == "hand" else 3
 	var picture := Vector2(122, 66 if tab == "accessory" else 76)  # three rows of things for the face
 	if tab == "hand":
@@ -286,10 +289,11 @@ func _draw_swatches() -> void:
 			button.pressed.connect(func() -> void: pick_part.call_deferred(entry.id))  # this button is replaced
 			_light(button, entry.id == part, 10.0 if parts.size() < 3 else 3.0)
 			_parts.add_child(button)
-		colours = Looks.data().palette
+		var here := Looks.part(id, part)
+		colours = Looks.colours(here)
 		chosen = dyes[part]
-		_swatches.columns = 8
-		if Looks.part(id, part).colour == "":  # the mix it was made in can be had back
+		_swatches.columns = colours.size() if here.get("glows", false) else 8
+		if here.colour == "":  # the mix it was made in can be had back
 			colours = [{"id": "", "name": "mixed"}] + colours
 			_swatches.columns = 9
 	for colour: Dictionary in colours:

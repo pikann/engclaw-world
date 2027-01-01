@@ -1,5 +1,5 @@
-## What the barber and the boutique can do to the player's look. A change is first only on show,
-## and is kept when it is paid for. The game fixes every price: a character can only name things.
+## What the barber, the boutique and the forge can do to the player's look. A change is first only on
+## show, and is kept when it is paid for. The game fixes every price: a character can only name things.
 class_name Wardrobe
 extends RefCounted
 
@@ -12,11 +12,20 @@ const ASKED := {"skin": "skin", "style": "hair", "colour": "colour", "beard": "b
 var inventory: Inventory
 var showing: Dictionary
 var picked := ""  # the part of the look chosen last
+var stall := ""   # whose things to hold these are: "forge" for the weapons, else the boutique's
 
 
-func _init(with_inventory: Inventory) -> void:
+func _init(with_inventory: Inventory, at_stall := "") -> void:
 	inventory = with_inventory
+	stall = at_stall
 	showing = inventory.look.duplicate(true)
+
+
+## The things to hold that are sold here, and empty hands.
+func hands() -> Array:
+	var here := "forge" if stall == "forge" else "clothing"
+	return Looks.offered("hands").filter(func(one: Dictionary) -> bool:
+		return one.id == "none" or one.get("shop", "clothing") == here)
 
 
 ## Puts choices on show, such as {"hair": "bob", "eyes": "green"}. What the game does not have is
@@ -185,13 +194,15 @@ func list_clothes() -> Dictionary:
 		clothes.append({"item": outfit.name, "parts": outfit.parts.map(func(p: Dictionary) -> String: return p.name),
 			"price": _asked("outfit", outfit.id), "owned": inventory.owns("outfit", outfit.id)})
 	var things := []
-	for thing: Dictionary in Looks.data().hands.filter(func(h: Dictionary) -> bool: return h.id != "none"):
+	for thing: Dictionary in hands().filter(func(h: Dictionary) -> bool: return h.id != "none"):
 		things.append({"item": thing.name, "parts": thing.parts.map(func(p: Dictionary) -> String: return p.name),
 			"price": _asked("hand", thing.id), "owned": inventory.owns("hand", thing.id)})
 	var face := []
 	for one: Dictionary in Looks.offered("accessories").filter(func(a: Dictionary) -> bool: return a.id != "none"):
 		face.append({"item": one.name, "price": _asked("accessory", one.id),
 			"owned": inventory.owns("accessory", one.id)})
+	if stall == "forge":
+		return {"weapons": things, "glow_colours": _glow_names(), "acorns": inventory.acorns}
 	return {"clothes": clothes, "things_to_hold": things, "for_the_face": face, "colours": _names("palette"),
 		"acorns": inventory.acorns}
 
@@ -237,12 +248,15 @@ func _wanted(arguments: Dictionary) -> Dictionary:
 	var part := "outfit"
 	var id := ""
 	if said != "":
-		for listed: String in ["hand", "accessory", "outfit"]:
-			id = _find(Looks.offered(Looks.LISTS[listed]), said)
+		for listed: String in ["hand"] if stall == "forge" else ["hand", "accessory", "outfit"]:
+			id = _find(hands() if listed == "hand" else Looks.offered(Looks.LISTS[listed]), said)
 			if id != "" and id != "none":
 				part = listed
 				break
 			id = ""
+	elif stall == "forge":
+		part = "hand"
+		id = showing.hand
 	else:  # the thing being tried, unless the part named is the clothes'
 		if not _has_part(showing.outfit, named) and (_has_part(showing.hand, named)
 				or showing.hand != "none" and differs_in("hand")):
@@ -250,8 +264,10 @@ func _wanted(arguments: Dictionary) -> Dictionary:
 		elif named == "" and picked == "accessory" and differs_in("accessory"):
 			part = "accessory"
 		id = showing[part]
+	if stall == "forge" and id in ["", "none"]:
+		return {"error": "the forge does not have that", "weapons": _hand_names()}
 	if id == "":
-		return {"error": "the shop does not have that", "clothes": _names("outfits"), "things_to_hold": _names("hands"),
+		return {"error": "the shop does not have that", "clothes": _names("outfits"), "things_to_hold": [Looks.entry("hand", "none").name] + _hand_names(),
 			"for_the_face": _names("accessories")}
 	var parts: Array = Looks.dyeable(id).get("parts", [])
 	var at := 0
@@ -262,15 +278,28 @@ func _wanted(arguments: Dictionary) -> Dictionary:
 		at = parts.map(func(p: Dictionary) -> String: return p.id).find(found)
 	var colours := {}
 	var words: Array = [arguments.get("colour", ""), arguments.get("second_colour", "")]
+	# "make it blue": a weapon's runes and crystal both, when neither is named
+	if stall == "forge" and named == "" and str(words[1]).strip_edges() == "":
+		words = parts.map(func(_one: Dictionary) -> Variant: return words[0])
 	for i in mini(words.size(), parts.size()):
 		var word := str(words[i]).strip_edges()
 		if word == "":
 			continue
-		var colour := _find(Looks.data().palette, word.to_lower().replace("gray", "grey"))
+		var here: Dictionary = parts[(at + i) % parts.size()]
+		var offered := Looks.colours(here)
+		var colour := _find(offered, word.to_lower().replace("gray", "grey"))
 		if colour == "":
-			return {"error": "there is no such colour", "colours": _names("palette")}
-		colours[parts[(at + i) % parts.size()].id] = colour
+			return {"error": "there is no such colour", "colours": offered.map(func(c: Dictionary) -> String: return c.name)}
+		colours[here.id] = colour
 	return {"part": part, "id": id, "colours": colours}
+
+
+static func _glow_names() -> Array:
+	return Looks.colours({"glows": true}).map(func(one: Dictionary) -> String: return str(one.name).to_lower())
+
+
+func _hand_names() -> Array:
+	return hands().slice(1).map(func(one: Dictionary) -> String: return one.name)
 
 
 static func _has_part(of: String, named: String) -> bool:
@@ -317,7 +346,9 @@ func _described() -> Dictionary:
 func scene(clothes: bool, page: String) -> String:
 	var lines := ["What you can see now, told by the game and not by the customer. It is true now, whatever was said earlier:",
 		"Their book is %s. They have %d acorns." % ["open" if page != "" else "shut", inventory.acorns]]
-	if clothes:
+	if stall == "forge":
+		_forge_scene(lines)
+	elif clothes:
 		_clothes_scene(lines)
 	else:
 		_barber_scene(lines)
@@ -353,8 +384,22 @@ func _clothes_scene(lines: Array) -> void:
 	if picked in ["outfit", "hand", "accessory"] and showing[picked] != "none":
 		lines.append("The last thing they picked: %s." % Looks.entry(picked, showing[picked]).name)
 	lines.append("The shop has these clothes: %s. To hold: %s. For the face: %s. Colours: %s." % [
-		", ".join(_names("outfits")), ", ".join(_names("hands").slice(1)), ", ".join(_names("accessories").slice(1)),
+		", ".join(_names("outfits")), ", ".join(_hand_names()), ", ".join(_names("accessories").slice(1)),
 		", ".join(_names("palette"))])
+
+
+func _forge_scene(lines: Array) -> void:
+	var id: String = showing.hand
+	var holding := "nothing" if id == "none" else str(Looks.entry("hand", id).name)
+	lines.append("Right now they hold: %s." % holding)
+	if id != "none":
+		lines.append("It is a %s." % _described_clothes("hand"))
+	if differs_in("hand") and id != "none":
+		lines.append("This is only being tried, not kept yet: it is theirs and costs nothing." if inventory.owns("hand", id)
+			else "The %s is only being tried, not bought yet (%d acorns)." % [holding, price_of("hand", id)])
+	lines.append("Runes and crystals can glow %s; changing it is free on a weapon they own." % ", ".join(_glow_names()))
+	lines.append("The forge sells: %s." % ", ".join(hands().slice(1).map(func(one: Dictionary) -> String:
+		return "%s for %d acorns%s" % [one.name, int(one.price), " (theirs)" if inventory.owns("hand", one.id) else ""])))
 
 
 func _barber_scene(lines: Array) -> void:
@@ -388,6 +433,9 @@ func _described_clothes(part: String, look := {}) -> String:
 	var parts: Array = item.get("parts", [])
 	if parts.is_empty():
 		return str(item.name).to_lower()
+	if parts[0].get("glows", false):  # a weapon
+		return "%s with %s" % [str(item.name).to_lower(), " and ".join(parts.map(func(p: Dictionary) -> String:
+			return "%s %s" % [name_of.call(colours[p.id]), str(p.name).to_lower()]))]
 	if part == "hand" and parts.size() < 2:
 		return " ".join(parts.map(func(p: Dictionary) -> String: return name_of.call(colours[p.id]))
 			+ [str(item.name).to_lower()])

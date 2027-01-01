@@ -8,6 +8,7 @@ uniform float mottle = 0.0;
 uniform float grounding = 0.0;  // how much darker towards the feet
 uniform float lift = 0.12;      // keeps faces and clothes readable in the shade
 uniform vec4 dye : source_color = vec4(0.0);  // when given, repaints what is coloured in the picture
+uniform float pattern = 0.0;    // when given, the picture is only light and shade round this brightness
 
 varying vec3 rest;  // the place on the model before posing, so the mottle does not crawl
 
@@ -36,6 +37,9 @@ void fragment() {
 	float high = max(paint.r, max(paint.g, paint.b));
 	float spread = (high - min(paint.r, min(paint.g, paint.b))) / max(high, 0.001);
 	paint = mix(paint, dye.rgb, dye.a * step(0.35, spread));
+	if (pattern > 0.0) {
+		paint = vec3(dot(paint, vec3(0.299, 0.587, 0.114)) / pattern);
+	}
 	vec3 c = colour.rgb * paint;
 	c *= 1.0 + mottle * ((noise(rest * 0.09) - 0.5) + 0.7 * (noise(rest * 0.45) - 0.5));
 	c *= mix(1.0 - grounding, 1.0, smoothstep(0.0, 120.0, rest.y));

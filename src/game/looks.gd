@@ -147,6 +147,16 @@ static func tone(id: String) -> Dictionary:
 	return {}
 
 
+## The colours one part can have: the palette, or for a part that glows the ones that shine, each with
+## the swatch it is painted with.
+static func colours(of: Dictionary) -> Array:
+	if not of.get("glows", false):
+		return data().palette
+	return data().glows.map(func(id: String) -> Dictionary:
+		var one := tone(id)
+		return {"id": id, "name": one.name, "swatch": one.glow})
+
+
 ## The colour of every part of an outfit or thing in `look`, {part: colour}. "" is the mix it was
 ## made in.
 static func dyes(look: Dictionary, of: String) -> Dictionary:
@@ -169,7 +179,8 @@ static func paint(look: Dictionary, of: String, model_colour: String) -> String:
 		var colour: String = dyes(look, of)[one.id]
 		if colour == one.colour:
 			return ""
-		var swatch := Color(tone(colour).swatch)
+		var named := tone(colour)
+		var swatch := Color(named.get("glow", named.swatch) if one.get("glows", false) else named.swatch)
 		var tint: float = 0.0 if at == 0 else -0.22 if at > 0 else float(tints[model_colour])
 		return (swatch.lightened(tint) if tint > 0.0 else swatch.darkened(-tint)).to_html(false)
 	return ""

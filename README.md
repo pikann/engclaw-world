@@ -5,7 +5,7 @@ A small 3D town where you practise English by speaking with the people in it. Bu
 [Engclaw](https://github.com/pikann/engclaw), which owns the microphone, the speech models and the AI.
 
 Early development: you can walk around the town square and into all its shops, and talk with all 21 named
-townsfolk. Each has their own manner and voice. So far only Mia, Theo, Lulu and Juno sell anything.
+townsfolk. Each has their own manner and voice. So far only Mia, Theo, Lulu, Juno and Brokk sell anything.
 
 ## Run
 
@@ -37,6 +37,16 @@ bridge; talk with him about growing things. The planting itself is done at home.
 fish wants four sentences with phrasal verbs, said one after another (hold **V**) to cast, hook, reel and land it.
 A weak try never loses the fish. What you catch goes in your bag and in the spell book (**B**), where its
 sentences can be heard and practised. The fish and their sentences are in `data/fish.json`.
+
+**The Knights' Barracks**, by the map, is the knights' own island: the keep on its terrace, the training
+yard, the spell circle, the bunkhouse, the forge and the archery range. Captain Rowan, Bram and Ivy are
+there to talk with, and Brokk is inside his forge: its fire and anvil, his work bench, the weapons on show
+and a spot for trying them. Brokk sells eight weapons to hold: a wand, sword, bow, spell book, staff,
+crystal ball, war hammer and shotgun. Ask to see them, or ask for one by name; you try it on the spot and
+confirm before paying. Their runes and crystals can glow in nine colours, changed free on a weapon you
+own. They are for show until fighting arrives. Lessons there and registering spells are
+still to come. The
+gate on the east side leads back to the square.
 
 Order from Mia by voice and confirm the card to buy. A new player has 50 acorns, and earns more by
 selling what they grow. Acorns, the bag, the player's look and where the furniture stands are saved in `save.json` in

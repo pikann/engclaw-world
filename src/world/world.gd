@@ -3,8 +3,8 @@
 extends Node3D
 
 var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea, "farm": FarmArea, "waterfall": WaterfallArea,
-	"academy": AcademyArea}
-const OPEN_AIR := ["town", "farm", "waterfall", "academy"]  # where people are talked with out of doors
+	"academy": AcademyArea, "barracks": BarracksArea}
+const OPEN_AIR := ["town", "farm", "waterfall", "academy", "barracks"]  # where people are talked with out of doors
 const WALK := 1.5
 const RUN := 2.8
 const CLIMB := 18.0  # how quickly the player steps up on to a kerb or a doorstep, and down again
@@ -17,7 +17,8 @@ const SPOT_REACH := 0.8   # from the step of a fishing place
 const FISHING_VIEW := {"turn": -0.75, "pitch": 0.54, "distance": 7.0, "ahead": 1.1}
 const FISHING_TURNS := {"Gus's Hut": 0.75}  # where a wall would be in the way, the other side
 ## Where the player stands to be looked at while choosing a new look, and the camera's turn there.
-const FITTING := {"barber": Vector3(-0.6, 1.0, 0.35), "clothing": Vector3(1.1, 2.6, 0.3)}
+const FITTING := {"barber": Vector3(-0.6, 1.0, 0.35), "clothing": Vector3(1.1, 2.6, 0.3),
+	"forge": Vector3(3.85, 1.85, -0.24)}
 
 var area: Area
 var area_name := ""
@@ -447,6 +448,9 @@ func _give_tools(npc: Npc) -> void:
 			return wardrobe.try_on(arguments),
 		"sell_clothes": func(arguments: Dictionary) -> Dictionary:
 			return await wardrobe.sell_clothes(arguments, ask_to_wear),
+		"list_weapons": func(_arguments: Dictionary) -> Dictionary: return wardrobe.list_clothes(),
+		"sell_weapon": func(arguments: Dictionary) -> Dictionary:
+			return await wardrobe.sell_clothes(arguments, ask_to_wear),
 		"list_furniture": func(arguments: Dictionary) -> Dictionary:
 			return Furniture.list(inventory, str(arguments.get("kind", ""))),
 		"request_materials": func(arguments: Dictionary) -> Dictionary:
@@ -471,10 +475,10 @@ func _give_tools(npc: Npc) -> void:
 
 
 func _open_wardrobe(npc: Npc) -> void:
-	wardrobe = Wardrobe.new(inventory)
+	wardrobe = Wardrobe.new(inventory, npc.shop)
 	wardrobe.changed.connect(_dress)
 	npc.context = func() -> String:
-		return wardrobe.scene(npc.shop == "clothing", book.tab if book else "") if wardrobe else ""
+		return wardrobe.scene(npc.shop != "barber", book.tab if book else "") if wardrobe else ""
 
 
 ## Opens the shop's book of choices and has the player step out to try them. Only the character opens
@@ -498,7 +502,7 @@ func _open_book() -> void:
 		return
 	if wardrobe == null:
 		return
-	book = LookBook.new(wardrobe, _shop == "clothing", ask_to_wear)
+	book = LookBook.new(wardrobe, _shop != "barber", ask_to_wear)
 	book.closed.connect(_close_book)
 	book.visible = not dialog.is_showing_feedback()
 	add_child(book)
@@ -613,12 +617,13 @@ func toggle_map() -> void:
 	close_bag()
 	close_spells()
 	map = MapScreen.new({"home": "home", "yard": "home", "farm": "farm", "waterfall": "waterfall",
-		"academy": "academy"}.get(area_name, "square"))
+		"academy": "academy", "barracks": "barracks",
+		"forge": "barracks"}.get(area_name, "square"))
 	map.closed.connect(close_map)
 	map.travel.connect(func(place: String) -> void:
 		if place in ["farm", "waterfall"]:  # one arrives by their west gate, facing in
 			go_to(place, null, PI / 2)
-		elif place == "academy":  # off its bridge, on the east side
+		elif place in ["academy", "barracks"]:  # off its bridge, on the east side
 			go_to(place, null, -PI / 2)
 		else:
 			go_to("town"))

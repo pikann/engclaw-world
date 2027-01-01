@@ -225,8 +225,21 @@ func _chat(messages: Array, tools: Array) -> Dictionary:
 			colours.append(word)
 	for i in mini(colours.size(), 2):
 		clothes[["colour", "second_colour"][i]] = colours[i]
-	if clothes.has("item") or clothes.has("part"):
-		return call.call("sell_clothes" if "buy" in said or "take" in said else "try_on", clothes)
+	var forge: bool = has.call("sell_weapon")
+	if forge:
+		if "blue" in bare.split(" ") and not clothes.has("colour"):
+			clothes["colour"] = "blue"
+		if "runes" in bare:
+			clothes["part"] = "runes"
+		elif "crystal" in bare.replace("crystal ball", ""):
+			clothes["part"] = "crystal"
+		for item: String in ["wand", "sword", "spell book", "staff", "crystal ball", "war hammer", "shotgun", "bow"]:
+			if item in bare.split(" ") or " " in item and item in bare:
+				clothes["item"] = item
+				break
+	if clothes.has("item") or clothes.has("part") or forge and clothes.has("colour"):
+		var selling := "sell_weapon" if forge else "sell_clothes"
+		return call.call(selling if "buy" in said or "take" in said else "try_on", clothes)
 	if tools.any(func(one: Dictionary) -> bool: return one.name == "show_book") and ("show me" in said or "book" in said):
 		return call.call("show_book", {})
 	for item: String in ["espresso", "cappuccino", "matcha latte", "croissant"]:

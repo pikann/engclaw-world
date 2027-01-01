@@ -7,6 +7,7 @@ extends Node3D
 const FOLDER := "res://assets/characters/"
 const BODY := preload(FOLDER + "body.glb")
 const THINGS_MODEL := preload(FOLDER + "held.glb")  # one mesh for each thing to hold
+const WEAPONS_MODEL := preload(FOLDER + "weapons.glb")  # and for each weapon
 const SHADER := preload("res://src/world/character.gdshader")
 const SCALE := 0.0042
 const HIP := 59.0 * SCALE  # hip height of the model
@@ -165,7 +166,7 @@ func _shade(base: String, tint: Color) -> Vector3:
 	return Vector3(shade.r, shade.g, shade.b)
 
 
-## Puts the thing of that id in the right hand, or empties it for "none".
+## Puts the thing of that id in the player's hand or hands, or empties them for "none".
 func _hold(id: String) -> void:
 	if _hand == null:
 		if id == "none":
@@ -177,6 +178,7 @@ func _hold(id: String) -> void:
 	if not _hand.active:
 		return
 	_load_things()
+	_hand.id = id
 	_hand.thing.mesh = _with_rest(_things[id], 1.0)
 	for s in _hand.thing.mesh.get_surface_count():
 		# no darkening towards the feet: its own places are measured from the hand
@@ -251,10 +253,11 @@ static func thing_to_hold(id: String) -> MeshInstance3D:
 static func _load_things() -> void:
 	if not _things.is_empty():
 		return
-	var scene := THINGS_MODEL.instantiate()
-	for mesh: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		_things[String(mesh.name)] = mesh.mesh
-	scene.free()
+	for model: PackedScene in [THINGS_MODEL, WEAPONS_MODEL]:
+		var scene := model.instantiate()
+		for mesh: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+			_things[String(mesh.name)] = mesh.mesh
+		scene.free()
 
 
 ## `kind` and `id` say which part the mesh is of, "" for the body.
@@ -332,7 +335,8 @@ func _material(source: StandardMaterial3D, kind: String, id: String, grounding :
 		chosen = Looks.paint(_whole, id, base)
 	elif kind in ["hair", "beard"]:
 		chosen = Looks.shade(_whole, kind, id, base)
-	if chosen != "" and not picture:
+	var glows := base.begins_with("gem")  # a weapon's runes and crystal
+	if chosen != "" and (glows or not picture):
 		colour = Color(chosen)
 	elif name == OUTLINE:
 		colour = OUTLINE_COLOUR
@@ -354,7 +358,9 @@ func _material(source: StandardMaterial3D, kind: String, id: String, grounding :
 			material.set_shader_parameter("dye", Color(chosen))  # the stripes, not the white between
 		material.set_shader_parameter("mottle", 0.0 if skin or base == OUTLINE else 0.34)
 		material.set_shader_parameter("grounding", 0.0 if base == OUTLINE else grounding)
-		material.set_shader_parameter("lift", 0.22 if face else 0.0 if base == OUTLINE else 0.12)
+		if chosen != "" and glows and picture:
+			material.set_shader_parameter("pattern", 0.42)  # another colour, with the picture's veins
+		material.set_shader_parameter("lift", 0.45 if glows else 0.22 if face else 0.0 if base == OUTLINE else 0.12)
 		cache[key] = material
 	if face and not cache[key] in _faces:
 		_faces.append(cache[key])

@@ -1,5 +1,5 @@
 ## A sky island out of doors, built by a script of ours: its ground, the collision shapes and the places
-## of the models that stand on it were made together. The farm and the waterfall are two.
+## of the models that stand on it were made together. The farm, the waterfall and the barracks are three.
 class_name IslandArea
 extends Area
 
@@ -60,8 +60,21 @@ func _stand(island: Node3D, models: Array) -> void:
 				mesh.reparent(holder)
 
 
+## A model drawn for the farm, or, by "yard:" or "academy:" before its name, one of those sets' own.
 static func _model(called: String) -> Node3D:
-	return load(MODELS % called).instantiate()
+	if called.begins_with("academy:"):
+		return load("res://assets/academy/props/%s.glb" % called.get_slice(":", 1)).instantiate()
+	if not called.begins_with("yard:"):
+		return load(MODELS % called).instantiate()
+	var outdoor: Node = load("res://assets/furniture/outdoor.glb").instantiate()
+	var own: Node3D = outdoor.find_child(called.get_slice(":", 1), true, false)
+	own.get_parent().remove_child(own)
+	outdoor.free()
+	own.owner = null
+	own.position = Vector3.ZERO
+	var model := Node3D.new()  # to be placed and turned without losing its own turn
+	model.add_child(own)
+	return model
 
 
 ## Puts out what there are many of, all of one kind in one patch of ground drawn together.
