@@ -3,8 +3,8 @@
 extends Node3D
 
 var _areas := {"town": TownArea, "cafe": CafeArea, "home": HomeArea, "yard": YardArea, "farm": FarmArea, "waterfall": WaterfallArea,
-	"academy": AcademyArea, "barracks": BarracksArea}
-const OPEN_AIR := ["town", "farm", "waterfall", "academy", "barracks"]  # where people are talked with out of doors
+	"academy": AcademyArea, "barracks": BarracksArea, "forest": ForestArea}
+const OPEN_AIR := ["town", "farm", "waterfall", "academy", "barracks", "forest"]  # where people are talked with out of doors
 const WALK := 1.5
 const RUN := 2.8
 const CLIMB := 18.0  # how quickly the player steps up on to a kerb or a doorstep, and down again
@@ -676,7 +676,7 @@ func toggle_map() -> void:
 	close_bag()
 	close_spells()
 	map = MapScreen.new({"home": "home", "yard": "home", "farm": "farm", "waterfall": "waterfall",
-		"academy": "academy", "barracks": "barracks",
+		"academy": "academy", "barracks": "barracks", "forest": "forest",
 		"forge": "barracks"}.get(area_name, "square"))
 	map.closed.connect(close_map)
 	map.travel.connect(func(place: String) -> void:
@@ -684,6 +684,8 @@ func toggle_map() -> void:
 			go_to(place, null, PI / 2)
 		elif place in ["academy", "barracks"]:  # off its bridge, on the east side
 			go_to(place, null, -PI / 2)
+		elif place == "forest":  # through its gate, facing north
+			go_to(place, null, PI)
 		else:
 			go_to("town"))
 	add_child(map)

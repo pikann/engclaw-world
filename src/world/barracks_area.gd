@@ -7,6 +7,10 @@ extends IslandArea
 const SCENE := preload("res://assets/barracks/barracks.glb")
 const LAYOUT := "res://assets/barracks/layout.json"
 const FORGE_DOOR := Vector2(11.1, 10.35)  # before the door of the blue-roofed house by the lean-to
+const CAMPFIRE := Vector3(10.0, 0.08, -4.3)
+const POT_FIRE := Vector3(12.1, 0.03, -3.0)
+const FURNACE := Vector3(14.7, 0.82, 10.75)
+const FORGE := 3  # the forge, among the buildings that give way to the camera
 const LAMP_ROOM := 0.9    # how near the camera's line a lamp hides who is there
 const CROWN_ROOM := 1.7   # and a full-grown tree
 
@@ -44,6 +48,7 @@ func _ready() -> void:
 	add_buildings(barracks, layout.buildings, "cut_%d")
 	_strew(layout.strewn)
 	_light_the_hearth(_point(layout.smoke), 0)
+	_light_the_fires(barracks)
 	spawn = Vector2(17.4, 1.0)  # inside the gate, the yard ahead
 	start_view = Vector3(1.45, 0.42, 17.0)
 	look_height = 2.0
@@ -56,6 +61,23 @@ func _ready() -> void:
 	_float_crystal()
 	add_child(daylight)
 	add_townsfolk("barracks")
+
+
+## The model's still flames give way to moving ones: the campfire, the fire under the pot beside it,
+## and the forge's furnace, whose flames go out of sight with the forge.
+func _light_the_fires(barracks: Node) -> void:
+	for mesh: MeshInstance3D in barracks.find_children("s_fire*", "MeshInstance3D", true, false):
+		mesh.queue_free()
+		for building: Dictionary in buildings:
+			building.meshes.erase(mesh)
+	# [where, how big, smoking, which building it is in]
+	for one: Array in [[CAMPFIRE, 0.62, true, -1], [POT_FIRE, 0.22, false, -1], [FURNACE, 0.38, false, FORGE]]:
+		var fire := Campfire.new(one[2])
+		fire.position = one[0]
+		fire.scale = Vector3.ONE * float(one[1])
+		add_child(fire)
+		if one[3] >= 0:
+			buildings[one[3]].meshes.append_array(fire.flames())
 
 
 ## Where the player stands on leaving the forge, and which way they look, as TownArea.outside gives it.

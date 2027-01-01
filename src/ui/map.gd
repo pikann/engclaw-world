@@ -21,6 +21,8 @@ const PLACES := {
 		"at": Rect2(600, 420, 248, 204), "plate": Vector2(724, 596), "pin": Vector2(724, 438)},
 	"barracks": {"name": "Knights' Barracks", "about": "A keep, a training yard and a spell circle.", "icon": "barracks",
 		"at": Rect2(876, 404, 248, 204), "plate": Vector2(1000, 590), "pin": Vector2(1000, 420)},
+	"forest": {"name": "Hushwood", "about": "A great forest to explore.", "icon": "forest",
+		"at": Rect2(336, 436, 248, 204), "plate": Vector2(460, 606), "pin": Vector2(370, 512)},
 }
 
 var here := "square"  # where the player is: a place, or "home"

@@ -340,7 +340,7 @@ func _everyone() -> void:
 	for at: String in areas:
 		world.go_to(at)
 		await process_frame
-		var floor_of := _walkable(world.area, world.area.spawn, 0.2)
+		var floor_of := _walkable(world.area, world.area.spawn, 0.5 if at == "forest" else 0.2)  # it is huge
 		for person: Dictionary in world.area.people:
 			check("%s can be walked up to" % person.name, _within(floor_of, person.at, world.TALK_REACH - 0.3))
 			waiting.erase(person.name)

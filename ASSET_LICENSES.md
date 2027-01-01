@@ -12,7 +12,7 @@ Code is GPL-3.0-or-later (see `LICENSE`); assets keep their own licences.
 | `assets/cafe/*` | Engclaw World | Modelled with our own script | CC0 1.0 | — |
 | `assets/shops/*` | Engclaw World | Modelled with our own scripts, after reference pictures, no files reused | CC0 1.0 | — |
 | `assets/ui/taskbar/*` | Engclaw World | Drawn by us as vector art and exported as images | CC0 1.0 | — |
-| `assets/ui/map/*` | Engclaw World | Drawn by us as vector art, the islands after this project's own town, yard, farm, waterfall, academy and barracks, and exported as images | CC0 1.0 | — |
+| `assets/ui/map/*` | Engclaw World | Drawn by us as vector art, the islands after this project's own town, yard, farm, waterfall, academy, barracks and forest, and exported as images | CC0 1.0 | — |
 | `assets/ui/fish/*` | Engclaw World | Generated with Google Gemini from our prompts | CC0 1.0 | Cut into one picture for each fish |
 | `assets/ui/bag/*` | Engclaw World | Drawn by us as vector art, or pictures of our own models, exported as images | CC0 1.0 | — |
 | `assets/ui/bag/{espresso,cappuccino,matcha,croissant,minnow_fritters,lemon_trout,fish_and_chips,salmon_soup,pike_fishcakes,fishers_pie,weekend_feast}.png` | Engclaw World | Generated with Google Gemini from our prompts | CC0 1.0 | Cut into one picture for each drink and dish |
@@ -45,3 +45,6 @@ Code is GPL-3.0-or-later (see `LICENSE`); assets keep their own licences.
 | `assets/academy/props/stylized_telescope.glb` | Aartee | [Stylized telescope](https://sketchfab.com/3d-models/none-f6cb6b9adfcc4814881e6e6b23382288) on Sketchfab | CC BY 4.0 | Resized, textures shrunk |
 | `assets/academy/props/lily_pad.glb` | Evie <3 | [Lily pad and Lotus flower](https://sketchfab.com/3d-models/none-30ec9edca36f49ee91ce0773e545bac8) on Sketchfab | CC BY 4.0 | Resized, textures shrunk |
 | `assets/academy/props/cauldron.glb` | Quaternius | [Cauldron](https://poly.pizza/m/QaWJOPa6Gt) on Poly Pizza | CC0 1.0 | Resized |
+| `assets/forest/{island.glb,island_*.png,layout.json,ground.webp,mood.png,cloud*.png}` | Engclaw World | Modelled and painted with our own scripts after our design picture, no files reused | CC0 1.0 | — |
+| `assets/forest/{kit.glb,kit_*.png}` | Quaternius, Engclaw World | [Tree](https://poly.pizza/m/qZtx0AHhcy) on Poly Pizza, the farm's own tree | CC0 1.0 | Its trunk, boughs and leaves made into oaks, pines, willows, glowing and dead trees; toadstools, grass, ferns and reeds of our own beside them |
+| `assets/forest/{watchtree.glb,watchtree.json,watchtree_*.png}` | iGauravRajput | [Low poly big old tree 3d model free](https://sketchfab.com/3d-models/none-0fa336169ce544cd9125cb8103cc228c) on Sketchfab (labelled there as generated with AI) | CC BY 4.0 | Resized, crown widened and greened, more leaves, bark darkened, roots added in its own bark, split for the camera |
