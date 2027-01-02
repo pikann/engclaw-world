@@ -12,8 +12,15 @@ const SHOPS := [
 	["clothing", "clothes shop", 1.3, 4.6], ["library", "library", 0.0, 5.2], ["seeds", "seed shop", -1.3, 4.6],
 	["furniture", "furniture shop", -1.3, 4.6], ["estate", "estate agent's", 1.3, 4.6],
 ]
-const TO_FARM := Vector2(26.4, 0)    # under the Sproutsong arch, on the east side
-const FROM_FARM := Vector2(25.0, 0)  # where the player stands on coming back through it
+## Under the four arches, and where the player stands on coming back through each.
+const TO_FARM := Vector2(26.4, 0)        # Sproutsong, on the east side
+const FROM_FARM := Vector2(25.0, 0)
+const TO_ACADEMY := Vector2(0, -21.4)    # Academia, north
+const FROM_ACADEMY := Vector2(0, -20.0)
+const TO_WATERFALL := Vector2(0, 21.4)   # Waterfall, south
+const FROM_WATERFALL := Vector2(0, 20.0)
+const TO_BARRACKS := Vector2(-26.4, 0)   # Barracks, west
+const FROM_BARRACKS := Vector2(-25.0, 0)
 
 
 ## Where the player stands on leaving a shop, and which way they look: {"at": Vector2, "facing": float}
@@ -49,7 +56,13 @@ func _ready() -> void:
 		if shop[0] == "cafe":
 			door.spawn = Vector2(1.6, 4.0)
 		doors.append(door)
-	doors.append({"at": TO_FARM, "to": "farm", "label": "go to Sproutsong Farm", "facing": PI / 2})
+	# `facing` is the way the player looks on arriving: on from the arch they went through
+	doors.append_array([
+		{"at": TO_FARM, "to": "farm", "label": "go to Sproutsong Farm", "facing": PI / 2},
+		{"at": TO_ACADEMY, "to": "academy", "label": "go to the Coven Academia", "facing": -PI / 2},
+		{"at": TO_WATERFALL, "to": "waterfall", "label": "go to the waterfall", "facing": PI / 2},
+		{"at": TO_BARRACKS, "to": "barracks", "label": "go to the barracks", "facing": -PI / 2},
+	])
 	var daylight := Daylight.new()
 	for at: Array in layout.lamps:
 		daylight.add_lamp(Vector3(at[0], at[1], at[2]), Color("ffb35c"), 4.5, 0.0, 1.6)

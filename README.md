@@ -31,7 +31,10 @@ The bar in the corner holds the map (**Tab**), bag (**I**), spell book (**B**), 
 (**H**). The map shows the places to travel to, and Home takes you to your front door;
 besides them, the bag and the spell book work; `godot --path . -- --sample-bag` fills it with examples.
 
-**Hushwood**, by the map, is the forest where the Mumbles are. Walk up to one and press **E** to fight it,
+The square has four arches: Coven Academia to the north, the Waterfall to the south, the Knights' Barracks
+to the west and Sproutsong Farm to the east.
+
+**Hushwood**, through the west gate of the barracks or by the map, is the forest where the Mumbles are. Walk up to one and press **E** to fight it,
 with at least one Strike spell registered. It is fought in turns: pick a spell (**1** to **4**), say it
 (hold **V**), and the Mumble uses a skill; which one comes next is told beforehand. A Murmur throws burrs,
 muddles you out of saying the same idiom twice running, or naps to heal. A Hush charges, raises thorns
@@ -52,12 +55,12 @@ farm on its own island, as big as the square. A stream runs from the windmill hi
 hung with chimes and lanterns, and four bridges cross it. A dirt path winds up the hill's ledges to the windmill. Moss stands at the crossing before the west
 bridge; talk with him about growing things. The planting itself is done at home.
 
-**The Waterfall**, by the map, is where you fish. Walk on to one of its seven stone steps and press **E**: each
+**The Waterfall**, through the south arch of the square or by the map, is where you fish. Walk on to one of its seven stone steps and press **E**: each
 fish wants four sentences with phrasal verbs, said one after another (hold **V**) to cast, hook, reel and land it.
 A weak try never loses the fish. What you catch goes in your bag and in the spell book (**B**), where its
 sentences can be heard and practised. The fish and their sentences are in `data/fish.json`.
 
-**The Knights' Barracks**, by the map, is the knights' own island: the keep on its terrace, the training
+**The Knights' Barracks**, through the west arch of the square or by the map, is the knights' own island: the keep on its terrace, the training
 yard, the spell circle, the bunkhouse, the forge and the archery range. Captain Rowan, Bram and Ivy are
 there to talk with, and Brokk is inside his forge: its fire and anvil, his work bench, the weapons on show
 and a spot for trying them. Brokk sells eight weapons to hold: a wand, sword, bow, spell book, staff,
@@ -65,7 +68,7 @@ crystal ball, war hammer and shotgun. Ask to see them, or ask for one by name; y
 confirm before paying. Their runes and crystals can glow in nine colours, changed free on a weapon you
 own. Holding one makes your Strike spells 10% stronger in a fight. Lessons there and registering spells are
 still to come. The
-gate on the east side leads back to the square.
+gate on the east side leads back to the square, and the wooden gate on the west side leads to Hushwood.
 
 Order from Mia by voice and confirm the card to buy. At the restaurant, order a dish from Marco and
 ask for the bill: a dish takes acorns and fish you have caught. Ask either of them to show you the

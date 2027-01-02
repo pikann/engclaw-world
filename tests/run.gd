@@ -412,6 +412,7 @@ func _run() -> void:
 	await _waterfall_visit()
 	await _academy_visit()
 	await _barracks_visit()
+	await _gates()
 	_fishing()
 	_idiom_spells()
 	_registering()
@@ -2341,6 +2342,39 @@ func _farm_visit() -> void:
 	check("the map goes to the farm", world.area_name == "farm" and world.map == null)
 	world.toggle_map()
 	check("and knows the player is there", world.map.here == "farm" and world.map.picked == "square")
+	world.queue_free()
+	await process_frame
+
+
+## The square's other three arches, each walked through and back again, and the barracks' way on to Hushwood.
+func _gates() -> void:
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "town"
+	root.add_child(world)
+	await process_frame
+	var square := _walkable(world.area, world.area.spawn, 0.4)
+	for way: Array in [[TownArea.TO_ACADEMY, "academy", TownArea.FROM_ACADEMY], [TownArea.TO_WATERFALL, "waterfall", TownArea.FROM_WATERFALL],
+			[TownArea.TO_BARRACKS, "barracks", TownArea.FROM_BARRACKS]]:
+		check("the arch to the %s can be walked to" % way[1], _within(square, way[0], world.DOOR_REACH))
+		world.player.position = Vector3(way[0].x, 0, way[0].y)
+		world.use()
+		check("it leads to the %s" % way[1], world.area_name == way[1])
+		world.player.position = Vector3(world.area.doors[0].at.x, 0, world.area.doors[0].at.y)
+		world.use()
+		check("and the way back from the %s comes out under it" % way[1], world.area_name == "town"
+			and Vector2(world.player.position.x, world.player.position.z).distance_to(way[2]) < 0.5)
+	check("no arch of the square leads to the forest", world.area.doors.all(func(d: Dictionary) -> bool: return d.to != "forest"))
+	world.go_to("barracks")
+	var yard := _walkable(world.area, world.area.spawn, 0.25)
+	check("the barracks' west gate can be walked to", _within(yard, BarracksArea.FOREST_GATE, world.DOOR_REACH))
+	world.player.position = Vector3(BarracksArea.FOREST_GATE.x, 0, BarracksArea.FOREST_GATE.y)
+	world.use()
+	check("it leads to Hushwood", world.area_name == "forest")
+	world.player.position = Vector3(world.area.doors[0].at.x, 0, world.area.doors[0].at.y)
+	world.use()
+	check("and Hushwood's way out comes back to the barracks' gate", world.area_name == "barracks"
+		and Vector2(world.player.position.x, world.player.position.z).distance_to(BarracksArea.FROM_FOREST) < 0.5)
 	world.queue_free()
 	await process_frame
 

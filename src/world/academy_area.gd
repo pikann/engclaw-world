@@ -89,7 +89,8 @@ func _ready() -> void:
 	spawn = Vector2(20.7, 4.0)  # off the bridge, the moon arch ahead
 	start_view = Vector3(1.35, 0.3, 17.0)
 	look_height = 3.0
-	doors = [{"at": Vector2(21.8, 4.0), "to": "town", "label": "go to the square", "facing": PI}]
+	doors = [{"at": Vector2(21.8, 4.0), "to": "town", "spawn": TownArea.FROM_ACADEMY,
+		"label": "go to the square", "facing": 0.0}]
 
 	add_buildings(model, tree.hiders, "hide_%d")
 	for i in tree.hiders.size():

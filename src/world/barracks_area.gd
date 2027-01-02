@@ -7,6 +7,8 @@ extends IslandArea
 const SCENE := preload("res://assets/barracks/barracks.glb")
 const LAYOUT := "res://assets/barracks/layout.json"
 const FORGE_DOOR := Vector2(11.1, 10.35)  # before the door of the blue-roofed house by the lean-to
+const FOREST_GATE := Vector2(-18.9, -1.0)  # before the wooden gate on the west side, the way to Hushwood
+const FROM_FOREST := Vector2(-17.5, -1.0)
 const CAMPFIRE := Vector3(10.0, 0.08, -4.3)
 const POT_FIRE := Vector3(12.1, 0.03, -3.0)
 const FURNACE := Vector3(14.7, 0.82, 10.75)
@@ -52,8 +54,10 @@ func _ready() -> void:
 	spawn = Vector2(17.4, 1.0)  # inside the gate, the yard ahead
 	start_view = Vector3(1.45, 0.42, 17.0)
 	look_height = 2.0
-	doors = [{"at": Vector2(20.2, 1.0), "to": "town", "facing": PI, "label": "go to the square"},
-		{"at": FORGE_DOOR, "to": "forge", "facing": PI, "label": "enter the forge"}]
+	doors = [{"at": Vector2(20.2, 1.0), "to": "town", "spawn": TownArea.FROM_BARRACKS, "facing": PI / 2,
+			"label": "go to the square"},
+		{"at": FORGE_DOOR, "to": "forge", "facing": PI, "label": "enter the forge"},
+		{"at": FOREST_GATE, "to": "forest", "facing": PI, "label": "go to Hushwood"}]
 	daylight = Daylight.new()
 	for at: Array in layout.lamps:
 		daylight.add_lamp(_point(at), Color("ffb35c"), 4.0, 0.0, 1.5)

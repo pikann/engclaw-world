@@ -47,7 +47,8 @@ func _ready() -> void:
 	start_view = Vector3(-0.75, 0.5, 20.0)
 	look_height = 2.8
 	max_sink = 0.02  # trailing behind the stairs would put the player's legs inside them
-	doors = [{"at": Vector2(layout.gate[0], layout.gate[1]), "to": "town", "facing": PI, "label": "go to the square"}]
+	doors = [{"at": Vector2(layout.gate[0], layout.gate[1]), "to": "town", "spawn": TownArea.FROM_WATERFALL,
+		"facing": PI, "label": "go to the square"}]
 	daylight = Daylight.new()
 	for at: Array in layout.lamps:
 		daylight.add_lamp(_point(at), Color("ffb35c"), 3.8, 0.0, 1.4)

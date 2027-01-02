@@ -103,7 +103,8 @@ func _ready() -> void:
 	max_sink = 0.05  # trailing behind the steps would put the player's legs inside them
 	var out: Vector2 = _flat(layout.town_bridge[1])
 	var way: Vector2 = (out - _flat(layout.town_bridge[0])).normalized()
-	doors = [{"at": out + way * 3.5, "to": "town", "facing": PI, "label": "go to the square"}]
+	doors = [{"at": out + way * 3.5, "to": "barracks", "spawn": BarracksArea.FROM_FOREST, "facing": -PI / 2,
+		"label": "go to the barracks"}]
 	add_townsfolk("forest")
 	for person: Dictionary in people:  # solid in the forest's own grid too
 		_solid(person.at, 0.25)
