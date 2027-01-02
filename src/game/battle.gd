@@ -26,6 +26,8 @@ var sealed := ""       # the idiom that will not come out this turn
 var hardened := false  # a Strike does half this turn
 var winding := false   # the Mumble is winding up for a big skill
 var can_seal := true   # false for whoever has no other spell to say
+var boost := 0         # per cent more from every spell: a drink
+var weapon := 0        # per cent more from a Strike: the weapon held
 var _said := ""        # the idiom of the last cast
 
 
@@ -64,13 +66,18 @@ func next_attack() -> Dictionary:
 	return attacks[turn % attacks.size()]
 
 
+## What a spell of this type gives with the drink and the weapon added.
+func strengthened(type: String, power: int) -> int:
+	return roundi(power * (100 + boost + (weapon if type == "strike" else 0)) / 100.0)
+
+
 ## The player's turn: `spell` said with this score. What it gave: {"power", "fizzled", "halved"}, or {}
 ## when it is not the player's turn or the idiom is sealed.
 func cast(spell: Dictionary, score: float, heard: String) -> Dictionary:
 	if phase != TURN or spell.idiom == sealed:
 		return {}
 	var halved: bool = hardened and spell.type == "strike"
-	var power := Idioms.power(spell.idiom, int(spell.stat), score, heard)
+	var power := strengthened(spell.type, Idioms.power(spell.idiom, int(spell.stat), score, heard))
 	if halved:
 		power = roundi(power / 2.0)
 	_said = spell.idiom

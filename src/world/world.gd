@@ -153,6 +153,14 @@ func _ready() -> void:
 	_purse.add_theme_stylebox_override("panel", Style.shadowed(Style.box(Style.CREAM, 24, Vector3(16, 4, 4))))
 	var coins := Style.acorns(str(inventory.acorns))
 	_purse.add_child(coins)
+	var health := Style.label("", 16, Style.RED)  # shown when there is something to heal
+	health.name = "health"
+	var show_health := func() -> void:
+		health.text = "HP %d / %d" % [inventory.hp, Inventory.max_hp()]
+		health.visible = inventory.hp < Inventory.max_hp()
+	show_health.call()
+	inventory.changed.connect(show_health)
+	coins.add_child(health)
 	_purse.position = Vector2(20, 20)
 	layer.add_child(_purse)
 	_arrange_button = Style.button([Style.label("Arrange", 16), Style.key("F")], Style.CREAM, 24, Vector3(16, 5, 5), 3)

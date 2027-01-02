@@ -16,6 +16,7 @@ var _buying := false
 var _tiles := {}  # id -> Button
 var _name := Style.label("", 17)
 var _about := Style.label("", 13, Style.SOFT)
+var _does := Style.label("", 14, Style.TEAL)  # what it does for health or in a fight
 var _price := HBoxContainer.new()
 var _order: Button
 
@@ -63,6 +64,8 @@ func _ready() -> void:
 	_about.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_about.custom_minimum_size = Vector2(WIDTH - 36, 0)
 	column.add_child(_about)
+	_does.name = "does"
+	column.add_child(_does)
 	var foot := HBoxContainer.new()
 	column.add_child(foot)
 	_price.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -128,6 +131,8 @@ func _draw() -> void:
 	var held := inventory.how_many(picked)
 	_name.text = str(item.name) + ("  ·  %d in your bag" % held if held > 0 else "")
 	_about.text = item.about
+	_does.text = Inventory.effect_of(picked)
+	_does.visible = _does.text != ""
 	var price: int = shop.prices[picked]
 	for child in _price.get_children():
 		_price.remove_child(child)

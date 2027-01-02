@@ -19,6 +19,7 @@ var picked := ""  # id of the item shown on the right
 var _tabs := {}  # kind -> Button
 var _body := Control.new()  # everything under the tabs, rebuilt on each change
 var _acorns: Label
+var _health: Label
 var _scrolled := 0  # how far down the grid is, kept while it is rebuilt
 var _player := AudioStreamPlayer.new()
 
@@ -59,6 +60,12 @@ func _ready() -> void:
 	purse.add_child(coins)
 	_acorns = coins.get_node("amount")
 	_at_right(purse, board, SIZE.x - 160, 24)
+	var health := PanelContainer.new()
+	health.add_theme_stylebox_override("panel", Style.box(Style.CREAM, 24, Vector3(14, 8, 8)))
+	_health = Style.label("", 16)
+	_health.name = "health"
+	health.add_child(_health)
+	_at_right(health, board, SIZE.x - 270, 24)
 
 	var paper := Panel.new()
 	paper.add_theme_stylebox_override("panel", Style.box(Style.CREAM, 20, Vector3.ZERO))
@@ -109,7 +116,7 @@ func use_picked() -> void:
 				wear[part] = Looks.start()[part]
 		inventory.set_look(inventory.look.merged(wear, true))
 	elif item.has("action"):
-		inventory.take(picked)
+		inventory.consume(picked)
 
 
 func _wearing(id: String) -> bool:
@@ -143,6 +150,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	_acorns.text = str(inventory.acorns)
+	_health.text = "HP %d / %d" % [inventory.hp, Inventory.max_hp()]
 	for kind: String in _tabs:
 		var on := kind == tab
 		var style := Style.box(Style.INK if on else Color.WHITE, 18, Vector3(14, 4, 4))
@@ -245,6 +253,11 @@ func _draw_picked() -> void:
 	hear.pressed.connect(hear_picked)
 	column.add_child(hear)
 	column.add_child(_line(item.about, 15, Style.INK))
+	var does := _does()
+	if does != "":
+		var effect := _line(does, 14, Style.TEAL)
+		effect.name = "does"
+		column.add_child(effect)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(gap)
@@ -254,10 +267,19 @@ func _draw_picked() -> void:
 			Color.WHITE)
 		var action := Style.button([words, Style.key("Enter")], Style.TEAL)
 		action.name = "action"
-		action.disabled = worn and item.kind == "outfit"  # something is always worn
+		action.disabled = (worn and item.kind == "outfit") or inventory.wasted(picked)  # something is always worn
 		action.modulate.a = 0.5 if action.disabled else 1.0
 		action.pressed.connect(func() -> void: use_picked.call_deferred())
 		column.add_child(action)
+
+
+## What the picked item does, and why it cannot be had now.
+func _does() -> String:
+	var does := Inventory.effect_of(picked)
+	if not inventory.wasted(picked):
+		return does
+	var item: Dictionary = Inventory.catalogue()[picked]
+	return does + " You are at full health." if item.has("heal") else "You already feel a drink: fight first."
 
 
 func _draw_empty() -> void:

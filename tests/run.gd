@@ -3292,11 +3292,58 @@ func _battles() -> void:
 		and over.cast(spell.call("strike", 300), 90, line).is_empty() and over.strike().is_empty())
 
 	var inventory := Inventory.open("")
+	_meals_and_weapons()
 	var acorns := inventory.acorns
 	var spells := inventory.spells.duplicate()
 	_fight("grumble", 200, 20.0)
 	check("losing costs nothing", inventory.acorns == acorns and inventory.spells == spells)
 	check("winning gives acorns", inventory.win_battle("hush") == 20 and inventory.acorns == acorns + 20)
+
+func _meals_and_weapons() -> void:
+	var path := "user://test_health.json"
+	DirAccess.remove_absolute(path)
+	check("each dish, drink and weapon says what it does", Shop.data().restaurant.keys().all(
+		func(id: String) -> bool: return Inventory.effect_of(id).begins_with("Heals "))
+		and ["espresso", "cappuccino", "matcha"].all(
+		func(id: String) -> bool: return Inventory.effect_of(id) == "Spells +10% in your next fight.")
+		and Looks.data().hands.filter(func(one: Dictionary) -> bool: return Inventory.effect_of(one.id) != "").size() == 8
+		and Inventory.effect_of("croissant") == "")
+	var cafe := MenuBook.new("Coffee menu", Shop.open("cafe"), Inventory.open(""), Callable())
+	root.add_child(cafe)
+	cafe.pick("espresso")
+	var does: Label = cafe.find_child("does", true, false)
+	check("the menu shows a drink's effect", does.visible and does.text == "Spells +10% in your next fight.")
+	cafe.pick("croissant")
+	check("and nothing for what has none", not does.visible)
+	cafe.queue_free()
+	var inventory := Inventory.open(path)
+	check("a new player has full health and no boost", inventory.hp == 1000 and not inventory.boosted
+		and not inventory.armed())
+	for id: String in ["lemon_trout", "espresso", "espresso", "sword", "croissant"]:
+		inventory.add(id)
+	check("a dish is not wasted on full health", not inventory.consume("lemon_trout")
+		and inventory.how_many("lemon_trout") == 1)
+	inventory.set_hp(400)
+	check("health is kept in the save", Inventory.open(path).hp == 400)
+	check("a dish heals", inventory.consume("lemon_trout") and inventory.hp == 700
+		and inventory.how_many("lemon_trout") == 0)
+	check("a drink waits for the next fight, one at a time", inventory.consume("espresso") and inventory.boosted
+		and not inventory.consume("espresso") and Inventory.open(path).boosted and inventory.hp == 700)
+	inventory.use_boost()
+	check("and is spent", not inventory.boosted)
+	check("a weapon counts only in the hand", not inventory.armed())
+	inventory.set_look(inventory.look.merged({"hand": "sword"}, true))
+	check("held, it does", inventory.armed())
+	inventory.set_hp(0)
+	check("whoever is beaten comes round with half their health", inventory.hp == 500)
+	var battle := Battle.new("grumble")
+	battle.boost = 10
+	battle.weapon = 10
+	var strike := {"idiom": "spill the beans", "type": "strike", "stat": 300}
+	check("drink and weapon add up on a Strike, the drink alone on the rest",
+		battle.cast(strike, 90, strike.idiom).power == 360 and battle.strengthened("guard", 300) == 330)
+	DirAccess.remove_absolute(path)
+
 
 func _battle_screens() -> void:
 	var fake := FakeEngclaw.new()
@@ -3491,8 +3538,8 @@ func _battle_screens() -> void:
 		and screen.find_child("lost", true, false) != null and inv.acorns == acorns and inv.spells.size() == 2
 		and grumble in forest.mumbles)
 	await key.call(KEY_R)
-	check("R fights it again from the start", world.fight != null and world.fight != screen and world.fight.battle.hp == 1000
-		and world.fight.battle.monster_hp == 1400)
+	check("R fights it again, with the half health a beaten player has", world.fight != null and world.fight != screen
+		and world.fight.battle.hp == 500 and inv.hp == 500 and world.fight.battle.monster_hp == 1400)
 	await lose.call()
 	await key.call(KEY_E)
 	var fire: Array = forest.layout.fire

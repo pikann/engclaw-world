@@ -1,5 +1,8 @@
 {
 	"player_hp": 1000,
+	"lose_hp": 500,
+	"drink_boost": 10,
+	"weapon_boost": 10,
 	"mumbles": {
 		"murmur": {
 			"name": "Murmur",

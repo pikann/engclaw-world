@@ -23,6 +23,8 @@ var fish_book := {}      # fish id -> {"count": how many caught, "stars": the be
 var spells: Array[Dictionary] = []
 var knows_transform := false  # whether the Transform spell has been learned
 var show_mouth := true   # the mouth and tongue are shown until the player hides them
+var hp: int = int(Battle.data().player_hp)  # health, kept from one fight to the next
+var boosted := false     # a drink has been had: the next fight's spells are stronger
 var _path := ""  # where to save; "" keeps everything in memory
 var _counts := {}  # id -> how many, in the order they were first got
 static var _catalogue := {}
@@ -75,6 +77,9 @@ static func open(path := SAVE) -> Inventory:
 		for id: String in json.data.items:
 			inventory.add(_renamed(id), int(json.data.items[id]))
 		inventory.show_mouth = json.data.get("show_mouth") != false
+		inventory.boosted = json.data.get("boosted") == true
+		if json.data.get("hp") is float:
+			inventory.hp = clampi(int(json.data.hp), 1, max_hp())
 		inventory.knows_transform = json.data.get("knows_transform") == true
 		if json.data.get("mastered") is Dictionary:
 			for id: String in json.data.mastered:
@@ -269,6 +274,60 @@ func win_battle(kind: String) -> int:
 	return loot
 
 
+static func max_hp() -> int:
+	return int(Battle.data().player_hp)
+
+
+## Keeps the health a fight has left. Whoever has none left comes round with some.
+func set_hp(value: int) -> void:
+	hp = int(Battle.data().lose_hp) if value <= 0 else mini(value, max_hp())
+	_save()
+	changed.emit()
+
+
+## What an item does for health or in a fight, or "" for one that does nothing.
+static func effect_of(id: String) -> String:
+	var item: Dictionary = catalogue().get(id, {})
+	if item.has("heal"):
+		return "Heals %d HP." % item.heal
+	if item.has("boost"):
+		return "Spells +%d%% in your next fight." % Battle.data().drink_boost
+	if item.has("weapon"):
+		return "While you hold it, Strike spells +%d%%." % Battle.data().weapon_boost
+	return ""
+
+
+## Whether eating or drinking this would do nothing now: a dish at full health, or a second drink.
+func wasted(id: String) -> bool:
+	var item: Dictionary = catalogue()[id]
+	return (item.has("heal") and hp >= max_hp()) or (item.has("boost") and boosted)
+
+
+## Eats or drinks one: a dish heals, a drink strengthens the next fight's spells. False, changing
+## nothing, when there is none or it would be wasted.
+func consume(id: String) -> bool:
+	if how_many(id) == 0 or wasted(id):
+		return false
+	var item: Dictionary = catalogue()[id]
+	hp = mini(max_hp(), hp + int(item.get("heal", 0)))
+	boosted = boosted or item.has("boost")
+	return take(id)  # saves
+
+
+## The drink's strength has gone into a fight.
+func use_boost() -> void:
+	if boosted:
+		boosted = false
+		_save()
+		changed.emit()
+
+
+## Whether what is in the player's hand is a weapon of theirs.
+func armed() -> bool:
+	var held: String = look.hand
+	return catalogue().get(held, {}).has("weapon") and owns("hand", held)
+
+
 ## Takes materials away for acorns. False, changing nothing, when there are not that many.
 func sell(material: String, count := 1) -> bool:
 	if Farm.material_price(material) == 0 or count < 1 or how_many(material) < count:
@@ -349,7 +408,7 @@ func _save() -> void:
 		return
 	file.store_string(JSON.stringify({"version": 2, "acorns": acorns, "items": _counts, "look": look, "vouchers": vouchers,
 		"rooms": rooms, "mastered": mastered, "fish_book": fish_book, "spells": spells,
-		"show_mouth": show_mouth,
+		"show_mouth": show_mouth, "hp": hp, "boosted": boosted,
 		"knows_transform": knows_transform}, "\t", false))
 	file.close()
 	DirAccess.rename_absolute(_path + ".new", _path)

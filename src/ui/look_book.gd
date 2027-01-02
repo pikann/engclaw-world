@@ -26,6 +26,7 @@ var _grid := GridContainer.new()
 var _parts := HBoxContainer.new()
 var _swatches := GridContainer.new()
 var _note := Style.label("", 14, Style.SOFT)
+var _does := Style.label("", 14, Style.TEAL)  # what a weapon does in a fight
 var _price := HBoxContainer.new()
 var _keep: Button
 var _keep_text := Style.label("", 15)
@@ -84,6 +85,9 @@ func _ready() -> void:
 	column.add_child(_swatches)
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(_note)
+	_does.name = "does"
+	_does.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(_does)
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 10)
 	column.add_child(foot)
@@ -358,6 +362,8 @@ func _draw_foot() -> void:
 		_do_text.text = "Cut it" if tab == "hair" else "Do it"
 		_keep_text.text = "Keep my look"
 	_note.visible = _note.text != ""
+	_does.text = Inventory.effect_of(showing[tab]) if tab == "hand" else ""
+	_does.visible = _does.text != ""
 	var short := price > inventory.acorns
 	if short:
 		_note.text = "You need %d more acorns." % (price - inventory.acorns)

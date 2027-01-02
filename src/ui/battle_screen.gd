@@ -25,6 +25,9 @@ func _init(fight: Battle, with_inventory: Inventory, with_api: LocalApi) -> void
 	super(with_inventory, with_api)
 	battle = fight
 	battle.can_seal = inventory.spells.size() > 1
+	battle.hp = inventory.hp  # as the last fight left it
+	battle.boost = int(Battle.data().drink_boost) if inventory.boosted else 0
+	battle.weapon = int(Battle.data().weapon_boost) if inventory.armed() else 0
 	for i in inventory.spells.size():  # a Strike spell is in hand to begin with
 		if inventory.spells[i].type == "strike":
 			picked = i
@@ -88,6 +91,8 @@ func _on_scored(id: String, score: float, heard: String) -> void:
 	if done.is_empty():
 		return
 	take = id
+	inventory.use_boost()  # it lasts this fight
+	inventory.set_hp(battle.hp)
 	last = {"score": int(score), "heard": heard, "power": done.power, "fizzled": done.fizzled, "was": was,
 		"halved": done.halved}
 	_scores.append([int(score), one.idiom])
@@ -106,6 +111,7 @@ func _on_scored(id: String, score: float, heard: String) -> void:
 		var had := battle.hp
 		blow = battle.strike()
 		blow.lost = had - battle.hp
+		inventory.set_hp(battle.hp)
 		struck.emit(blow)
 		if battle.sealed != "":
 			_unmuddle()
@@ -215,7 +221,9 @@ func _draw_head(into: Control) -> void:
 
 
 func _spell_card(index: int, one: Dictionary) -> Button:
-	var button := super(index, one)
+	var shown := one.duplicate()
+	shown.stat = battle.strengthened(one.type, int(one.stat))
+	var button := super(index, shown)
 	button.custom_minimum_size = Vector2(164, 96)
 	button.get_child(0).get_child(1).custom_minimum_size.x = 150  # the idiom
 	if one.idiom == battle.sealed:
@@ -253,6 +261,12 @@ func _effects_on_you() -> Array:
 	if battle.sealed != "":
 		on.append({"id": "muddled", "name": "Muddled",
 			"about": "“%s” will not come out: say a different idiom. Lasts this turn." % battle.sealed})
+	if battle.boost > 0:
+		on.append({"id": "drink", "name": "Warm drink",
+			"about": "Every spell does %d%% more. Lasts this fight." % battle.boost})
+	if battle.weapon > 0:
+		on.append({"id": "weapon", "name": "Weapon in hand",
+			"about": "Strike spells do %d%% more, while you hold it." % battle.weapon})
 	return on
 
 
@@ -432,7 +446,10 @@ func _draw_lost(into: Control) -> void:
 	var title := LessonScreen._line("The %s was too much this time" % battle.monster().name, 22, Style.INK)
 	title.name = "lost"
 	into.add_child(title)
-	into.add_child(LessonScreen._line("Nothing is lost: your acorns, bag and spells are as they were.", 15, Style.SOFT))
+	var kept := LessonScreen._line("Your acorns, bag and spells are safe. You wake with %d HP: a dish heals more." %
+		inventory.hp, 15, Style.SOFT)
+	kept.name = "kept"
+	into.add_child(kept)
 	var tip := LessonScreen._line("Tip: guard before a big attack, or say a spell again until all of it lands.", 14,
 		Style.TEAL)
 	tip.name = "tip"

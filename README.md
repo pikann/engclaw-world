@@ -31,8 +31,12 @@ with at least one Strike spell registered. It is fought in turns: pick a spell (
 muddles you out of saying the same idiom twice running, or naps to heal. A Hush charges, raises thorns
 that go through a shield, or drains your health into its own. A Grumble throws rocks, hardens so that your
 next Strike does half, or winds up for a Log slam. How well a spell is said decides its strength. Winning
-gives acorns; losing costs nothing and you wake by the camp fire. The skills and numbers are in
+gives acorns; losing costs no items and you wake by the camp fire. The skills and numbers are in
 `data/battle.json`.
+
+Health stays as a fight leaves it; whoever is beaten wakes with half. Eat a restaurant dish from the bag
+to heal. A drink from the coffee shop makes every spell 10% stronger for your next fight, and holding
+one of Brokk's weapons adds 10% to Strike spells.
 
 A new player wakes up in their attic room. The front door leads to the yard, and the gate to the
 town square. **H** brings you home again.
@@ -53,7 +57,7 @@ there to talk with, and Brokk is inside his forge: its fire and anvil, his work 
 and a spot for trying them. Brokk sells eight weapons to hold: a wand, sword, bow, spell book, staff,
 crystal ball, war hammer and shotgun. Ask to see them, or ask for one by name; you try it on the spot and
 confirm before paying. Their runes and crystals can glow in nine colours, changed free on a weapon you
-own. They are for show: a fight is fought with spells alone. Lessons there and registering spells are
+own. Holding one makes your Strike spells 10% stronger in a fight. Lessons there and registering spells are
 still to come. The
 gate on the east side leads back to the square.
 
