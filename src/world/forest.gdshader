@@ -16,6 +16,8 @@ uniform float sway = 0.0;
 uniform vec3 forest_hero = vec3(100000.0, 0.0, 100000.0);
 uniform vec3 forest_eye = vec3(100000.0, 0.0, 100000.0);
 uniform float window = 0.0;  // up a tree, the leaves this near the sight line are left out
+uniform vec3 clearing = vec3(0.0);  // x, z, radius of a fight: no tree stands between it and the eye
+uniform bool tall = false;          // a tree or a great mushroom, trunk and all
 uniform sampler2D mood : filter_linear, repeat_disable;  // red drains to grey, green hazes over
 uniform vec4 extent;                                     // what the ground and mood cover: x0, x1, z0, z1
 
@@ -42,6 +44,13 @@ void vertex() {
 		if (t > -0.12 && t < 1.35) {
 			float out_of_way = step(0.2, distance(c, b * near) - wide * mix(0.8, 1.3, near));
 			shown = mix(1.0, out_of_way, step(from_height, world.y - root.y));
+		}
+	}
+	if (tall && clearing.z > 0.0) {
+		vec2 away = forest_eye.xz - clearing.xy;
+		float along = clamp(dot(root.xz - clearing.xy, away) / max(dot(away, away), 0.01), 0.0, 1.0);
+		if (distance(root.xz, clearing.xy + away * along) < clearing.z) {
+			shown = 0.0;
 		}
 	}
 }

@@ -55,6 +55,9 @@ const LEAVES := {"o": ["ffffff", "fbffe6", "fff6e4"], "m": ["e4f2da", "d8eed0"],
 	"p": ["d6f0e6", "c8e6dc"], "w": ["f6fcbe", "eefab4"], "t": ["ffffff"]}
 
 var layout: Dictionary
+var mumbles: Array[Mumble] = []  # those still standing
+var clearing := Vector3.ZERO     # x, z and radius of a fight: no tree between it and the camera; radius 0 is none
+var _mumble_solids := {}         # Mumble -> its circles, to take away when it is beaten
 var _rng := RandomNumberGenerator.new()
 var _grid := {}        # cell -> circles
 var _plateaus: Array = []  # [height, line]
@@ -193,6 +196,7 @@ func _lit(own: Material, how: Array, picture: Texture2D = null, many := false) -
 	var leaves := called.begins_with("Leaves") or called.begins_with("clump")
 	material.set_shader_parameter("reach", how[0] if leaves else 0.0)  # a tree in the way keeps its trunk
 	material.set_shader_parameter("from_height", how[1])
+	material.set_shader_parameter("tall", how[0] > 0.0)
 	material.set_shader_parameter("sway", how[2])
 	_painted[key] = material
 	_materials.append(material)
@@ -417,15 +421,26 @@ func _stand_the_mumbles() -> void:
 			mumble.position = Vector3(at.x, floor_height(at), at.y)
 			mumble.rotation.y = spot[2]
 			add_child(mumble)
+			mumbles.append(mumble)
 			match kind:
 				Mumble.Kind.HUSH:  # long in the body: solid at the shoulder and at the hip
 					var ahead := Vector2(sin(spot[2]), cos(spot[2])) * 0.22
-					_solid(at + ahead, 0.25)
-					_solid(at - ahead, 0.25)
+					_mumble_solids[mumble] = [[at.x + ahead.x, at.y + ahead.y, 0.25], [at.x - ahead.x, at.y - ahead.y, 0.25]]
 				Mumble.Kind.GRUMBLE:
-					_solid(at, 0.6)
+					_mumble_solids[mumble] = [[at.x, at.y, 0.6]]
 				_:
-					_solid(at, 0.22)
+					_mumble_solids[mumble] = [[at.x, at.y, 0.22]]
+			for circle: Array in _mumble_solids[mumble]:
+				_solid(Vector2(circle[0], circle[1]), circle[2])
+
+
+## Takes a beaten Mumble out of the way: it can be walked through, until the forest is come to again.
+func remove_mumble(mumble: Mumble) -> void:
+	mumbles.erase(mumble)
+	for circle: Array in _mumble_solids.get(mumble, []):
+		for cell: Array in _grid.values():
+			cell.erase(circle)
+	_mumble_solids.erase(mumble)
 
 
 # ------------------------------------------------------------------ what hangs in the air
@@ -713,3 +728,4 @@ func clear_view(from: Vector3, to: Vector3) -> void:
 		material.set_shader_parameter("window", 4.5 if aloft else 0.0)
 		material.set_shader_parameter("forest_hero", hero)
 		material.set_shader_parameter("forest_eye", eye)
+		material.set_shader_parameter("clearing", clearing)

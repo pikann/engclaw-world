@@ -1,7 +1,8 @@
 ## A Mumble: words no one said, grown into a creature of the forest. A Murmur is the small one, about half
 ## as tall as the player; a Hush is a thorn deer, half as tall again as the player to its antlers' tips; a
 ## Grumble is a rock boar on its hind legs, twice as tall as the player to the top of the log it carries.
-## For now they only stand about; fighting comes with the battles.
+## They stand about in the Great Hush; in a battle one turns to the player, lunges when it strikes and
+## comes apart when it is beaten.
 class_name Mumble
 extends Node3D
 
@@ -86,6 +87,51 @@ func _process(delta: float) -> void:
 		_wisps[i].scale = Vector3.ONE * (0.7 + 0.5 * life) * float(curls[3])
 		var material := _wisps[i].material_override as StandardMaterial3D
 		material.albedo_color.a = MIST.a * sin(PI * life)  # the town's renderer ignores transparency on the node
+
+
+## Turns to look at `p`, on the ground.
+func face(p: Vector2) -> void:
+	var turn := atan2(p.x - position.x, p.y - position.z)
+	create_tween().tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, turn), 0.25)
+
+
+## Throws itself forward and back: its blow.
+func lunge() -> void:
+	var tween := create_tween()
+	tween.tween_property(_model, "position", Vector3(0, 0.18, 0.45), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tween.tween_property(_model, "position", Vector3.ZERO, 0.34).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+
+
+## Runs at someone standing at `at`, and back.
+func charge(at: Vector3) -> void:
+	var there := to_local(at) * 0.75
+	there.y = 0.0
+	var tween := create_tween()
+	tween.tween_property(_model, "position", there, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_property(_model, "position", Vector3.ZERO, 0.5).set_trans(Tween.TRANS_SINE)
+
+
+## Shakes where it stands: something big is coming.
+func wind_up() -> void:
+	var tween := create_tween()
+	for i in 10:
+		tween.tween_property(_model, "position", Vector3(0.07 if i % 2 == 0 else -0.07, 0, -0.02 * i), 0.07)
+	tween.tween_property(_model, "position", Vector3.ZERO, 0.2)
+
+
+## Flinches from a spell that hurts it.
+func flinch() -> void:
+	var tween := create_tween()
+	tween.tween_property(self, "scale", Vector3(1.12, 0.86, 1.12), 0.1).set_delay(0.45)
+	tween.tween_property(self, "scale", Vector3.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+## Shrinks away to nothing, once the spell that beat it has landed.
+func come_apart() -> void:
+	var tween := create_tween()
+	tween.tween_interval(0.8)
+	tween.tween_property(self, "scale", Vector3.ONE * 0.01, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+	tween.tween_callback(hide)
 
 
 func _part(part: String) -> Node3D:

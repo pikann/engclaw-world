@@ -12,6 +12,15 @@ const SEAT_REACH := 0.8
 const DOOR_REACH := 0.9
 const TALK_REACH := 1.8
 const PLOT_REACH := 0.75
+const FOE_REACH := 3.2     # from a Mumble's middle, to start a fight with it
+## How far from each kind a fight begins, and how tall it stands, for the spells that fall on it.
+const STANDOFF := {Mumble.Kind.MURMUR: 3.0, Mumble.Kind.HUSH: 3.8, Mumble.Kind.GRUMBLE: 4.3}
+const FOE_TALL := {Mumble.Kind.MURMUR: 0.6, Mumble.Kind.HUSH: 1.8, Mumble.Kind.GRUMBLE: 2.2}
+## The camera in a fight, as in practice: behind the player, who stands to the left of the Mumble ("turn"),
+## aimed under the ground to clear the card ("aim", per metre of distance). Farther off for the big ones.
+const FIGHT_VIEW := {"turn": 0.35, "pitch": 0.42, "aim": -0.05, "clearing": 7.0, "crowd": 9.0}
+const FOE_VIEW := {Mumble.Kind.MURMUR: 8.0, Mumble.Kind.HUSH: 10.5, Mumble.Kind.GRUMBLE: 12.0}
+const BY_THE_FIRE := Vector2(2.4, 0.6)  # from the camp's fire: where one wakes after losing
 const SPOT_REACH := 0.8   # from the step of a fishing place
 const YARD := Vector2(0, 1.0)  # the barracks' training yard: its middle
 const YARD_REACH := 5.6
@@ -43,6 +52,8 @@ var planting: PlantPanel  # set while the player is choosing a seed
 var fishing: FishingScreen  # set while the player is fishing
 var spells: SpellBook    # set while the spell book is open
 var practice: PracticeScreen  # set while the player practises spells in the yard
+var fight: BattleScreen    # set while the player fights a Mumble
+var _foe: Mumble           # the one being fought
 var spell_card: SpellCard     # set while a spell being learned from Ivy is on show
 var _target := MeshInstance3D.new()  # under whoever a practised spell is for
 ## The characters the Transform spell is on, the player among them: Character -> seconds left.
@@ -188,6 +199,7 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 	close_farm()
 	stop_fishing()
 	stop_practice()
+	stop_fight()
 	close_spells()
 	if area:
 		remove_child(area)
@@ -216,7 +228,7 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 func cannot_cast() -> String:
 	if not inventory.knows_transform:
 		return "not learned"
-	if dialog or bag or map or spells or lesson or planting or fishing or practice or arrange or card:
+	if dialog or bag or map or spells or lesson or planting or fishing or practice or fight or arrange or card:
 		return "busy"
 	return ""
 
@@ -646,7 +658,7 @@ func toggle_bag() -> void:
 	if bag:
 		close_bag()
 		return
-	if dialog or lesson or planting or fishing or practice:
+	if dialog or lesson or planting or fishing or practice or fight:
 		return
 	close_map()
 	close_spells()
@@ -671,7 +683,7 @@ func toggle_map() -> void:
 	if map:
 		close_map()
 		return
-	if dialog or lesson or planting or fishing or practice:
+	if dialog or lesson or planting or fishing or practice or fight:
 		return
 	close_bag()
 	close_spells()
@@ -709,7 +721,7 @@ func toggle_spells() -> void:
 	if spells:
 		close_spells()
 		return
-	if dialog or lesson or planting or fishing or practice or arrange:
+	if dialog or lesson or planting or fishing or practice or fight or arrange:
 		return
 	close_bag()
 	close_map()
@@ -819,6 +831,160 @@ func close_spells() -> void:
 	spells = null
 	_taskbar.held = ""
 	_purse.visible = true
+
+
+## The Mumble near enough to fight, or null.
+func nearby_mumble() -> Mumble:
+	if area_name != "forest" or seat >= 0:
+		return null
+	var best: Mumble = null
+	var reach := FOE_REACH
+	for one: Mumble in area.mumbles:
+		var d := Vector2(player.position.x - one.position.x, player.position.z - one.position.z).length()
+		if d < reach:
+			best = one
+			reach = d
+	return best
+
+
+## E by a Mumble, with a Strike spell to hand: the player steps back to face it, and the fight begins.
+func start_fight(foe: Mumble) -> void:
+	if fight or not Battle.ready_with(inventory.spells):
+		return
+	change_back(player)
+	casting.drop()
+	close_bag()
+	close_map()
+	close_spells()
+	var at := Vector2(foe.position.x, foe.position.z)
+	var start := _standoff(at, float(STANDOFF[foe.kind]))
+	player.position = _on_floor(start)
+	player.rotation.y = atan2(at.x - start.x, at.y - start.y)
+	player.play("Idle")
+	_foe = foe
+	_foe.face(start)
+	_before = {"yaw": _yaw, "pitch": _pitch, "distance": _distance}
+	var back := start - at
+	_yaw = wrapf(atan2(back.x, back.y) + FIGHT_VIEW.turn, -PI, PI)
+	_pitch = FIGHT_VIEW.pitch
+	_distance = FOE_VIEW[foe.kind]
+	var middle := at.lerp(start, 0.5)
+	area.clearing = Vector3(middle.x, middle.y, FIGHT_VIEW.clearing)
+	for one: Mumble in area.mumbles:  # only the one fought is in the picture
+		one.visible = one == foe or Vector2(one.position.x, one.position.z).distance_to(at) > FIGHT_VIEW.crowd
+	fight = BattleScreen.new(Battle.new(Mumble.Kind.find_key(foe.kind).to_lower()), inventory, api)
+	fight.heads = _heads
+	fight.cast.connect(_cast_in_fight)
+	fight.struck.connect(_foe_strikes)
+	fight.won.connect(_foe_beaten)
+	fight.again.connect(_fight_again)
+	fight.closed.connect(_leave_fight)
+	add_child(fight)
+	_taskbar.visible = false
+	_purse.visible = false
+
+
+## Where on the screen the two heads are, for the health that hangs over them.
+func _heads() -> Array:
+	return [_camera.unproject_position(player.position + Vector3(0, player.height() + 0.25, 0)),
+		_camera.unproject_position(_foe.position + Vector3(0, float(FOE_TALL[_foe.kind]) + 0.5, 0))]
+
+
+## A clear place to stand `far` from a Mumble at `at`: as near as may be to the side the player came from.
+func _standoff(at: Vector2, far: float) -> Vector2:
+	var came := (Vector2(player.position.x, player.position.z) - at).angle()
+	var walker: Vector3 = area.walker
+	area.walker = Vector3(at.x, area.floor_height(at), at.y)  # far from any spot tried: no step is too high
+	var best := Vector2(player.position.x, player.position.z)
+	for i in 16:
+		var turn := (i + 1) / 2 * TAU / 16.0 * (1 if i % 2 else -1)
+		var spot := at + Vector2.from_angle(came + turn) * far
+		if area.pushed_out(spot).distance_to(spot) < 0.05:
+			best = spot
+			break
+	area.walker = walker
+	return best
+
+
+func stop_fight() -> void:
+	if fight == null:
+		return
+	get_tree().call_group(SpellFx.GROUP, "queue_free")
+	fight.recorder.drop()
+	remove_child(fight)
+	fight.queue_free()
+	fight = null
+	area.clearing = Vector3.ZERO
+	for one: Mumble in area.mumbles:
+		one.visible = true
+	_foe = null
+	_yaw = _before.yaw
+	_pitch = _before.pitch
+	_distance = _before.distance
+	_taskbar.visible = true
+	_purse.visible = true
+
+
+## Leaving costs nothing; who has lost wakes by the camp's fire.
+func _leave_fight() -> void:
+	var lost := fight.battle.phase == Battle.LOST
+	stop_fight()
+	if lost:
+		var fire: Array = area.layout.fire
+		var spot := Vector2(fire[0], fire[2]) + BY_THE_FIRE
+		area.walker = Vector3(spot.x, area.floor_height(spot), spot.y)
+		player.position = _on_floor(area.pushed_out(spot))
+		_look_at = player.position + Vector3(0, area.look_height, 0)
+
+
+func _fight_again() -> void:
+	var foe := _foe
+	stop_fight()
+	start_fight(foe)
+
+
+## A spell said in a fight takes effect: on the player for a team's spell, else on the Mumble.
+func _cast_in_fight(spell: Dictionary, power: int, fizzled: bool) -> void:
+	var team := Idioms.for_team(spell.type)
+	var at: Vector3 = player.position if team else _foe.position
+	var tall: float = player.height() if team else FOE_TALL[_foe.kind]
+	get_tree().call_group(SpellFx.GROUP, "queue_free")
+	IdiomFx.play(self, spell.animation, at, tall, player.position if not team else at, fizzled)
+	var amount := SpellCard.number(spell.type, power)
+	SpellFx.number(self, "+" + amount if spell.type == "support" else amount, SpellCard.COLOURS[spell.type].lightened(0.45),
+		at + Vector3(0, minf(tall, 1.4), 0) + _camera.global_basis.x * (1.5 if tall > 1.5 else 0.75), 0.6 if fizzled else 1.0)
+	if spell.type == "strike":
+		_foe.flinch()
+
+
+## The Mumble uses its skill, and what it did is told over whom it did it to.
+func _foe_strikes(did: Dictionary) -> void:
+	if did.has("damage") and did.damage > 0 and did.kind != "drain" and did.fx != "dash":
+		_foe.lunge()
+	var tall: float = FOE_TALL[_foe.kind]
+	var lands := BattleFx.play(self, did.fx, _foe, tall, player.position, player.height())
+	var right := _camera.global_basis.x
+	var you := player.position + Vector3(0, player.height() * 0.6, 0) - right * 0.9
+	var its := _foe.position + Vector3(0, tall * 0.6, 0) + right * (0.6 + tall * 0.4)
+	if did.damage > 0:
+		_number("−%d" % did.damage, Color("ff8a7a"), you, lands)
+	elif did.blocked > 0:
+		_number("Blocked", SpellCard.COLOURS.guard.lightened(0.45), you, lands)
+	if did.healed > 0:
+		_number("+%d" % did.healed, SpellCard.COLOURS.support.lightened(0.45), its, lands)
+
+
+func _number(text: String, colour: Color, at: Vector3, after: float) -> void:
+	var label := SpellFx.number(self, text, colour, at)
+	label.visible = false
+	label.create_tween().tween_callback(label.show).set_delay(after)
+
+
+## The Mumble comes apart, and can be walked through from now.
+func _foe_beaten() -> void:
+	area.remove_mumble(_foe)
+	_foe.come_apart()
+	IdiomFx.play(self, "feathers", _foe.position, FOE_TALL[_foe.kind], _foe.position)
 
 
 ## The fishing place whose step the player is at, or -1.
@@ -1276,7 +1442,7 @@ func _draw_plot_tag() -> void:
 
 ## The E key: talk, stand up, use a door, plant or grow, or sit down.
 func use() -> void:
-	if dialog or bag or map or spells or arrange or lesson or planting or fishing or practice:
+	if dialog or bag or map or spells or arrange or lesson or planting or fishing or practice or fight:
 		return
 	if not nearby_npc().is_empty():
 		talk_to(nearby_npc())
@@ -1298,6 +1464,9 @@ func use() -> void:
 		return
 	if in_yard():
 		start_practice()
+		return
+	if nearby_mumble():
+		start_fight(nearby_mumble())
 		return
 	var i := nearby_seat()
 	if i < 0:
@@ -1327,18 +1496,18 @@ func _process(delta: float) -> void:
 		_pan += Vector2(x, z).rotated(-_yaw) * 5.0 * delta
 		_pan = _pan.clamp(Vector2(-9, -9), Vector2(9, 9)) if area_name == "yard" else _pan.clamp(Vector2(-3, -2.5), Vector2(3, 2.5))
 	elif dialog == null and bag == null and map == null and spells == null and lesson == null and planting == null \
-			and fishing == null and practice == null:
+			and fishing == null and practice == null and fight == null:
 		# the player stands still while a screen is open
 		walk(Vector2(x, z).rotated(-_yaw), _key(KEY_SHIFT), delta)  # relative to the camera
 	_ring.position = player.position + Vector3(0, 0.015, 0)
-	_ring.visible = seat < 0 and arrange == null and not (practice and _target.visible
+	_ring.visible = seat < 0 and arrange == null and fight == null and not (practice and _target.visible
 		and _target.position.distance_to(_ring.position) < 0.1)
 	_arrange_button.visible = area.furnishings != null and arrange == null and dialog == null and bag == null \
 		and map == null and spells == null and lesson == null and planting == null
 	var door := nearby_door()
 	var person := nearby_npc()
 	_hint.visible = dialog == null and bag == null and map == null and spells == null and lesson == null \
-		and planting == null and fishing == null and practice == null
+		and planting == null and fishing == null and practice == null and fight == null
 	if arrange:
 		_hint.text = "R: turn   X: put away   Esc: let go" if not holding.is_empty() else "Click: pick up   F: done"
 	elif not person.is_empty():
@@ -1353,6 +1522,10 @@ func _process(delta: float) -> void:
 		_hint.text = "E: fish here — " + String(area.spots[nearby_spot()].name)
 	elif in_yard():
 		_hint.text = "E: practise spells"
+	elif nearby_mumble():
+		var called: String = Battle.data().mumbles[Mumble.Kind.find_key(nearby_mumble().kind).to_lower()].name
+		_hint.text = "E: fight the " + called if Battle.ready_with(inventory.spells) \
+			else "A %s. Fighting it takes a Strike spell: see Ivy at the barracks" % called
 	elif nearby_seat() >= 0:
 		_hint.text = "E: sit down"
 	else:
@@ -1373,6 +1546,8 @@ func _process(delta: float) -> void:
 			+ Vector3(0, -0.2, 0)
 	elif practice:  # between the player and the dummy, above the panel
 		goal = player.position.lerp(_on_floor(DUMMY), 0.5) + Vector3(0, PRACTICE_VIEW.aim, 0)
+	elif fight:  # between the player and the Mumble, above the card
+		goal = player.position.lerp(_foe.position, 0.5) + Vector3(0, FIGHT_VIEW.aim * _distance, 0)
 	_look_at = _look_at.lerp(goal, 1.0 - exp(-6.0 * delta))
 	var wanted := area.sight_pitch(_look_at, player.position + Vector3(0, 0.35, 0), _yaw, _pitch, _zoom) - _pitch
 	_lift = lerpf(_lift, wanted, 1.0 - exp(-5.0 * delta))

@@ -1,0 +1,36 @@
+{
+	"player_hp": 1000,
+	"mumbles": {
+		"murmur": {
+			"name": "Murmur",
+			"hp": 600,
+			"acorns": 10,
+			"attacks": [
+				{"name": "Burr toss", "kind": "hit", "damage": 120, "fx": "burrs"},
+				{"name": "Muddle", "kind": "muddle", "damage": 60, "fx": "wisps"},
+				{"name": "Moss nap", "kind": "heal", "heal": 90, "fx": "leaves"}
+			]
+		},
+		"hush": {
+			"name": "Hush",
+			"hp": 1000,
+			"acorns": 20,
+			"attacks": [
+				{"name": "Antler charge", "kind": "hit", "damage": 200, "fx": "dash"},
+				{"name": "Thorn ring", "kind": "pierce", "damage": 140, "fx": "thorns"},
+				{"name": "Vine drain", "kind": "drain", "damage": 140, "fx": "vines"}
+			]
+		},
+		"grumble": {
+			"name": "Grumble",
+			"hp": 1400,
+			"acorns": 40,
+			"attacks": [
+				{"name": "Rock toss", "kind": "hit", "damage": 130, "fx": "boulders"},
+				{"name": "Stone skin", "kind": "harden", "fx": "shell"},
+				{"name": "Boar rush", "kind": "charge", "fx": "rumble"},
+				{"name": "Log slam", "kind": "hit", "damage": 340, "fx": "log"}
+			]
+		}
+	}
+}

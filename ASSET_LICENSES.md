@@ -12,6 +12,7 @@ Code is GPL-3.0-or-later (see `LICENSE`); assets keep their own licences.
 | `assets/cafe/*` | Engclaw World | Modelled with our own script | CC0 1.0 | — |
 | `assets/shops/*` | Engclaw World | Modelled with our own scripts, after reference pictures, no files reused | CC0 1.0 | — |
 | `assets/ui/taskbar/*` | Engclaw World | Drawn by us as vector art and exported as images | CC0 1.0 | — |
+| `assets/ui/effects/*` | Engclaw World | Drawn by us as vector art: the effects in a battle | CC0 1.0 | — |
 | `assets/ui/map/*` | Engclaw World | Drawn by us as vector art, the islands after this project's own town, yard, farm, waterfall, academy, barracks and forest, and exported as images | CC0 1.0 | — |
 | `assets/ui/fish/*` | Engclaw World | Generated with Google Gemini from our prompts | CC0 1.0 | Cut into one picture for each fish |
 | `assets/ui/bag/*` | Engclaw World | Drawn by us as vector art, or pictures of our own models, exported as images | CC0 1.0 | — |

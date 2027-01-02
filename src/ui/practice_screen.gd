@@ -182,16 +182,7 @@ func _draw() -> void:
 	for child in _holder.get_children():
 		_holder.remove_child(child)
 		child.queue_free()
-	var card := PanelContainer.new()
-	card.name = "card"
-	card.add_theme_stylebox_override("panel", Style.shadowed(Style.box(Style.CREAM, 22, Vector3(18, 14, 16))))
-	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	card.size_flags_vertical = Control.SIZE_SHRINK_END
-	card.custom_minimum_size = Vector2(760, 0)
-	_holder.add_child(card)
-	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
-	card.add_child(column)
+	var column := _card()
 	_draw_head(column)
 	if spell().is_empty():
 		var none := LessonScreen._line("You have no idiom spells yet. Find an English idiom and take it to Ivy at the spell circle.",
@@ -211,6 +202,21 @@ func _draw() -> void:
 		column.add_child(note)
 	column.add_child(foot)
 	_draw_foot(foot)
+
+
+## The card along the bottom, empty: what goes on it goes in the column returned.
+func _card() -> VBoxContainer:
+	var card := PanelContainer.new()
+	card.name = "card"
+	card.add_theme_stylebox_override("panel", Style.shadowed(Style.box(Style.CREAM, 22, Vector3(18, 14, 16))))
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.size_flags_vertical = Control.SIZE_SHRINK_END
+	card.custom_minimum_size = Vector2(760, 0)
+	_holder.add_child(card)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 12)
+	card.add_child(column)
+	return column
 
 
 func _draw_head(into: Control) -> void:

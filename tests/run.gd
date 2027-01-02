@@ -90,11 +90,13 @@ func _run() -> void:
 	_fishing()
 	_idiom_spells()
 	_registering()
+	_battles()
 	await _transforming()
 	await _casting_screen()
 	await _fishing_screens()
 	await _spell_screens()
 	await _spell_effects()
+	await _battle_screens()
 	await _growing()
 	await _feeding_back()
 
@@ -3189,3 +3191,320 @@ func _registering() -> void:
 	check("Ivy can check and register", ivy.has_tool("check_idiom") and ivy.has_tool("register_spell"))
 	check("and what she is told fits the chat's limits", ivy.role.length() < 6000
 		and ivy.tools.all(func(tool: Dictionary) -> bool: return tool.description.length() <= 1000))
+
+
+## Casts a Strike of `stat` until the fight is over, and a shield on the turns it is muddled.
+func _fight(kind: String, stat: int, score := 90.0) -> Battle:
+	var battle := Battle.new(kind)
+	var blow := {"idiom": "spill the beans", "type": "strike", "stat": stat}
+	var other := {"idiom": "hold your ground", "type": "guard", "stat": 150}
+	for i in 60:
+		if battle.cast(blow, score, blow.idiom).is_empty():
+			battle.cast(other, score, other.idiom)
+		battle.strike()
+		if battle.over():
+			break
+	return battle
+
+
+func _battles() -> void:
+	var line := "spill the beans"
+	var spell := func(type: String, stat: int, idiom := "") -> Dictionary:
+		return {"idiom": idiom if idiom != "" else line, "type": type, "stat": stat}
+	var turn := func(battle: Battle, type: String, stat: int) -> Dictionary:
+		battle.cast(spell.call(type, stat), 90, line)
+		return battle.strike()
+	check("only a Strike spell can win", not Battle.ready_with([spell.call("guard", 200)])
+		and Battle.ready_with([spell.call("guard", 200), spell.call("strike", 200)]))
+
+	var battle := Battle.new("grumble")
+	check("a fight starts whole, with the first skill known", battle.phase == Battle.TURN
+		and battle.hp == 1000 and battle.monster_hp == 1400 and battle.next_attack().name == "Rock toss")
+	check("the Mumble waits for a spell", battle.strike().is_empty())
+	var cast := battle.cast(spell.call("strike", 300), 90, line)
+	check("a strike takes the Mumble's health", cast.power == 300 and battle.monster_hp == 1100)
+	check("one spell a turn", battle.cast(spell.call("strike", 300), 90, line).is_empty())
+	var did := battle.strike()
+	check("then the Mumble hits", did.name == "Rock toss" and did.damage == 130 and battle.hp == 870)
+	check("and the next turn has the next skill", battle.phase == Battle.TURN and battle.turn == 1
+		and battle.next_attack().name == "Stone skin")
+	did = turn.call(battle, "tactics", 50)
+	check("stone skin does no damage, and tactics wait for a blow", did.damage == 0 and battle.hardened
+		and battle.weaken == 50)
+	cast = battle.cast(spell.call("strike", 300), 90, line)
+	check("the next Strike does half", cast.halved and cast.power == 150 and battle.monster_hp == 950)
+	did = battle.strike()
+	check("winding up does no damage", did.kind == "charge" and did.damage == 0 and not battle.hardened
+		and battle.winding)
+	did = turn.call(battle, "support", 400)
+	check("healing stops at full health, and tactics weaken the big blow", did.name == "Log slam"
+		and did.damage == 170 and battle.hp == 830 and battle.weaken == 0 and not battle.winding)
+	did = turn.call(battle, "guard", 300)
+	check("a shield takes the blow first", did.blocked == 130 and did.damage == 0 and battle.shield == 170)
+
+	var murmur := Battle.new("murmur")
+	turn.call(murmur, "strike", 200)
+	did = turn.call(murmur, "strike", 200)
+	check("Muddle seals the idiom just said", did.kind == "muddle" and murmur.sealed == line
+		and murmur.cast(spell.call("strike", 200), 90, line).is_empty())
+	check("another idiom still comes out", not murmur.cast(spell.call("guard", 150, "hold your ground"), 90,
+		"hold your ground").is_empty())
+	did = murmur.strike()
+	check("Moss nap heals it, and the seal is gone", did.healed == 90 and murmur.monster_hp == 290
+		and murmur.sealed == "")
+	var alone := Battle.new("murmur")
+	alone.can_seal = false
+	turn.call(alone, "strike", 200)
+	turn.call(alone, "strike", 200)
+	check("whoever has one spell is never muddled out of it", alone.sealed == "")
+
+	var hush := Battle.new("hush")
+	turn.call(hush, "strike", 200)
+	hush.cast(spell.call("guard", 400), 90, line)
+	var shield := hush.shield
+	did = hush.strike()
+	check("thorns go through a shield", did.kind == "pierce" and did.damage == 140 and hush.shield == shield)
+	var drained := Battle.new("hush")
+	turn.call(drained, "strike", 400)
+	turn.call(drained, "strike", 200)
+	var had := drained.monster_hp
+	drained.cast(spell.call("support", 150), 90, line)
+	did = drained.strike()
+	check("a drain takes health for the Mumble", did.kind == "drain" and did.healed == 140
+		and drained.monster_hp == had + 140)
+	drained = Battle.new("hush")
+	turn.call(drained, "strike", 400)
+	turn.call(drained, "strike", 200)
+	drained.cast(spell.call("guard", 400), 90, line)
+	did = drained.strike()
+	check("and a shield starves it", did.damage == 0 and did.healed == 0)
+
+	var weak := Battle.new("murmur")
+	var tried := weak.cast(spell.call("strike", 300), 30, "mumble")
+	check("a fizzle still does a little", tried.fizzled and tried.power == 90 and weak.monster_hp == 510)
+
+	for kind: String in Battle.data().mumbles:
+		check("the weakest strike, said well, beats a %s" % kind,
+			_fight(kind, int(Idioms.type_of("strike").min)).phase == Battle.WON)
+	check("a Grumble beats whoever only fizzles", _fight("grumble", 200, 20.0).phase == Battle.LOST)
+	var over := _fight("murmur", 500)
+	check("a fight that is over takes no more turns", over.over()
+		and over.cast(spell.call("strike", 300), 90, line).is_empty() and over.strike().is_empty())
+
+	var inventory := Inventory.open("")
+	var acorns := inventory.acorns
+	var spells := inventory.spells.duplicate()
+	_fight("grumble", 200, 20.0)
+	check("losing costs nothing", inventory.acorns == acorns and inventory.spells == spells)
+	check("winning gives acorns", inventory.win_battle("hush") == 20 and inventory.acorns == acorns + 20)
+
+func _battle_screens() -> void:
+	var fake := FakeEngclaw.new()
+	root.add_child(fake)
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "forest"
+	root.add_child(world)
+	world.api.open(fake.start(), fake.token)
+	var inv: Inventory = world.inventory
+	var settle := func(done: Callable) -> void:
+		var until := Time.get_ticks_msec() + 5000
+		while not done.call() and Time.get_ticks_msec() < until:
+			await process_frame
+	var key := func(code: Key, pressed := true) -> void:
+		var event := InputEventKey.new()
+		event.physical_keycode = code
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		for i in 3:
+			await process_frame
+	await process_frame
+	var forest: ForestArea = world.area
+	var count := forest.mumbles.size()
+	var find := func(kind: Mumble.Kind) -> Mumble:
+		for one: Mumble in forest.mumbles:
+			if one.kind == kind:
+				return one
+		return null
+	var stand_by := func(foe: Mumble) -> void:
+		var at := Vector2(foe.position.x, foe.position.z)
+		forest.walker = foe.position
+		world.player.position = world._on_floor(at + Vector2(1.6, 0))
+		for i in 3:
+			await process_frame
+
+	var murmur: Mumble = find.call(Mumble.Kind.MURMUR)
+	await stand_by.call(murmur)
+	check("with no Strike spell, a Mumble says where to get one", world.nearby_mumble() == murmur
+		and "Strike" in world._hint.text)
+	await key.call(KEY_E)
+	check("and E starts nothing", world.fight == null)
+	inv.add_spell({"idiom": "add fuel to the fire", "meaning": "make it worse", "type": "strike", "stat": 342,
+		"animation": "fire_burst"})
+	inv.add_spell({"idiom": "hold your ground", "meaning": "stand firm", "type": "guard", "stat": 260,
+		"animation": "stone_wall"})
+	await process_frame
+	check("with one, E offers the fight", world._hint.text == "E: fight the Murmur")
+	await key.call(KEY_E)
+	var screen: BattleScreen = world.fight
+	check("the fight begins", screen != null and screen.battle.kind == "murmur" and not world._taskbar.visible
+		and not world._purse.visible and not world._hint.visible and not world._ring.visible)
+	var stood: Vector3 = world.player.position
+	check("the player has stepped back to face it", absf(Vector2(stood.x - murmur.position.x,
+		stood.z - murmur.position.z).length() - 3.0) < 0.2)
+	check("the trees are cleared for it", forest.clearing.z > 0.0)
+	check("health hangs over each head, and Leave is at the top right", screen.find_child("you", true, false) != null
+		and screen.find_child("foe", true, false).find_child("hp", true, false).text == "600 / 600"
+		and screen.find_child("close", true, false).get_global_rect().position.y < 40)
+	check("the screen is practice's: the Strike spell is in hand, and the skill is told", screen is PracticeScreen
+		and screen.spell().type == "strike" and screen.find_child("card", true, false) != null
+		and screen.find_child("spell0", true, false) != null
+		and screen.find_child("next", true, false).text == "The Murmur is about to use Burr toss: 120 damage")
+	var at_heads := screen.heads
+	screen.heads = func() -> Array: return [Vector2(400, 300), Vector2(900, 200)]
+	await process_frame
+	var over_foe: Control = screen.find_child("foe", true, false)
+	var over_you: Control = screen.find_child("you", true, false)
+	check("each health hangs over its own head", over_you.get_global_rect().end.is_equal_approx(
+		Vector2(400 + over_you.size.x / 2.0, 300)) and over_foe.get_global_rect().end.is_equal_approx(
+		Vector2(900 + over_foe.size.x / 2.0, 200)))
+	screen.heads = at_heads
+	await key.call(KEY_B)
+	check("no book opens in a fight", world.spells == null)
+	await key.call(KEY_W)
+	for i in 20:
+		await process_frame
+	await key.call(KEY_W, false)
+	check("and there is no walking", world.player.position.distance_to(stood) < 0.01)
+
+	screen.pause = 0.3
+	fake.fail_with = "MODEL_MISSING"
+	await key.call(KEY_V)
+	await key.call(KEY_V, false)
+	await settle.call(func() -> bool: return screen.recorder.busy == "" and screen.error != "")
+	check("a recording that fails takes no turn", screen.battle.turn == 0 and screen.battle.phase == Battle.TURN
+		and screen.find_child("error", true, false) != null)
+	fake.fail_with = ""
+
+	fake.score = 91
+	fake.heard = "add fuel to the fire"
+	await key.call(KEY_V)
+	await key.call(KEY_V, false)
+	await settle.call(func() -> bool: return not screen.last.is_empty())
+	check("a spell said well strikes the Mumble in full", screen.battle.monster_hp == 600 - 342
+		and screen.find_child("result", true, false) != null and screen.battle.hp == 1000)
+	check("and its animation plays on the Mumble", world.get_children().any(func(node: Node) -> bool:
+		return node is IdiomFx and node.position.distance_to(murmur.position) < 0.1))
+	await key.call(KEY_2)
+	check("nothing is picked while the blow comes", screen.spell().type == "strike" and not screen.last.is_empty())
+	await settle.call(func() -> bool: return not screen.blow.is_empty())
+	check("then the Mumble strikes, and the result stays up with what it did", screen.battle.hp == 880
+		and screen.battle.turn == 1 and screen.find_child("result", true, false) != null
+		and screen.find_child("blow", true, false).text == "The Murmur used Burr toss! You took 120 damage."
+		and screen.find_child("next", true, false).text
+		== "Next: Muddle, 60 damage, and you cannot say the same idiom twice running")
+	await key.call(KEY_2)
+	check("a number then picks the next spell", screen.spell().type == "guard" and screen.last.is_empty()
+		and screen.find_child("spell1", true, false) != null)
+	fake.heard = "hold your ground"
+	await key.call(KEY_V)
+	await key.call(KEY_V, false)
+	await settle.call(func() -> bool: return screen.battle.turn == 2 and screen.find_child("muddled", true, false) != null)
+	check("Muddle is told, and its idiom is greyed out with another in hand", screen.battle.sealed == "hold your ground"
+		and screen.battle.hp == 880 and screen.battle.shield == 200 and screen.last.is_empty()
+		and screen.spell().idiom != "hold your ground" and screen.find_child("spell1", true, false).modulate.a < 1.0
+		and screen.find_child("you", true, false).find_child("shield", true, false).tooltip_text == "Shield 200")
+	var mine: Control = screen.find_child("you", true, false)
+	var pictures: Control = mine.find_child("effects", true, false)
+	check("each effect is a picture under the health box, outside it", pictures.get_parent() == mine
+		and pictures.get_index() > mine.get_node("box").get_index() and pictures.get_child_count() == 2
+		and pictures.get_children().all(func(one: TextureButton) -> bool: return one.texture_normal != null)
+		and screen.find_child("foe", true, false).find_child("effects", true, false) == null
+		and screen.find_child("detail", true, false) == null)
+	(pictures.find_child("shield", true, false) as TextureButton).pressed.emit()
+	await process_frame
+	check("clicking one tells what it does", screen.find_child("detail", true, false) != null
+		and screen.find_child("detail", true, false).find_child("about", true, false).text.begins_with("Takes damage"))
+	(screen.find_child("you", true, false).find_child("muddled", true, false) as TextureButton).pressed.emit()
+	await process_frame
+	check("another shows its own instead", screen.shown_effect == "you/muddled"
+		and "hold your ground" in screen.find_child("detail", true, false).find_child("about", true, false).text)
+	(screen.find_child("you", true, false).find_child("muddled", true, false) as TextureButton).pressed.emit()
+	await process_frame
+	check("and clicking it again shuts it", screen.shown_effect == ""
+		and screen.find_child("detail", true, false) == null)
+	await key.call(KEY_2)
+	await key.call(KEY_V)
+	await key.call(KEY_V, false)
+	check("the sealed idiom cannot be said", screen.recorder.busy == "" and screen.battle.turn == 2
+		and screen.find_child("error", true, false) != null)
+	await key.call(KEY_1)
+	screen.battle.monster_hp = 500
+	fake.heard = "add fuel to the fire"
+	await key.call(KEY_V)
+	await key.call(KEY_V, false)
+	await settle.call(func() -> bool: return screen.find_child("blow", true, false) != null and screen.battle.turn == 3)
+	check("Moss nap gives the Murmur health back", screen.battle.monster_hp == 500 - 342 + 90
+		and screen.find_child("blow", true, false).text == "The Murmur used Moss nap! It got 90 health back.")
+
+	await key.call(KEY_ESCAPE)
+	check("Esc leaves the fight, at no cost", world.fight == null and world._taskbar.visible and world._purse.visible
+		and forest.clearing == Vector3.ZERO and forest.mumbles.size() == count
+		and forest.mumbles.all(func(one: Mumble) -> bool: return one.visible))
+
+	await stand_by.call(murmur)
+	var acorns := inv.acorns
+	world.start_fight(murmur)
+	screen = world.fight
+	screen.pause = 0.3
+	screen.battle.monster_hp = 100
+	var spot := Vector2(murmur.position.x, murmur.position.z)
+	fake.heard = "add fuel to the fire"
+	await key.call(KEY_V)
+	await key.call(KEY_V, false)
+	await settle.call(func() -> bool: return screen.ended)
+	check("the last blow wins", screen.battle.phase == Battle.WON and screen.find_child("won", true, false) != null
+		and screen.find_child("foe", true, false) == null
+		and inv.acorns == acorns + 10 and screen.find_child("casts", true, false).text
+		== "Casts: 1 · average score 91 · best: “add fuel to the fire” 91")
+	check("the beaten Mumble is gone and can be walked through", forest.mumbles.size() == count - 1
+		and not murmur in forest.mumbles and forest.pushed_out(spot).distance_to(spot) < 0.05)
+	await key.call(KEY_E)
+	check("E goes back to the forest", world.fight == null)
+	await settle.call(func() -> bool: return not murmur.visible)
+	check("and it has come apart", not murmur.visible)
+
+	var grumble: Mumble = find.call(Mumble.Kind.GRUMBLE)
+	var lose := func() -> void:
+		var now: BattleScreen = world.fight
+		now.pause = 0.3
+		now.battle.hp = 1
+		await key.call(KEY_V)
+		await key.call(KEY_V, false)
+		await settle.call(func() -> bool: return now.ended)
+	await stand_by.call(grumble)
+	acorns = inv.acorns
+	world.start_fight(grumble)
+	await lose.call()
+	screen = world.fight
+	check("a blow that takes the last health loses, and costs nothing", screen.battle.phase == Battle.LOST
+		and screen.find_child("lost", true, false) != null and inv.acorns == acorns and inv.spells.size() == 2
+		and grumble in forest.mumbles)
+	await key.call(KEY_R)
+	check("R fights it again from the start", world.fight != null and world.fight != screen and world.fight.battle.hp == 1000
+		and world.fight.battle.monster_hp == 1400)
+	await lose.call()
+	await key.call(KEY_E)
+	var fire: Array = forest.layout.fire
+	check("E wakes the player by the camp's fire", world.fight == null
+		and Vector2(world.player.position.x, world.player.position.z).distance_to(Vector2(fire[0], fire[2])) < 3.5)
+
+	await stand_by.call(grumble)
+	world.start_fight(grumble)
+	world.go_to("town")
+	await process_frame
+	check("leaving the forest ends a fight", world.fight == null and world._taskbar.visible)
+
+	world.queue_free()
+	fake.queue_free()
+	await process_frame

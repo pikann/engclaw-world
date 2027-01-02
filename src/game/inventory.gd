@@ -260,6 +260,15 @@ func _learn(entry: Variant) -> bool:
 	return true
 
 
+## The loot for a Mumble beaten: its acorns. Returns how many.
+func win_battle(kind: String) -> int:
+	var loot := int(Battle.data().mumbles[kind].acorns)
+	acorns += loot
+	_save()
+	changed.emit()
+	return loot
+
+
 ## Takes materials away for acorns. False, changing nothing, when there are not that many.
 func sell(material: String, count := 1) -> bool:
 	if Farm.material_price(material) == 0 or count < 1 or how_many(material) < count:

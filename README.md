@@ -25,6 +25,15 @@ The bar in the corner holds the map (**Tab**), bag (**I**), spell book (**B**), 
 (**H**). The map shows the places to travel to, and Home takes you to your front door;
 besides them, the bag and the spell book work; `godot --path . -- --sample-bag` fills it with examples.
 
+**Hushwood**, by the map, is the forest where the Mumbles are. Walk up to one and press **E** to fight it,
+with at least one Strike spell registered. It is fought in turns: pick a spell (**1** to **4**), say it
+(hold **V**), and the Mumble uses a skill; which one comes next is told beforehand. A Murmur throws burrs,
+muddles you out of saying the same idiom twice running, or naps to heal. A Hush charges, raises thorns
+that go through a shield, or drains your health into its own. A Grumble throws rocks, hardens so that your
+next Strike does half, or winds up for a Log slam. How well a spell is said decides its strength. Winning
+gives acorns; losing costs nothing and you wake by the camp fire. The skills and numbers are in
+`data/battle.json`.
+
 A new player wakes up in their attic room. The front door leads to the yard, and the gate to the
 town square. **H** brings you home again.
 
@@ -44,7 +53,7 @@ there to talk with, and Brokk is inside his forge: its fire and anvil, his work 
 and a spot for trying them. Brokk sells eight weapons to hold: a wand, sword, bow, spell book, staff,
 crystal ball, war hammer and shotgun. Ask to see them, or ask for one by name; you try it on the spot and
 confirm before paying. Their runes and crystals can glow in nine colours, changed free on a weapon you
-own. They are for show until fighting arrives. Lessons there and registering spells are
+own. They are for show: a fight is fought with spells alone. Lessons there and registering spells are
 still to come. The
 gate on the east side leads back to the square.
 
@@ -151,6 +160,7 @@ godot --headless --path . --export-release Linux build/EngclawWorld.x86_64
 | `data/crowd.json` | How the guests and stand-ins look |
 | `data/rules.json` | What every character is told by the AI: the rules, the player's level, the opening |
 | `data/furniture.json` | What Juno sells and what each piece costs, and how the house and yard start out |
+| `data/battle.json` | The Mumbles' health, skills and loot |
 | `data/farm.json` | Seed and harvest prices, the plant of each sound, and how to make each sound |
 | `src/api` | The Local API client and the fake server |
 | `src/npc` | Conversations |
