@@ -9,6 +9,326 @@ func _initialize() -> void:
 	_run()
 
 
+## A house in place of the first one: the garden house, its furniture, its doors, and the save that keeps it.
+func _houses() -> void:
+	var path := "user://test_house.json"
+	DirAccess.remove_absolute(path)
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = path
+	root.add_child(world)
+	for i in 3:
+		await process_frame
+	world.inventory.move_into("nowhere")
+	check("a house that does not exist is not moved into", world.inventory.house == Houses.FIRST)
+	var out: Array = world.inventory.rooms.home.map(func(p: Dictionary) -> String: return p.id)
+	var stored: int = world.inventory.how_many("bed")
+	var yard_pieces: int = world.inventory.rooms.yard.size()
+	var chairs: int = world.inventory.how_many("barrel")
+	world.inventory.rooms.yard.append({"id": "barrel", "x": 0.0, "z": -3.0, "turn": 0})  # where the house will be
+	world.inventory.move_into("garden_house")
+	check("moving puts the furniture from indoors into storage", "bed" in out and world.inventory.rooms.home.is_empty()
+		and world.inventory.how_many("bed") == stored + 1)
+	world.go_to("yard")
+	check("the yard keeps what is not under the house", world.inventory.rooms.yard.size() == yard_pieces
+		and world.inventory.how_many("barrel") == chairs + 1)
+	world.go_to("home")
+	var home: Area = world.area
+	var door: Vector2 = home.doors[0].at
+	check("the other house has its own room, with a deck", home.room[3] > 3.0 and home.pushed_out(door).distance_to(door) < 0.01)
+	check("and furniture can be put out there again", home.furnishings.fits("bed", Vector2(2.0, 0.6), 0)
+		and world.inventory.place("home", "bed", 2.0, 0.6, 0))
+	check("no furniture goes out on the deck", not home.furnishings.fits("chair", Vector2(1.5, 3.1), 0))
+	check("a voice finds its door where it is", home.furnishings.spot_for("plant", "next to", "door", Vector2.RIGHT).get("z", 0.0) > 1.5)
+	world.player.position = Vector3(door.x, 0, door.y)
+	world.use()
+	var yard: Area = world.area
+	check("its door leads out to it", world.area_name == "yard" and world.nearby_door().label == "go inside")
+	check("the house stands on the island, to be cut away", yard.buildings[0].boxes.size() == 3
+		and not yard.buildings[0].meshes.is_empty())
+	var round_the_house := true
+	for place: Vector2 in [Vector2(-4, -3), Vector2(0, -6.2), Vector2(4, -3), Vector2(4, 1.8), Vector2(0, 8)]:
+		round_the_house = round_the_house and yard.pushed_out(place).distance_to(place) < 0.01
+	check("there is room all round it", round_the_house)
+	world.use()
+	check("and back inside, by the deck", world.area_name == "home"
+		and Vector2(world.player.position.x, world.player.position.z).distance_to(Vector2(-0.45, 2.4)) < 0.01)
+	world.go_home()
+	check("the Home button goes to its front steps", world.area_name == "yard"
+		and Vector2(world.player.position.x, world.player.position.z).distance_to(yard.spawn) < 0.01)
+	check("the save keeps which house it is", Inventory.open(path).house == "garden_house")
+	root.remove_child(world)
+	world.queue_free()
+	DirAccess.remove_absolute(path)
+
+
+func _walk_to(world: Node3D, to: Vector2) -> void:
+	for i in 600:
+		var gap := to - Vector2(world.player.position.x, world.player.position.z)
+		if gap.length() < 0.1:
+			break
+		world.walk(gap.normalized(), false, 1.0 / 60.0)
+	for i in 30:
+		world.walk(Vector2.ZERO, false, 1.0 / 30.0)
+
+
+## Every house that can be lived in: its doors, and up its stairs and down again.
+func _every_house() -> void:
+	var up := {  # the way from near the foot of the stairs to the middle of the floor above
+		"storybook_cottage": [Vector2(2.65, 2.0), Vector2(2.65, 0.15), Vector2(2.65, -1.9), Vector2(1.0, -1.9)],
+		"japanese_house": [Vector2(2.2, -0.5), Vector2(2.2, -1.94), Vector2(0.0, -1.94), Vector2(-2.1, -1.94), Vector2(-1.5, -0.6)],
+		"stone_tower_house": [Vector2(1.9, -0.4), Vector2(1.9, -2.05), Vector2(0.0, -2.05), Vector2(-2.55, -2.05), Vector2(-1.5, -0.6)],
+		"timber_manor": [Vector2(2.65, 0.8), Vector2(2.65, -3.25), Vector2(1.85, -3.2), Vector2(1.75, -1.6), Vector2(0.4, -0.8)],
+		"ship_house": [Vector2(1.6, 0.4), Vector2(1.6, -1.9), Vector2(0.4, -1.9), Vector2(-1.75, -1.9), Vector2(-1.2, -0.4)],
+	}
+	var path := "user://test_every_house.json"
+	for id: String in Houses.data():
+		DirAccess.remove_absolute(path)
+		var world: Node3D = load("res://src/world/world.tscn").instantiate()
+		world.save_path = path
+		root.add_child(world)
+		for i in 3:
+			await process_frame
+		world.inventory.move_into(id)
+		world.go_to("yard")
+		var yard: Area = world.area
+		var at := Vector2(world.player.position.x, world.player.position.z)
+		check(id + ": the player can stand at its front door", yard.pushed_out(at).distance_to(at) < 0.05
+			and world.nearby_door().get("label") == "go inside")
+		world.use()
+		var home: Area = world.area
+		at = Vector2(world.player.position.x, world.player.position.z)
+		check(id + ": the door leads in, and back out", world.area_name == "home" and home.pushed_out(at).distance_to(at) < 0.05
+			and world.nearby_door().get("label") == "go outside")
+		var room: Array = home.furnish_room if home.furnish_room else home.room
+		check(id + ": there is room for a bed", range(12).any(func(i: int) -> bool:
+			return home.furnishings.fits("bed", Vector2(-1.8 + (i % 4) * 1.2, -0.6 + (i / 4) * 0.8), 0)) and room.size() == 4)
+		check(id + ": it has stairs only if it has a floor above", up.has(id) == (home.floors.size() > 1))
+		if up.has(id):
+			var way: Array = up[id]
+			for place: Vector2 in way:
+				_walk_to(world, place)
+			var end: Vector2 = way[-1]
+			at = Vector2(world.player.position.x, world.player.position.z)
+			check(id + ": the stairs lead up", home.level == 1 and at.distance_to(end) < 0.15
+				and absf(world.player.position.y - home.floor_y(1)) < 0.05)
+			check(id + ": furniture fits upstairs and is saved there", home.furnishings.fits("plant", end, 0)
+				and world.inventory.place("home", "plant", end.x, end.y, 0, home.level)
+				and Inventory.open(path).rooms.home[-1].get("floor") == 1)
+			world.inventory.put_away("home", world.inventory.rooms.home.size() - 1)
+			home.furnishings.refresh()
+			for i in range(way.size() - 2, -1, -1):
+				_walk_to(world, way[i])
+			check(id + ": and down again", home.level == 0 and world.player.position.y < 0.05
+				and Vector2(world.player.position.x, world.player.position.z).distance_to(way[0]) < 0.15)
+		root.remove_child(world)
+		world.queue_free()
+	DirAccess.remove_absolute(path)
+
+
+## Magic crystals from the Mumbles, and what Penny Hart sells for them and acorns: houses and a wider island.
+func _estate() -> void:
+	var path := "user://test_estate.json"
+	DirAccess.remove_absolute(path)
+	var mine := Inventory.open(path)
+	check("a new player has no crystals and the island as it was", mine.island == 0
+		and mine.how_many("crystal_small") == 0)
+	for kind: String in ["murmur", "murmur", "hush", "grumble"]:
+		mine.win_battle(kind)
+	var gem := func(size: String) -> bool:
+		var id := "crystal_" + size
+		return Inventory.catalogue()[id].kind == "loot" and ResourceLoader.exists(Inventory.picture(id))
+	check("each kind of Mumble drops a crystal of its size", mine.how_many("crystal_small") == 2
+		and mine.how_many("crystal_medium") == 1 and mine.how_many("crystal_large") == 1
+		and ["small", "medium", "large"].all(gem))
+	check("and they are kept", Inventory.open(path).how_many("crystal_small") == 2)
+	var listed := func(id: String) -> bool:
+		var art := EstateBook.ART + id
+		return Houses.data().has(id) and ResourceLoader.exists(art + ".png") and ResourceLoader.exists(art + "_inside.png")
+	check("every house is for sale, with its pictures", Estate.data().houses.keys().size() == Houses.data().size()
+		and Estate.data().houses.keys().all(listed))
+	var yes := func(_id: String) -> bool: return true
+	var no := func(_id: String) -> bool: return false
+	var sale: Dictionary = await Estate.buy_house("the garden house", mine, yes)
+	var had: int = mine.acorns  # what a new player starts with, and the four Mumbles gave
+	check("what is short is told, acorns and crystals", not sale.sold
+		and sale.still_missing == "%d acorns and 3 small magic crystals" % (500 - had)
+		and mine.how_many("crystal_small") == 2 and mine.house == Houses.FIRST)
+	mine.add("crystal_small", 3)
+	sale = await Estate.buy_house("garden house", mine, yes)
+	check("crystals alone do not buy a house", not sale.sold and sale.reason.ends_with("enough acorns")
+		and not mine.buy_house("garden_house") and mine.how_many("crystal_small") == 5 and mine.acorns == had)
+	mine.acorns = 10000
+	mine.take("crystal_small")
+	sale = await Estate.buy_house("garden house", mine, yes)
+	check("nor do acorns alone", not sale.sold and sale.still_missing == "1 small magic crystal"
+		and mine.acorns == 10000)
+	mine.add("crystal_small")
+	var indoors: int = mine.rooms.home.size()
+	var stored: int = mine.how_many("bed")
+	sale = await Estate.buy_house("garden house", mine, no)
+	check("saying no to a house costs nothing", not sale.sold and mine.how_many("crystal_small") == 5 and mine.acorns == 10000
+		and mine.house == Houses.FIRST and mine.rooms.home.size() == indoors)
+	sale = await Estate.buy_house("garden house", mine, yes)
+	check("a yes takes the crystals and moves in, the furniture to storage", sale.sold and mine.house == "garden_house"
+		and mine.acorns == 9500 and mine.how_many("crystal_small") == 0 and mine.rooms.home.is_empty() and mine.how_many("bed") == stored + 1)
+	check("the house is kept", Inventory.open(path).house == "garden_house")
+	sale = await Estate.buy_house("garden house", mine, yes)
+	check("the house lived in is not sold again", not sale.sold and "already" in sale.reason)
+	check("only what is listed is sold", not (await Estate.buy_house("a castle", mine, yes)).sold
+		and not mine.buy_house("starter"))
+	check("a house is found as it is said", Estate.find("the ship one") == "ship_house"
+		and Estate.find("the two-storey Japanese house") == "japanese_house" and Estate.find("the piano") == "")
+
+	var outside: Array = mine.rooms.yard.duplicate(true)
+	sale = await Estate.expand(mine, yes)
+	check("a wider island takes crystals too", not sale.sold and mine.acorns == 9500 and mine.island == 0 and sale.has("still_missing"))
+	mine.add("crystal_small", 4)
+	mine.add("crystal_medium", 5)
+	mine.add("crystal_large", 2)
+	sale = await Estate.expand(mine, no)
+	check("saying no to land costs nothing", not sale.sold and mine.island == 0 and mine.how_many("crystal_small") == 4)
+	sale = await Estate.expand(mine, yes)
+	check("a yes widens the island, and what stands on it stays", sale.sold and mine.island == 1
+		and mine.acorns == 9100 and mine.how_many("crystal_small") == 0 and mine.how_many("crystal_medium") == 4 and mine.rooms.yard == outside)
+	check("it widens twice and no more", (await Estate.expand(mine, yes)).sold and mine.island == 2
+		and not (await Estate.expand(mine, yes)).sold and not mine.expand_island()
+		and Estate.list(mine).island == "already as wide as it gets" and Inventory.open(path).island == 2)
+	DirAccess.remove_absolute(path)
+
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	root.add_child(world)
+	await process_frame
+	world.inventory.rooms.yard.clear()  # bare lawn, to see how far it goes
+	for house: String in [Houses.FIRST, "ship_house"]:
+		world.inventory.house = house
+		var edges := []
+		for level in 3:
+			world.inventory.island = level
+			world.go_to("home")
+			world.go_to("yard")
+			var yard: Area = world.area
+			var south: float = 8.6 + YardArea.GROWN[level]
+			edges.append(south)
+			check("%s, island %d: the gate is at its edge and can be walked to" % [house, level],
+				yard.pushed_out(Vector2(0, south)).distance_to(Vector2(0, south)) < 0.05
+				and yard.pushed_out(Vector2(0, south + 1.5)).y < south + 1.0
+				and yard.doors[1].at == YardArea.GATE + Vector2(0, YardArea.GROWN[level]))
+			var lawn := Vector2(-(7.2 + YardArea.GROWN[level]), 0)
+			check("%s, island %d: furniture fits out to the new edge" % [house, level],
+				yard.furnishings.fits("bush", lawn, 0))
+		check("each widening is further out", edges[0] < edges[1] and edges[1] < edges[2])
+	root.remove_child(world)
+	world.queue_free()
+
+
+## Penny sells, asked aloud and by clicking.
+func _estate_office() -> void:
+	var fake := FakeEngclaw.new()
+	root.add_child(fake)
+	var port := fake.start()
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = ""
+	world.first_area = "estate"
+	root.add_child(world)
+	await process_frame
+	world.api.open(port, fake.token)
+	var mine: Inventory = world.inventory
+	var settle := func(done: Callable) -> void:
+		var until := Time.get_ticks_msec() + 5000
+		while not done.call() and Time.get_ticks_msec() < until:
+			await process_frame
+	var say := func(words: String) -> void:
+		fake.heard = words
+		var talk: Conversation = world.dialog.conversation
+		await settle.call(func() -> bool: return not talk.messages.is_empty() and talk.state != Conversation.State.THINKING)
+		var before := talk.messages.size()
+		talk.press()
+		await create_timer(0.1).timeout
+		talk.release()
+		await settle.call(func() -> bool: return talk.messages.size() >= before + 4 or world.card != null)
+	var penny: Dictionary = world.area.people[0]
+	world.talk_to(penny)
+	await say.call("Show me the ship.")
+	check("Penny opens her listings at the house asked for", world.book is EstateBook and world.book.picked == "ship_house")
+	var book: EstateBook = world.book
+	var need: Node = book.find_child("need_crystal_large", true, false)
+	check("its price stands in crystals, and it cannot be had without them", need != null
+		and need.find_child("count", true, false).text == "0/4" and book.find_child("do", true, false).disabled
+		and book.find_child("acorns", true, false).find_child("amount", true, false).text == "2500")
+	mine.acorns = 3000
+	mine.add("crystal_medium", 6)
+	mine.add("crystal_large", 4)
+	await say.call("I want to buy the ship.")
+	await settle.call(func() -> bool: return world.card != null)
+	check("buying asks first", world.card != null and mine.house == Houses.FIRST and mine.acorns == 3000
+		and world.card.find_child("need_crystal_medium", true, false) != null)
+	world.card.answer(true)
+	await settle.call(func() -> bool: return mine.house == "ship_house")
+	check("a yes moves the player into the ship", mine.house == "ship_house" and mine.acorns == 500 and mine.how_many("crystal_large") == 0
+		and mine.how_many("crystal_medium") == 0 and mine.rooms.home.is_empty())
+
+	book.show_tab("island")
+	check("the island is on its own tab", book.picked == Estate.LAND and book.find_child("do", true, false).disabled)
+	mine.add("crystal_small", 4)
+	mine.add("crystal_medium", 2)
+	book.choose()
+	await settle.call(func() -> bool: return world.card != null)
+	check("and is asked about too", world.card != null and mine.island == 0)
+	world.card.answer(true)
+	await settle.call(func() -> bool: return mine.island == 1)
+	check("and bought from the book", mine.island == 1 and mine.acorns == 100 and mine.how_many("crystal_small") == 0)
+	world._end_talk()
+	check("the listings shut with the talk", world.book == null and world.dialog == null)
+	world.go_home()
+	check("Home now goes to the new house, on the wider island", world.area.house == "ship_house" and world.area.island == 1)
+	world.queue_free()
+	fake.queue_free()
+	await process_frame
+
+
+## Up the stairs of a house with a floor above, furniture put out there, and down again.
+func _upstairs() -> void:
+	var path := "user://test_floors.json"
+	DirAccess.remove_absolute(path)
+	var world: Node3D = load("res://src/world/world.tscn").instantiate()
+	world.save_path = path
+	root.add_child(world)
+	for i in 3:
+		await process_frame
+	world.inventory.move_into("storybook_cottage")
+	world.go_to("home")
+	var home: Area = world.area
+	check("a house with a loft starts on the ground floor", home.level == 0 and home.floors.size() == 2)
+	for place: Vector2 in [Vector2(2.65, 2.0), Vector2(2.65, 0.15), Vector2(2.65, -1.9), Vector2(1.0, -1.9)]:
+		_walk_to(world, place)
+	check("the stairs lead up to the loft", home.level == 1 and absf(world.player.position.y - home.floor_y(1)) < 0.05
+		and Vector2(world.player.position.x, world.player.position.z).distance_to(Vector2(1.0, -1.9)) < 0.15)
+	_walk_to(world, Vector2(1.0, 1.0))
+	check("its rail keeps the player up there", home.level == 1 and world.player.position.z < -1.2)
+	check("furniture fits on the loft", home.furnishings.fits("plant", Vector2(0.4, -2.0), 0)
+		and world.inventory.place("home", "plant", 0.4, -2.0, 0, home.level))
+	home.furnishings.refresh()
+	var at: int = world.inventory.rooms.home.size() - 1
+	check("and stands up there", home.furnishings._nodes[at].position.y > 2.0 and home.level == 1)
+	check("and not past the rail", not home.furnishings.fits("plant", Vector2(1.0, 0.5), 0))
+	_walk_to(world, Vector2(2.65, -1.9))
+	_walk_to(world, Vector2(2.65, 2.0))
+	check("and the stairs lead down again", home.level == 0 and world.player.position.y < 0.05)
+	check("what is upstairs is not in the way below", home.pushed_out(Vector2(0.4, -1.4)).distance_to(Vector2(0.4, -1.4)) < 0.01
+		or home.furnishings.piece_hit(Vector3(0.4, 1.0, -2.0), Vector3.DOWN) != at)
+	world.go_to("yard")
+	world.go_to("home")
+	var again: Area = world.area
+	check("the save keeps which floor a piece is on", Inventory.open(path).rooms.home[0].get("floor") == 1
+		and again.level == 0 and again.furnishings._nodes[0].position.y > 2.0)
+	world.inventory.move_into("garden_house")
+	check("moving takes what was upstairs too", world.inventory.rooms.home.is_empty())
+	root.remove_child(world)
+	world.queue_free()
+	DirAccess.remove_absolute(path)
+
+
 func check(label: String, ok: bool) -> void:
 	_checks += 1
 	if not ok:
@@ -80,6 +400,11 @@ func _run() -> void:
 	await _looks()
 	await _furniture()
 	await _outdoor()
+	await _houses()
+	await _upstairs()
+	await _every_house()
+	await _estate()
+	await _estate_office()
 	_sound_lessons()
 	_mouths()
 	await _farming()
@@ -3512,12 +3837,17 @@ func _battle_screens() -> void:
 	await settle.call(func() -> bool: return screen.ended)
 	check("the last blow wins", screen.battle.phase == Battle.WON and screen.find_child("won", true, false) != null
 		and screen.find_child("foe", true, false) == null
-		and inv.acorns == acorns + 10 and screen.find_child("casts", true, false).text
+		and inv.acorns == acorns + 10 and inv.how_many("crystal_small") == 1
+		and screen.find_child("crystal", true, false) != null
+		and world.get_tree().get_nodes_in_group(CrystalDrop.GROUP).size() == 1
+		and screen.find_child("casts", true, false).text
 		== "Casts: 1 · average score 91 · best: “add fuel to the fire” 91")
 	check("the beaten Mumble is gone and can be walked through", forest.mumbles.size() == count - 1
 		and not murmur in forest.mumbles and forest.pushed_out(spot).distance_to(spot) < 0.05)
 	await key.call(KEY_E)
 	check("E goes back to the forest", world.fight == null)
+	check("and the crystal is gone from the ground, being in the bag",
+		world.get_tree().get_nodes_in_group(CrystalDrop.GROUP).is_empty())
 	await settle.call(func() -> bool: return not murmur.visible)
 	check("and it has come apart", not murmur.visible)
 

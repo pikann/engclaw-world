@@ -140,8 +140,9 @@ func _ask_score() -> void:
 ## The character asks about a purchase, aloud and in the caption, while the confirm card waits.
 ## The line is the game's own, so it is there at once and always names the right price. It is not
 ## part of the history: the model hears what came of it from the tool.
-func ask_about(item: String, price: int, earning := false) -> void:
-	var lines := npc.offering if earning else npc.asking_free if price == 0 and not npc.asking_free.is_empty() \
+## `price` is acorns, or for what costs something else, the words for it.
+func ask_about(item: String, price: Variant, earning := false) -> void:
+	var lines := npc.offering if earning else npc.asking_free if price is int and price == 0 and not npc.asking_free.is_empty() \
 		else npc.asking
 	var line: String = lines.get(_language, lines.get("en", ""))
 	if line == "":

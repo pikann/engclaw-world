@@ -20,6 +20,8 @@ Code is GPL-3.0-or-later (see `LICENSE`); assets keep their own licences.
 | `assets/ui/acorn.png` | Engclaw World | Drawn by us and exported as an image | CC0 1.0 | — |
 | `assets/home/*` | Engclaw World | Modelled by us in Blender | CC0 1.0 | — |
 | `assets/yard/*` | Engclaw World | Modelled by us in Blender | CC0 1.0 | — |
+| `assets/houses/*` | Engclaw World | Modelled and textured with our own scripts after our design pictures, no files reused | CC0 1.0 | — |
+| `assets/ui/estate/*` | Engclaw World | Pictures of our own models, taken in the game | CC0 1.0 | — |
 | `assets/barracks/*` | Engclaw World | Modelled with our own scripts after our design pictures, no files reused. Its trees, well, bench, lamp posts, cauldron and props are the game's own models, listed here | CC0 1.0 | — |
 | `assets/sproutsong/farm.glb`, `assets/sproutsong/layout.json`, `assets/sproutsong/models/corn.glb` | Engclaw World | Modelled with our own scripts after our design picture, no files reused | CC0 1.0 | — |
 | `assets/sproutsong/models/ancient-tree.glb` | iGauravRajput | [Low poly big old tree 3d model free](https://sketchfab.com/3d-models/none-0fa336169ce544cd9125cb8103cc228c) on Sketchfab (labelled there as generated with AI) | CC BY 4.0 | Resized, leaves turned green, bark warmed, more leaves added |

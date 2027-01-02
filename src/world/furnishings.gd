@@ -27,8 +27,7 @@ var inventory: Inventory
 var held := -1  # the index of the piece picked up and not yet put down: it is hidden and in no one's way
 var _nodes: Array[Node3D] = []
 var _edging: Array[Node3D] = []  # kerb stones and tufts of grass, which belong to no one piece
-var _rects: Array       # the area's own, without any furniture
-var _seats: Array
+var _own: Array[Dictionary] = []  # each floor's own rects and seats, without any furniture
 var _lamps := 0         # how many lamps are the area's own
 var _buildings: Array[Dictionary]  # the area's own, that can hide the player
 static var _models: Array[Node] = []
@@ -41,11 +40,33 @@ func _init(in_area: Area, room_name: String, with_inventory: Inventory) -> void:
 
 
 func _ready() -> void:
-	_rects = area.rects.duplicate()
-	_seats = area.seats.duplicate()
+	var level := area.level
+	for n in maxi(1, area.floors.size()):
+		area.set_level(n)
+		_own.append({"rects": area.rects.duplicate(), "seats": area.seats.duplicate()})
+	area.set_level(level)
 	_lamps = area.daylight.lamps.size()
 	_buildings = area.buildings.duplicate()
+	if area.house != Houses.FIRST and room == "yard":  # indoors, moving has stored everything already
+		_store_what_the_house_covers()
 	refresh()
+
+
+## A bigger house can take ground that something stood on: what stands there goes into storage. Paving
+## stays under it, and so does a planted plot.
+func _store_what_the_house_covers() -> void:
+	var list := pieces()
+	for i in range(list.size() - 1, -1, -1):
+		if Furniture.shape(list[i].id).flat:
+			continue
+		var taken := corners(footprint(list[i].id, Vector2(list[i].x, list[i].z), list[i].turn), SPILL)
+		if area.rects.any(func(rect: Array) -> bool: return rect.size() == 4 and _overlap(taken, _rect_corners(rect))):
+			inventory.put_away(room, i)
+
+
+static func _rect_corners(rect: Array) -> PackedVector2Array:
+	return PackedVector2Array([Vector2(rect[0], rect[2]), Vector2(rect[1], rect[2]), Vector2(rect[1], rect[3]),
+		Vector2(rect[0], rect[3])])
 
 
 ## What stands here: the save's own list, [{"id", "x", "z", "turn"}].
@@ -81,14 +102,18 @@ func refresh() -> void:
 		node.queue_free()
 	_nodes.clear()
 	_edging.clear()
-	area.rects = _rects.duplicate()
-	area.seats = _seats.duplicate()
 	area.taken.clear()
 	area.buildings = _buildings.duplicate()
 	area.daylight.keep_lamps(_lamps)
+	var level := area.level
 	var list := pieces()
+	for n in _own.size():
+		area.set_level(n)
+		area.rects = _own[n].rects.duplicate()
+		area.seats = _own[n].seats.duplicate()
 	for i in list.size():
 		var piece: Dictionary = list[i]
+		area.set_level(mini(int(piece.get("floor", 0)), _own.size() - 1))
 		var shape := Furniture.shape(piece.id)
 		var at := Vector2(piece.x, piece.z)
 		var turn := deg_to_rad(piece.turn)
@@ -96,7 +121,6 @@ func refresh() -> void:
 		node.name = "piece%d" % i
 		node.position = Vector3(at.x, area.floor_height(at), at.y)
 		node.rotation.y = turn
-		node.visible = i != held
 		var plant := Farm.on_plot(piece)
 		if plant:
 			plant.rotation.y = -turn  # its sign faces the same way on every plot
@@ -120,8 +144,22 @@ func refresh() -> void:
 			var spot := Vector2(lamp[0], lamp[2]).rotated(-turn) + at
 			area.daylight.add_lamp(Vector3(spot.x, lamp[1] + node.position.y, spot.y), Color(lamp[3]), 3.0,
 				lamp[4], lamp[5])
+	area.set_level(level)
 	area.daylight.shine()
+	show_floors()
 	_lay_edging()
+
+
+## Puts out of the picture what stands on a floor that is.
+func show_floors() -> void:
+	var list := pieces()
+	for i in _nodes.size():
+		_nodes[i].visible = i != held and not area.hidden(int(list[i].get("floor", 0)))
+
+
+## Whether a piece stands on the floor the player is on.
+func _here(piece: Dictionary) -> bool:
+	return int(piece.get("floor", 0)) == area.level
 
 
 ## Along the sides of squares that have no square beside them: a kerb stone by a path, where that side is
@@ -203,8 +241,9 @@ static func snap(id: String, at: Vector2) -> Vector2:
 func fits(id: String, at: Vector2, turn: float, ignore := -1) -> bool:
 	var box := footprint(id, at, turn)
 	var shape := corners(box, SPILL)
+	var bounds: Array = area.furnish_room if area.furnish_room else area.room
 	for corner in shape:
-		if corner.x < area.room[0] or corner.x > area.room[1] or corner.y < area.room[2] or corner.y > area.room[3]:
+		if corner.x < bounds[0] or corner.x > bounds[1] or corner.y < bounds[2] or corner.y > bounds[3]:
 			return false
 		if not area.rim.is_empty() and not Geometry2D.is_point_in_polygon(corner, area.rim):
 			return false
@@ -213,7 +252,7 @@ func fits(id: String, at: Vector2, turn: float, ignore := -1) -> bool:
 	var list := pieces()
 	for i in list.size():
 		var piece: Dictionary = list[i]
-		if i == ignore or i == held:
+		if i == ignore or i == held or not _here(piece):
 			continue
 		if tile and Furniture.is_tile(piece.id):
 			if Vector2(piece.x, piece.z).distance_to(at) < float(Furniture.data().cell) / 2.0:
@@ -228,7 +267,10 @@ func fits(id: String, at: Vector2, turn: float, ignore := -1) -> bool:
 			for clear: Vector2 in [door.at, door.at.move_toward(Vector2.ZERO, 0.7)]:
 				if _near(box, clear, DOORWAY):
 					return false
-	for rect: Array in _rects:
+	for stair: Dictionary in area.stairs:
+		if area.level in [int(stair.to), int(stair.to) - 1] and _overlap(shape, _rect_corners(stair.rect)):
+			return false
+	for rect: Array in _own[area.level].rects:
 		var turned: float = rect[6] if rect.size() > 4 else 0.0
 		var about := Vector2(rect[4], rect[5]) if rect.size() > 4 else Vector2.ZERO
 		var other := {"centre": about + Vector2((rect[0] + rect[1]) / 2.0, (rect[2] + rect[3]) / 2.0).rotated(-turned),
@@ -240,7 +282,7 @@ func fits(id: String, at: Vector2, turn: float, ignore := -1) -> bool:
 			return false
 	for i in list.size():
 		var piece: Dictionary = list[i]
-		if flat or i == ignore or i == held or Furniture.shape(piece.id).flat:
+		if flat or i == ignore or i == held or not _here(piece) or Furniture.shape(piece.id).flat:
 			continue
 		if _overlap(shape, corners(footprint(piece.id, Vector2(piece.x, piece.z), piece.turn), 0.02)):
 			return false
@@ -264,7 +306,7 @@ func piece_at(point: Vector2) -> int:
 	var list := pieces()
 	for i in list.size():
 		var piece: Dictionary = list[i]
-		if not _near(footprint(piece.id, Vector2(piece.x, piece.z), piece.turn), point, 0.05):
+		if not _here(piece) or not _near(footprint(piece.id, Vector2(piece.x, piece.z), piece.turn), point, 0.05):
 			continue
 		if not Furniture.shape(piece.id).flat:
 			return i
@@ -278,7 +320,7 @@ func piece_hit(from: Vector3, way: Vector3) -> int:
 	var best := -1
 	var reach := INF
 	for i in _nodes.size():
-		if i == held or Furniture.shape(pieces()[i].id).flat:
+		if i == held or not _here(pieces()[i]) or Furniture.shape(pieces()[i].id).flat:
 			continue
 		var own: Transform3D = _nodes[i].transform.affine_inverse()
 		for mesh: MeshInstance3D in [_nodes[i]] + _nodes[i].find_children("*", "MeshInstance3D", true, false):
@@ -288,7 +330,7 @@ func piece_hit(from: Vector3, way: Vector3) -> int:
 				best = i
 	if best >= 0:
 		return best
-	var floor_point: Variant = Plane(Vector3.UP, 0.0).intersects_ray(from, way)
+	var floor_point: Variant = Plane(Vector3.UP, area.floor_y(area.level)).intersects_ray(from, way)
 	return -1 if floor_point == null else piece_at(Vector2(floor_point.x, floor_point.z))
 
 
@@ -297,13 +339,14 @@ func nearest(id: String, to: Vector2) -> int:
 	var best := -1
 	var list := pieces()
 	for i in list.size():
-		if list[i].id == id and (best < 0 or Vector2(list[i].x, list[i].z).distance_to(to) < Vector2(list[best].x, list[best].z).distance_to(to)):
+		if list[i].id == id and _here(list[i]) and (best < 0 or Vector2(list[i].x, list[i].z).distance_to(to) < Vector2(list[best].x, list[best].z).distance_to(to)):
 			best = i
 	return best
 
 
-static func _marks(room_name: String) -> Dictionary:
-	return Furniture.data().marks[room_name]
+## The places worth naming here, with those the house puts elsewhere.
+func _marks() -> Dictionary:
+	return (Furniture.data().marks[room] as Dictionary).merged(area.marks, true)
 
 
 ## Where to put a piece that is asked for, say, "next to the window". `target` is one of the room's
@@ -317,7 +360,7 @@ func spot_for(id: String, relation: String, target: String, right: Vector2, igno
 	var half := Vector2(shape.size[0], shape.size[1]) / 2.0
 	var centre := Vector2(shape.centre[0], shape.centre[1])
 	var wanted := target.to_lower().strip_edges().trim_prefix("the ")
-	var marks := _marks(room)
+	var marks := _marks()
 	if wanted in ["room", "yard", "garden", "house"] and (relation == "in the middle of" or not marks.has(wanted)):
 		wanted = "middle"
 	var anchor: Vector2
@@ -329,7 +372,7 @@ func spot_for(id: String, relation: String, target: String, right: Vector2, igno
 		facing = marks[wanted].facing
 		wall = wanted in WALLS
 	else:
-		var names := pieces().map(func(p: Dictionary) -> String: return p.id)
+		var names := pieces().filter(_here).map(func(p: Dictionary) -> String: return p.id)
 		var other := Furniture.find(wanted, names)
 		var index := nearest(other, Vector2.ZERO) if other != "" else -1
 		if index < 0 or index == ignore:
@@ -404,7 +447,7 @@ func where(index: int) -> String:
 	var piece: Dictionary = pieces()[index]
 	var box := footprint(piece.id, Vector2(piece.x, piece.z), piece.turn)
 	var said: Array[String] = []
-	var marks := _marks(room)
+	var marks := _marks()
 	for mark: String in marks:
 		var at := Vector2(marks[mark].at[0], marks[mark].at[1])
 		if mark == "middle":
@@ -445,7 +488,7 @@ func describe() -> String:
 	return "The player is arranging %s. Standing there now: %s. In storage: %s. Places you can name: %s." % [
 		"the room inside their house" if room == "home" else "the yard outside their house",
 		"; ".join(here) if not here.is_empty() else "nothing",
-		", ".join(stored) if not stored.is_empty() else "nothing", ", ".join(_marks(room).keys())]
+		", ".join(stored) if not stored.is_empty() else "nothing", ", ".join(_marks().keys())]
 
 
 ## The plot nearest `to` within `reach`, or -1: a planted one, an empty one, or either.

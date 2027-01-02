@@ -132,6 +132,13 @@ func _chat(messages: Array, tools: Array) -> Dictionary:
 	var last: Dictionary = messages[-1]
 	var phone := tools.any(func(one: Dictionary) -> bool: return one.name == "place_item")
 	var furniture := tools.any(func(one: Dictionary) -> bool: return one.name == "sell_furniture")
+	var estate := tools.any(func(one: Dictionary) -> bool: return one.name == "buy_house")
+	if last.role == "tool" and estate:
+		if last.result.has("sold"):
+			return {"text": "Lovely! It's all yours." if last.result.sold else "Now then, not today: %s." % last.result.reason}
+		if last.result.has("houses"):
+			return {"text": "We have %d houses for you." % last.result.houses.size()}
+		return {"text": "Lovely! Have a look."}
 	if last.role == "tool" and last.result.has("open") and tools.any(func(one: Dictionary) -> bool: return one.name == "sell_seed"):
 		return {"text": "Ho ho! Fine seeds. Which sound would you like?"}
 	if last.role == "tool" and last.result.has("open"):
@@ -175,6 +182,13 @@ func _chat(messages: Array, tools: Array) -> Dictionary:
 		return {"toolCall": {"id": "call-%d" % messages.size(), "name": tool, "arguments": arguments}}
 	if phone or furniture:
 		return _furniture_chat(said, call, phone)
+	if estate:
+		var house := Estate.find(said)
+		if "wider" in said or "island" in said:
+			return call.call("expand_island" if "buy" in said else "show_house", {"house": "island"})
+		if house != "":
+			return call.call("buy_house" if "buy" in said else "show_house", {"house": Estate.name_of(house)})
+		return call.call("list_houses", {})
 	var has := func(name: String) -> bool: return tools.any(func(one: Dictionary) -> bool: return one.name == name)
 	var bare := said.replace("?", "").replace(".", "").replace("!", "")
 	if has.call("take_order"):  # Marco

@@ -96,9 +96,14 @@ var _look_at := Vector3.ZERO
 func _ready() -> void:
 	Style.dress_tooltips()
 	var samples := "--sample-bag" in OS.get_cmdline_user_args()  # for looking only: never saved
-	inventory = Inventory.open("" if samples else save_path)
+	var shown := ""  # a house to look at, with `-- --house=garden_house`: never saved
+	for argument in OS.get_cmdline_user_args():
+		if argument.begins_with("--house="):
+			shown = argument.get_slice("=", 1)
+	inventory = Inventory.open("" if samples or shown != "" else save_path)
 	if samples:
 		inventory.fill_with_samples()
+	inventory.move_into(shown)
 	player = Character.of(inventory.look)
 	add_child(player)
 	var torus := TorusMesh.new()
@@ -189,7 +194,7 @@ func _ready() -> void:
 	_target.visible = false
 	add_child(_target)
 	# A new player wakes up at home.
-	go_to(first_area if first_area != "" else ("home" if inventory.is_new else "town"))
+	go_to(first_area if first_area != "" else "yard" if shown != "" else ("home" if inventory.is_new else "town"))
 
 
 ## Switches area, putting the player at `at` (or the area's own start).
@@ -214,6 +219,8 @@ func go_to(name: String, at: Variant = null, facing := PI) -> void:
 		area.queue_free()
 	area_name = name
 	area = _areas[name].new() if _areas.has(name) else ShopArea.new(name)
+	area.house = inventory.house
+	area.island = inventory.island
 	add_child(area)
 	if name in Furnishings.ROOMS:
 		area.furnishings = Furnishings.new(area, name, inventory)
@@ -382,6 +389,7 @@ func walk(wish: Vector2, running: bool, delta: float) -> void:
 	area.walker = player.position
 	var p := area.pushed_out(Vector2(player.position.x, player.position.z) + wish * (RUN if running else WALK) * delta)
 	player.position = Vector3(p.x, player.position.y, p.y)
+	area.climb(p)
 	_step(delta)
 	player.rotation.y = lerp_angle(player.rotation.y, atan2(wish.x, wish.y), 1.0 - exp(-14.0 * delta))
 	player.play("Run" if running else "Walk")
@@ -402,7 +410,8 @@ func _step(delta: float) -> void:
 ## The door within reach, or {}.
 func nearby_door() -> Dictionary:
 	for door in area.doors:
-		if seat < 0 and Vector2(player.position.x, player.position.z).distance_to(door.at) < DOOR_REACH:
+		if seat < 0 and area.level == 0 \
+				and Vector2(player.position.x, player.position.z).distance_to(door.at) < DOOR_REACH:
 			return door
 	return {}
 
@@ -535,6 +544,12 @@ func _give_tools(npc: Npc) -> void:
 		"buy_harvest": func(arguments: Dictionary) -> Dictionary:
 			return await SeedTrade.buy_harvest(str(arguments.get("plant", "")), int(arguments.get("count", 0)),
 				inventory, ask_to_sell_harvest),
+		"list_houses": func(_arguments: Dictionary) -> Dictionary: return Estate.list(inventory),
+		"show_house": func(arguments: Dictionary) -> Dictionary: return _show_house(str(arguments.get("house", ""))),
+		"buy_house": func(arguments: Dictionary) -> Dictionary:
+			return await Estate.buy_house(str(arguments.get("house", "")), inventory, ask_to_buy_estate),
+		"expand_island": func(_arguments: Dictionary) -> Dictionary:
+			return await Estate.expand(inventory, ask_to_buy_estate),
 		"explain_plot": func(_arguments: Dictionary) -> Dictionary: return Lessons.explain_plot(inventory),
 		"check_crop": func(_arguments: Dictionary) -> Dictionary: return Lessons.check_crop(inventory),
 	}
@@ -552,6 +567,20 @@ func _open_wardrobe(npc: Npc) -> void:
 		return wardrobe.scene(npc.shop != "barber", book.tab if book else "") if wardrobe else ""
 
 
+## The `show_house` tool: Penny's listings, open at that house, or at the wider island.
+func _show_house(said: String) -> Dictionary:
+	var id := Estate.LAND if said.to_lower().contains(Estate.LAND) else Estate.find(said)
+	_open_book()
+	var listings := book as EstateBook
+	if listings and id != "":
+		listings.pick(id)
+	if id == "" or id == Estate.LAND:
+		return {"open": true, "next": "Say the listings are open and suggest one house."}
+	var entry: Dictionary = Estate.data().houses[id]
+	return {"open": true, "house": Estate.name_of(id), "about": entry.about,
+		"price": Estate.words(Estate.price_of(entry), Estate.acorns_of(entry)), "next": "Say one nice thing about this house."}
+
+
 ## Opens the shop's book of choices and has the player step out to try them. Only the character opens
 ## it, when the player asks them.
 func _open_book() -> void:
@@ -559,6 +588,13 @@ func _open_book() -> void:
 		return
 	if _shop == "seeds":
 		book = SeedBook.new(inventory, ask_to_buy_seed, ask_to_sell_harvest)
+		book.closed.connect(_close_book)
+		book.visible = not dialog.is_showing_feedback()
+		add_child(book)
+		dialog.set_book(_close_book)
+		return
+	if _shop == "estate":
+		book = EstateBook.new(inventory, ask_to_buy_estate)
 		book.closed.connect(_close_book)
 		book.visible = not dialog.is_showing_feedback()
 		add_child(book)
@@ -918,6 +954,7 @@ func stop_fight() -> void:
 	if fight == null:
 		return
 	get_tree().call_group(SpellFx.GROUP, "queue_free")
+	get_tree().call_group(CrystalDrop.GROUP, "queue_free")
 	fight.recorder.drop()
 	remove_child(fight)
 	fight.queue_free()
@@ -993,6 +1030,9 @@ func _foe_beaten() -> void:
 	area.remove_mumble(_foe)
 	_foe.come_apart()
 	IdiomFx.play(self, "feathers", _foe.position, FOE_TALL[_foe.kind], _foe.position)
+	var drop := CrystalDrop.new(Battle.data().mumbles[fight.battle.kind].crystal)
+	drop.position = _foe.position + Vector3(0, CrystalDrop.FLOATS_AT, 0)
+	add_child(drop)
 
 
 ## The fishing place whose step the player is at, or -1.
@@ -1042,7 +1082,7 @@ func stop_fishing() -> void:
 ## The Home button: in front of the player's own door.
 func go_home() -> void:
 	if dialog == null and lesson == null and planting == null and fishing == null and practice == null:
-		go_to("yard", YardArea.AT_DOOR, 0.0)
+		go_to("yard", null, 0.0)  # by the front door
 
 
 ## The confirm card for something from the menu; `fish` is what a dish takes besides acorns.
@@ -1095,6 +1135,12 @@ func _ask(picture: String, title: String, about: String, price: int, yes_word: S
 	card.materials = materials
 	if Farm.is_seed(picture):
 		card.free_note = "A free seed, so you can always start again."
+	return await _put(card, item, price, earning)
+
+
+## Puts the card up, the character asking aloud about `item` at `price`, and gives the answer.
+func _put(shown: ConfirmCard, item: String, price: Variant, earning := false) -> bool:
+	card = shown
 	card.answered.connect(func(_yes: bool) -> void: card = null)
 	add_child(card)
 	var talk := dialog
@@ -1105,6 +1151,25 @@ func _ask(picture: String, title: String, about: String, price: int, yes_word: S
 		talk.conversation.stop_asking()
 		talk.set_asking(false)
 	return yes
+
+
+## The confirm card for a house, or for a wider island (Estate.LAND), paid in acorns and magic crystals.
+func ask_to_buy_estate(id: String) -> bool:
+	if dialog == null or card:
+		return false
+	var land := id == Estate.LAND
+	var entry: Dictionary = Estate.wider(inventory.island) if land else Estate.data().houses[id]
+	var name: String = entry.name if land else Estate.name_of(id)
+	var price := Estate.price_of(entry)
+	var acorns := Estate.acorns_of(entry)
+	var shown := ConfirmCard.new(EstateBook.square("island_%d" % (inventory.island + 1) if land else id),
+		"Buy the %s?" % name.to_lower(), entry.about, acorns, inventory.acorns, "Buy")
+	shown.aside = book != null
+	shown.photo = true
+	shown.materials = Estate.marks(price, inventory)
+	shown.note = "%d acorns left. %s" % [inventory.acorns - acorns,
+		"Everything on your island stays." if land else "Your furniture goes to storage."]
+	return await _put(shown, name.to_lower(), Estate.words(price, acorns))
 
 
 ## The confirm card for a piece of furniture, paid in acorns and materials.
@@ -1232,7 +1297,7 @@ func put_down() -> bool:
 	var at := held_at
 	_let_go()
 	if what.index < 0:
-		inventory.place(area_name, what.id, at.x, at.y, what.turn)
+		inventory.place(area_name, what.id, at.x, at.y, what.turn, area.level)
 	else:
 		inventory.move(area_name, what.index, at.x, at.y, what.turn)
 	area.furnishings.refresh()
@@ -1275,7 +1340,7 @@ func _let_go() -> void:
 func click_floor(screen: Vector2) -> void:
 	var from := _camera.project_ray_origin(screen)
 	var way := _camera.project_ray_normal(screen)
-	var point: Variant = Plane(Vector3.UP, 0.0).intersects_ray(from, way)
+	var point: Variant = Plane(Vector3.UP, area.floor_y(area.level)).intersects_ray(from, way)
 	if not holding.is_empty():
 		if point != null:
 			move_held(Vector2(point.x, point.z) + _grab)
@@ -1339,7 +1404,7 @@ func _say_where(arguments: Dictionary, from_storage: bool) -> Dictionary:
 		return {"done": false, "reason": spot.error, "places": spot.get("places", [])}
 	var index: int = what.index
 	if index < 0:
-		inventory.place(area_name, what.id, spot.x, spot.z, spot.turn)
+		inventory.place(area_name, what.id, spot.x, spot.z, spot.turn, area.level)
 		index = furnishings.pieces().size() - 1
 	else:
 		inventory.move(area_name, index, spot.x, spot.z, spot.turn)
@@ -1502,7 +1567,7 @@ func _process(delta: float) -> void:
 	var z := float(_key(KEY_S) or _key(KEY_DOWN)) - float(_key(KEY_W) or _key(KEY_UP))
 	if arrange:  # the same keys move the view instead
 		_pan += Vector2(x, z).rotated(-_yaw) * 5.0 * delta
-		_pan = _pan.clamp(Vector2(-9, -9), Vector2(9, 9)) if area_name == "yard" else _pan.clamp(Vector2(-3, -2.5), Vector2(3, 2.5))
+		_pan = _pan.clamp(-Vector2.ONE * (9 + YardArea.GROWN[area.island]), Vector2.ONE * (9 + YardArea.GROWN[area.island])) if area_name == "yard" else _pan.clamp(Vector2(-3, -2.5), Vector2(3, 2.5))
 	elif dialog == null and bag == null and map == null and spells == null and lesson == null and planting == null \
 			and fishing == null and practice == null and fight == null:
 		# the player stands still while a screen is open
@@ -1546,7 +1611,7 @@ func _process(delta: float) -> void:
 	var goal := player.position + (Vector3(cos(_yaw) * 0.45, 0.2, -sin(_yaw) * 0.45) if book else Vector3(0, _aim_height(), 0))
 	if arrange:  # on the middle of the room, or round the player in the yard
 		var middle := Vector2.ZERO if area_name == "home" else Vector2(player.position.x, player.position.z)
-		goal = Vector3(middle.x + _pan.x, 0.3, middle.y + _pan.y)
+		goal = Vector3(middle.x + _pan.x, area.floor_y(area.level) + 0.3, middle.y + _pan.y)
 	elif dialog and book == null and area_name in OPEN_AIR:  # on whoever is speaking, above the talk screen
 		goal = _listener.character.position + Vector3(0, 0.15, 0)
 	elif fishing:  # out over the water, where the float is
@@ -1594,7 +1659,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_yaw = clampf(wrapf(_yaw - event.relative.x * 0.005, -PI, PI), area.yaw_limits.x, area.yaw_limits.y)
 		_pitch = clampf(_pitch + event.relative.y * 0.004, 0.25, 1.2)
 	elif event is InputEventMouseMotion and arrange and not holding.is_empty():
-		var point: Variant = Plane(Vector3.UP, 0.0).intersects_ray(_camera.project_ray_origin(event.position),
+		var point: Variant = Plane(Vector3.UP, area.floor_y(area.level)).intersects_ray(_camera.project_ray_origin(event.position),
 			_camera.project_ray_normal(event.position))
 		if point != null:
 			move_held(Vector2(point.x, point.z) + _grab)

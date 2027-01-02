@@ -15,6 +15,8 @@ var aside := false  # to the right, so the player stays in sight
 var earning := false  # the player is selling: the price is what they get
 var materials: Array[Control] = []  # what it takes besides acorns, shown in a row with the price
 var free_note := "Your welcome voucher pays for it."  # shown when the price is nothing
+var note := ""  # in place of the line about acorns
+var photo := false  # the picture is a view, not a cut-out: it fills a larger circle, cut round
 
 
 func _init(picture: Texture2D, title: String, about: String, price: int, acorns: int, yes := "Buy") -> void:
@@ -36,7 +38,7 @@ func _ready() -> void:
 	card.add_theme_stylebox_override("panel", Style.shadowed(Style.box(Style.CREAM, 22, Vector3(28, 28, 28))))
 	card.set_anchors_preset(Control.PRESET_CENTER_TOP)  # high, so the question below stays readable
 	card.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	card.offset_top = 80
+	card.offset_top = 56 if photo else 80  # a card with a photo is taller
 	card.custom_minimum_size = Vector2(436, 0)
 	if aside:
 		card.offset_left = 402
@@ -46,16 +48,29 @@ func _ready() -> void:
 	column.add_theme_constant_override("separation", 16)
 	card.add_child(column)
 
+	var across := 112 if photo else 84
 	var circle := Panel.new()
-	circle.add_theme_stylebox_override("panel", Style.box(Style.ORANGE, 42, Vector3.ZERO))
-	circle.custom_minimum_size = Vector2(84, 84)
+	circle.add_theme_stylebox_override("panel", Style.box(Style.ORANGE, across / 2, Vector3.ZERO))
+	circle.custom_minimum_size = Vector2(across, across)
 	circle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var art := TextureRect.new()
+	art.name = "picture"
 	art.texture = _picture
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	art.position = Vector2(10, 10)
-	art.size = Vector2(64, 64)
-	circle.add_child(art)
+	if photo:
+		var window := Panel.new()  # only what falls inside its circle is drawn
+		window.add_theme_stylebox_override("panel", Style.box(Color.WHITE, across / 2 - 6, Vector3.ZERO))
+		window.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+		window.position = Vector2(6, 6)
+		window.size = Vector2(across - 12, across - 12)
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.size = window.size
+		window.add_child(art)
+		circle.add_child(window)
+	else:
+		art.position = Vector2(10, 10)
+		art.size = Vector2(64, 64)
+		circle.add_child(art)
 	column.add_child(circle)
 
 	column.add_child(_line(_title, 26, Style.INK))
@@ -72,7 +87,7 @@ func _ready() -> void:
 		paid.add_child(mark)
 	cost.add_child(paid)
 	column.add_child(cost)
-	column.add_child(_line("You have %d. After selling: %d" % [_acorns, _acorns + _price] if earning
+	column.add_child(_line(note if note != "" else "You have %d. After selling: %d" % [_acorns, _acorns + _price] if earning
 		else free_note if _price == 0 else "You have %d. After buying: %d" % [_acorns, _acorns - _price], 15, Style.SOFT))
 
 	var row := HBoxContainer.new()

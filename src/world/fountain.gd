@@ -24,6 +24,7 @@ const GLYPHS := [
 	[[0.0, -0.5, 0.0, 0.5], [0.0, 0.1, -0.35, 0.45], [0.0, 0.1, 0.35, 0.45]],
 	[[-0.35, -0.5, -0.35, 0.5], [-0.35, 0.5, 0.3, 0.25], [0.3, 0.25, -0.35, 0.0], [-0.35, 0.0, 0.3, -0.5]],
 ]
+const BLUES := [Color("3f9be8"), Color("7fd6f8"), Color("2f72d6"), Color("9fe8fb"), Color("4fb4ef"), Color("2a64c8")]
 const DIAMOND := [[0.0, 0.5, 0.5, 0.0], [0.5, 0.0, 0.0, -0.5], [0.0, -0.5, -0.5, 0.0], [-0.5, 0.0, 0.0, 0.5]]
 
 var _crystal := Node3D.new()
@@ -183,13 +184,12 @@ func _add_splash(at: Vector3) -> void:
 	add_child(drops)
 
 
-func _add_crystal() -> void:
-	_crystal.position.y = FLOATS_AT
-	add_child(_crystal)
+## A six-sided crystal standing on its lower tip, 1.55 tall, its facets in the six `colours` (the magic
+## crystals the Mumbles drop are this one too, see CrystalDrop).
+static func gem(colours: Array) -> ArrayMesh:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	surface.set_smooth_group(-1)  # flat facets
-	var blues := [Color("3f9be8"), Color("7fd6f8"), Color("2f72d6"), Color("9fe8fb"), Color("4fb4ef"), Color("2a64c8")]
 	# Facets are given going round one way, and turned here so that Godot draws their outer side.
 	var face := func(points: Array, colour: Color) -> void:
 		for i in range(1, points.size() - 1):
@@ -201,16 +201,22 @@ func _add_crystal() -> void:
 		var b := Vector3(cos(TAU * (i + 1) / 6), 0, sin(TAU * (i + 1) / 6)) * 0.44
 		var low := Vector3(0, 0.42, 0)
 		var high := Vector3(0, 1.1, 0)
-		face.call([Vector3.ZERO, b + low, a + low], blues[(i + 2) % 6].darkened(0.1))
-		face.call([a + low, b + low, b + high, a + high], blues[i])
-		face.call([a + high, b + high, Vector3(0, 1.55, 0)], blues[(i + 3) % 6].lightened(0.2))
+		face.call([Vector3.ZERO, b + low, a + low], colours[(i + 2) % 6].darkened(0.1))
+		face.call([a + low, b + low, b + high, a + high], colours[i])
+		face.call([a + high, b + high, Vector3(0, 1.55, 0)], colours[(i + 3) % 6].lightened(0.2))
 		# a paler window cut into each side
 		var out := (a + b).normalized() * 0.006
 		var window: Array = [a.lerp(b, 0.22) + low + Vector3(0, 0.16, 0), a.lerp(b, 0.78) + low + Vector3(0, 0.08, 0),
 			a.lerp(b, 0.78) + high - Vector3(0, 0.16, 0), a.lerp(b, 0.22) + high - Vector3(0, 0.08, 0)]
-		face.call(window.map(func(p: Vector3) -> Vector3: return p + out), blues[i].lightened(0.3))
+		face.call(window.map(func(p: Vector3) -> Vector3: return p + out), colours[i].lightened(0.3))
 	surface.generate_normals()
-	_add(surface.commit(), _material(CRYSTAL_SHADER), _crystal).scale = Vector3.ONE * 0.9
+	return surface.commit()
+
+
+func _add_crystal() -> void:
+	_crystal.position.y = FLOATS_AT
+	add_child(_crystal)
+	_add(gem(BLUES), _material(CRYSTAL_SHADER), _crystal).scale = Vector3.ONE * 0.9
 
 	var shine := Gradient.new()
 	shine.offsets = PackedFloat32Array([0.0, 0.45, 1.0])

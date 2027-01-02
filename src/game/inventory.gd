@@ -17,6 +17,8 @@ var vouchers: Array = Looks.data().vouchers.keys()  # "haircut", "outfit": each 
 ## Where furniture stands: "home" and "yard" -> [{"id", "x", "z", "turn": degrees}]. A planted plot has
 ## "crop" as well: {"sound": a lesson's id, "run": the lesson so far, see SoundRun.to_dict}.
 var rooms := {}
+var house := Houses.FIRST  # which house is theirs, see Houses
+var island := 0          # how many times their home island has been widened, see Estate
 var mastered := {}       # lesson id -> the most stars it has been harvested with
 var fish_book := {}      # fish id -> {"count": how many caught, "stars": the best}; kept when the fish is gone
 ## The registered idiom spells, oldest first: {"idiom", "meaning", "type", "stat", "animation"}.
@@ -81,6 +83,10 @@ static func open(path := SAVE) -> Inventory:
 		if json.data.get("hp") is float:
 			inventory.hp = clampi(int(json.data.hp), 1, max_hp())
 		inventory.knows_transform = json.data.get("knows_transform") == true
+		if Houses.data().has(json.data.get("house", "")):
+			inventory.house = json.data.house
+		if json.data.get("island") is float:
+			inventory.island = clampi(int(json.data.island), 0, Estate.data().islands.size())
 		if json.data.get("mastered") is Dictionary:
 			for id: String in json.data.mastered:
 				if not SoundRun.sound_of(id).is_empty() and json.data.mastered[id] is float:
@@ -131,8 +137,23 @@ static func _starter(room: String) -> Array:
 	return Furniture.data().rooms[room].map(func(p: Array) -> Dictionary: return _piece(p[0], p[1], p[2], p[3]))
 
 
-static func _piece(id: String, x: float, z: float, turn: float) -> Dictionary:
-	return {"id": id, "x": snappedf(x, 0.01), "z": snappedf(z, 0.01), "turn": posmod(roundi(turn), 360)}
+## `level` is which floor it stands on, above the ground one.
+static func _piece(id: String, x: float, z: float, turn: float, level := 0) -> Dictionary:
+	var piece := {"id": id, "x": snappedf(x, 0.01), "z": snappedf(z, 0.01), "turn": posmod(roundi(turn), 360)}
+	if level > 0:
+		piece["floor"] = level
+	return piece
+
+
+## Moves the player to another house. What stood indoors goes into storage, to be put out again there.
+func move_into(id: String) -> void:
+	if id == house or not (id == Houses.FIRST or Houses.data().has(id)):
+		return
+	for i in range(rooms.get("home", []).size() - 1, -1, -1):
+		put_away("home", i)
+	house = id
+	_save()
+	changed.emit()
 
 
 ## The saved rooms, without what the catalogue no longer describes.
@@ -146,7 +167,8 @@ static func _known_rooms(saved: Dictionary) -> Dictionary:
 		for p: Variant in list:
 			if p is Dictionary and p.get("id") is String and Furniture.is_piece(p.id) and p.get("x") is float \
 					and p.get("z") is float and p.get("turn") is float:
-				var piece := _piece(p.id, p.x, p.z, p.turn)
+				var level: Variant = p.get("floor", 0)
+				var piece := _piece(p.id, p.x, p.z, p.turn, maxi(0, int(level)) if level is float or level is int else 0)
 				if Farm.can_hold(p.id) and Farm.is_crop(p.get("crop")):
 					piece["crop"] = p.crop
 				out[room].append(piece)
@@ -154,17 +176,17 @@ static func _known_rooms(saved: Dictionary) -> Dictionary:
 
 
 ## Puts one stored piece down in a room. False, changing nothing, when none is stored.
-func place(room: String, id: String, x: float, z: float, turn: float) -> bool:
+func place(room: String, id: String, x: float, z: float, turn: float, level := 0) -> bool:
 	if not rooms.has(room) or not Furniture.is_piece(id) or how_many(id) == 0:
 		return false
-	rooms[room].append(_piece(id, x, z, turn))
+	rooms[room].append(_piece(id, x, z, turn, level))
 	take(id)  # saves, with the piece out
 	return true
 
 
 func move(room: String, index: int, x: float, z: float, turn: float) -> void:
 	var old: Dictionary = rooms[room][index]
-	rooms[room][index] = _piece(old.id, x, z, turn)
+	rooms[room][index] = _piece(old.id, x, z, turn, int(old.get("floor", 0)))
 	if old.has("crop"):  # what is planted goes with its plot
 		rooms[room][index]["crop"] = old.crop
 	_save()
@@ -265,13 +287,46 @@ func _learn(entry: Variant) -> bool:
 	return true
 
 
-## The loot for a Mumble beaten: its acorns. Returns how many.
+## The loot for a Mumble beaten: its acorns, and a magic crystal of its size. Returns the acorns.
 func win_battle(kind: String) -> int:
 	var loot := int(Battle.data().mumbles[kind].acorns)
 	acorns += loot
+	add(Battle.data().mumbles[kind].crystal)  # saves
+	return loot
+
+
+## Takes the acorns and crystals a house costs and moves in. False, changing nothing, when either falls
+## short.
+func buy_house(id: String) -> bool:
+	if id == house or not Estate.sold(id) or not _spend(Estate.data().houses[id]):
+		return false
+	move_into(id)
+	return true
+
+
+## Takes what a wider island costs. False, changing nothing, when anything falls short or there is no
+## wider one.
+func expand_island() -> bool:
+	var next := Estate.wider(island)
+	if next.is_empty() or not _spend(next):
+		return false
+	island += 1
 	_save()
 	changed.emit()
-	return loot
+	return true
+
+
+## Pays for one of Penny's entries (data/estate.json), all of its price or, returning false, none.
+func _spend(entry: Dictionary) -> bool:
+	if not Estate.affords(entry, self):
+		return false
+	var price := Estate.price_of(entry)
+	acorns -= Estate.acorns_of(entry)
+	for id: String in price:
+		_counts[id] -= int(price[id])
+		if _counts[id] == 0:
+			_counts.erase(id)
+	return true
 
 
 static func max_hp() -> int:
@@ -409,7 +464,7 @@ func _save() -> void:
 	file.store_string(JSON.stringify({"version": 2, "acorns": acorns, "items": _counts, "look": look, "vouchers": vouchers,
 		"rooms": rooms, "mastered": mastered, "fish_book": fish_book, "spells": spells,
 		"show_mouth": show_mouth, "hp": hp, "boosted": boosted,
-		"knows_transform": knows_transform}, "\t", false))
+		"knows_transform": knows_transform, "house": house, "island": island}, "\t", false))
 	file.close()
 	DirAccess.rename_absolute(_path + ".new", _path)
 
@@ -454,3 +509,5 @@ func fill_with_samples() -> void:
 	var all := catalogue().keys()
 	for i in all.size():
 		add(all[i], counts[i % counts.size()])
+	for size: String in ["small", "medium", "large"]:
+		add("crystal_" + size, 12)  # enough to try the estate agent

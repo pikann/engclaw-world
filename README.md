@@ -15,6 +15,12 @@ Open the folder in Godot 4.8, or:
 godot --path .
 ```
 
+Each Mumble beaten drops a magic crystal of its size: small from a Murmur, medium from a Hush, large from a
+Grumble. **Penny Hart**, the estate agent, sells six houses (`data/houses.json`), most with a floor upstairs,
+and two widenings of the home island, for acorns and those crystals (`data/estate.json`). Moving house puts the indoor
+furniture in storage. To look at one as it is on moving in, its rooms empty and your furniture in storage, without
+touching your save: `godot --path . -- --house=garden_house` (or `storybook_cottage`, `japanese_house`, `stone_tower_house`, `timber_manor`, `ship_house`).
+
 **WASD** or arrows walk, **Shift** runs, **E** uses a door or a seat, drag turns, the wheel zooms and
 Once the Transform spell is learned, hold **Q**, say the name of a thing and let go to turn into it;
 point at someone first to change them for a few seconds instead. Say “me” to change back. A better said

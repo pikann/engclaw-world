@@ -88,5 +88,8 @@
 	"deck": {"name": "Wooden deck", "kind": "furniture", "ipa": "/ˈwʊdən dek/", "about": "A square of wooden boards."},
 	"plot": {"name": "Plot", "kind": "furniture", "ipa": "/plɑːt/", "about": "A square of dug earth for planting."},
 	"raised_bed": {"name": "Raised bed", "kind": "furniture", "ipa": "/reɪzd bed/", "about": "A wooden box of soil for planting."},
-	"barrel": {"name": "Barrel", "kind": "furniture", "ipa": "/ˈbærəl/", "about": "A wooden barrel filled with soil."}
+	"barrel": {"name": "Barrel", "kind": "furniture", "ipa": "/ˈbærəl/", "about": "A wooden barrel filled with soil."},
+	"crystal_small": {"name": "Small magic crystal", "kind": "loot", "ipa": "/smɔːl ˈmædʒɪk ˈkrɪstəl/", "about": "Dropped by a Murmur. Penny Hart takes them for houses and land."},
+	"crystal_medium": {"name": "Medium magic crystal", "kind": "loot", "ipa": "/ˈmiːdiəm ˈmædʒɪk ˈkrɪstəl/", "about": "Dropped by a Hush. Penny Hart takes them for houses and land."},
+	"crystal_large": {"name": "Large magic crystal", "kind": "loot", "ipa": "/lɑːrdʒ ˈmædʒɪk ˈkrɪstəl/", "about": "Dropped by a Grumble. Penny Hart takes them for houses and land."}
 }

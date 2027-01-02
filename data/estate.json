@@ -1,0 +1,22 @@
+{
+	"houses": {
+		"garden_house": {"size": "small", "acorns": 500, "about": "One floor in the old Japanese style: a tatami room, a hearth and a porch.",
+			"price": {"crystal_small": 5}},
+		"storybook_cottage": {"size": "small", "acorns": 500, "about": "Timber and stone, with a fireplace and a loft to sleep in.",
+			"price": {"crystal_small": 5}},
+		"japanese_house": {"size": "medium", "acorns": 1200, "about": "Two floors of tatami rooms and paper screens under tiled roofs.",
+			"price": {"crystal_small": 6, "crystal_medium": 4}},
+		"stone_tower_house": {"size": "medium", "acorns": 1200, "about": "Grey stone with a round tower, with an oven tucked under its stone stair.",
+			"price": {"crystal_small": 6, "crystal_medium": 4}},
+		"timber_manor": {"size": "large", "acorns": 2500, "about": "A big half-timbered manor with a great hearth and a whole floor upstairs.",
+			"price": {"crystal_medium": 6, "crystal_large": 4}},
+		"ship_house": {"size": "large", "acorns": 2500, "about": "An old ship on its own pond: a galley below and a cabin up the stairs.",
+			"price": {"crystal_medium": 6, "crystal_large": 4}}
+	},
+	"islands": [
+		{"name": "wider island", "acorns": 400, "about": "The fence moves out: room for more garden and yard things.",
+			"price": {"crystal_small": 4, "crystal_medium": 2}},
+		{"name": "widest island", "acorns": 1000, "about": "As wide as a home island gets: a whole field of your own.",
+			"price": {"crystal_medium": 4, "crystal_large": 2}}
+	]
+}

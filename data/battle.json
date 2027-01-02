@@ -8,6 +8,7 @@
 			"name": "Murmur",
 			"hp": 600,
 			"acorns": 10,
+			"crystal": "crystal_small",
 			"attacks": [
 				{"name": "Burr toss", "kind": "hit", "damage": 120, "fx": "burrs"},
 				{"name": "Muddle", "kind": "muddle", "damage": 60, "fx": "wisps"},
@@ -18,6 +19,7 @@
 			"name": "Hush",
 			"hp": 1000,
 			"acorns": 20,
+			"crystal": "crystal_medium",
 			"attacks": [
 				{"name": "Antler charge", "kind": "hit", "damage": 200, "fx": "dash"},
 				{"name": "Thorn ring", "kind": "pierce", "damage": 140, "fx": "thorns"},
@@ -28,6 +30,7 @@
 			"name": "Grumble",
 			"hp": 1400,
 			"acorns": 40,
+			"crystal": "crystal_large",
 			"attacks": [
 				{"name": "Rock toss", "kind": "hit", "damage": 130, "fx": "boulders"},
 				{"name": "Stone skin", "kind": "harden", "fx": "shell"},

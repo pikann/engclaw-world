@@ -426,6 +426,20 @@ func _draw_won(into: Control) -> void:
 	var acorns := Style.acorns("+%d" % loot, 24)
 	acorns.name = "loot"
 	spoils.add_child(acorns)
+	var crystal: String = battle.monster().crystal
+	var found := HBoxContainer.new()
+	found.name = "crystal"
+	found.add_theme_constant_override("separation", 4)
+	var art := TextureRect.new()
+	art.texture = load(Inventory.picture(crystal))
+	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art.custom_minimum_size = Vector2(52, 52)
+	found.add_child(art)
+	var named := Style.label("+1 " + Inventory.catalogue()[crystal].name.to_lower(), 18)
+	named.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	found.add_child(named)
+	spoils.add_theme_constant_override("separation", 18)
+	spoils.add_child(found)
 	var sum := 0
 	var best: Array = _scores[0]
 	for one: Array in _scores:
